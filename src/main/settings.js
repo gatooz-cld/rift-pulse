@@ -1,0 +1,38 @@
+// Réglages persistants (fichier JSON dans le dossier de données de l'app)
+const EventEmitter = require('events');
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULTS = {
+  benchmark: 'AUTO', // AUTO | MINE | IRON..CHALLENGER
+  overlayEnabled: true,
+  overlayBounds: null,
+  overlayOpacity: 0.92,
+  overlaySections: { benchmarks: true, objectives: true, jungle: true },
+};
+
+class Settings extends EventEmitter {
+  constructor(dir) {
+    super();
+    this.file = path.join(dir, 'settings.json');
+    this.data = { ...DEFAULTS };
+    try {
+      const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      this.data = { ...DEFAULTS, ...saved, overlaySections: { ...DEFAULTS.overlaySections, ...(saved.overlaySections || {}) } };
+    } catch (_) { /* premier lancement */ }
+  }
+
+  get() { return { ...this.data }; }
+
+  set(patch) {
+    this.data = { ...this.data, ...patch };
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2));
+    } catch (e) { console.warn('Réglages non sauvegardés', e.message); }
+    this.emit('change', this.get());
+    return this.get();
+  }
+}
+
+module.exports = { Settings, DEFAULTS };

@@ -1,6 +1,9 @@
-// Serveur qui imite la Live Client Data API de Riot pour tester sans le jeu.
+// Simulation pour tester sans League of Legends :
+//  - port 2999 : la Live Client Data API (le jeu)
+//  - port 2998 : un faux client League (profil, rang, historique, sélection des champions)
 // Usage : npm run mock   (puis, dans un autre terminal : npm run start:mock)
-// Options : PORT=2999  SPEED=10 (secondes de jeu par seconde réelle)  LOADING=3 (s de chargement)
+// Options : SPEED=10 (secondes de jeu par seconde réelle)  CHAMPSELECT=0 (s de sélection)
+//           LOADING=3 (s de chargement)  START_AT=0 (temps de jeu initial, s)
 
 const http = require('http');
 
@@ -8,6 +11,8 @@ const PORT = Number(process.env.PORT || 2999);
 const SPEED = Number(process.env.SPEED || 10);
 const LOADING = Number(process.env.LOADING || 3);
 const START_AT = Number(process.env.START_AT || 0); // temps de jeu initial (s)
+const CHAMPSELECT = Number(process.env.CHAMPSELECT || 0);
+const LCU_PORT = Number(process.env.LCU_PORT || 2998);
 
 const ROSTER = [
   ['ORDER', 'Faker Fan', 'EUW', 'Ahri', 'MIDDLE', [6655, 3020, 4645]],
@@ -22,6 +27,12 @@ const ROSTER = [
   ['CHAOS', 'Bubble', 'EUW', 'Nami', 'UTILITY', [3853, 3158, 6617]],
 ];
 const RAW = { 'Lee Sin': 'LeeSin', "Kha'Zix": 'Khazix' };
+const CHAMP_IDS = { Ahri: 103, 'Lee Sin': 64, Garen: 86, Jinx: 222, Thresh: 412, Zed: 238, "Kha'Zix": 121, Ornn: 516, Ezreal: 81, Nami: 267 };
+const RANKS = [
+  ['PLATINUM', 'II', 54, 61, 52], ['EMERALD', 'IV', 12, 88, 80], ['PLATINUM', 'I', 77, 40, 43], ['GOLD', 'I', 90, 120, 101], ['PLATINUM', 'III', 33, 25, 29],
+  ['EMERALD', 'III', 41, 70, 58], ['DIAMOND', 'IV', 5, 150, 139], ['PLATINUM', 'II', 60, 33, 31], null, ['PLATINUM', 'IV', 0, 18, 22],
+];
+const puuid = (i) => `mock-puuid-${String(i).padStart(2, '0')}-0000-4000-8000-rift-pulse`;
 const ME = 0;
 const started = Date.now();
 
@@ -53,7 +64,9 @@ function buildGame(t) {
   if (t > 610) events.push({ EventID: id++, EventName: 'FirstBrick', EventTime: 610, KillerName: 'TopGap' });
   if (t > 611) events.push({ EventID: id++, EventName: 'TurretKilled', EventTime: 611, KillerName: 'TopGap', TurretKilled: 'Turret_T2_L_03_A' });
   if (t > 900) events.push({ EventID: id++, EventName: 'DragonKill', EventTime: 900, DragonType: 'Water', Stolen: 'True', KillerName: 'Smite Steal' });
-  if (t > 1250) events.push({ EventID: id++, EventName: 'BaronKill', EventTime: 1250, Stolen: 'False', KillerName: 'JungleDiff' });
+  if (t > 960) events.push({ EventID: id++, EventName: 'HeraldKill', EventTime: 960, KillerName: 'JungleDiff' });
+  if (t > 1230) events.push({ EventID: id++, EventName: 'AtakhanKill', EventTime: 1230, KillerName: 'Smite Steal' });
+  if (t > 1560) events.push({ EventID: id++, EventName: 'BaronKill', EventTime: 1560, Stolen: 'False', KillerName: 'JungleDiff' });
   events.sort((x, y) => x.EventTime - y.EventTime);
 
   const allPlayers = ROSTER.map(([team, name, tag, champ, pos, build], i) => {
@@ -78,6 +91,10 @@ function buildGame(t) {
       riotIdTagLine: tag,
       summonerName: `${name}#${tag}`,
       team,
+      summonerSpells: {
+        summonerSpellOne: { displayName: 'Flash', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerFlash_DisplayName' },
+        summonerSpellTwo: pos === 'JUNGLE' ? { displayName: 'Châtiment', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerSmite_DisplayName' } : { displayName: 'Embrasement', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerDot_DisplayName' },
+      },
       scores: { ...scores[i], creepScore: Math.floor(Math.max(0, t - 90) / 60 * csRate), wardScore: Math.round(m * (pos === 'UTILITY' ? 2.2 : 0.7)) },
     };
   });
@@ -105,10 +122,101 @@ function buildGame(t) {
   };
 }
 
+// ---------- Faux client League (LCU) ----------
+function phaseAt(elapsed) {
+  if (elapsed < CHAMPSELECT) return 'ChampSelect';
+  if (elapsed < CHAMPSELECT + LOADING) return 'GameStart';
+  return 'InProgress';
+}
+
+function rankedStats(i) {
+  const r = RANKS[i];
+  const entry = r ? { tier: r[0], division: r[1], leaguePoints: r[2], wins: r[3], losses: r[4] } : { tier: 'NONE', division: 'NA', leaguePoints: 0, wins: 0, losses: 0 };
+  return { queueMap: { RANKED_SOLO_5x5: entry, RANKED_FLEX_SR: { tier: 'GOLD', division: 'II', leaguePoints: 20, wins: 9, losses: 7 } } };
+}
+
+function matchHistory() {
+  const r = rng(7);
+  const champs = [103, 103, 238, 103, 4, 238, 103, 61, 103, 238, 103, 7, 103, 238, 103, 103, 61, 238, 103, 4];
+  const games = champs.map((championId, i) => {
+    const duration = 1300 + Math.floor(r() * 900);
+    const m = duration / 60;
+    const win = r() < 0.58;
+    const queueId = i % 4 === 3 ? 450 : i % 5 === 4 ? 440 : 420;
+    return {
+      gameId: 7000000000 - i,
+      gameCreation: Date.now() - (i + 1) * 3.5 * 3600 * 1000,
+      gameDuration: i === 6 ? 210 : duration,
+      queueId,
+      gameMode: queueId === 450 ? 'ARAM' : 'CLASSIC',
+      participants: [{
+        championId,
+        stats: {
+          win, kills: Math.floor(r() * 12), deaths: 1 + Math.floor(r() * 8), assists: Math.floor(r() * 14),
+          totalMinionsKilled: Math.floor(m * (5.2 + r() * 2.5)), neutralMinionsKilled: Math.floor(r() * 12),
+          goldEarned: Math.floor(m * (340 + r() * 90)), visionScore: Math.floor(m * (0.5 + r() * 0.6)), champLevel: 13 + Math.floor(r() * 5),
+          totalDamageDealtToChampions: Math.floor(m * 800 * (0.6 + r())),
+          item0: 6655, item1: 3020, item2: win ? 4645 : 3165, item3: 3089, item4: r() < 0.5 ? 3157 : 0, item5: 0, item6: 3340,
+        },
+        timeline: { lane: 'MIDDLE', role: 'SOLO' },
+      }],
+    };
+  });
+  return { games: { games } };
+}
+
+function champSelectSession(elapsed) {
+  const step = Math.floor(elapsed / 2); // un pick toutes les 2 s
+  const posOf = { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'utility' };
+  const team = (side) => ROSTER.map((p, i) => ({ p, i })).filter(({ p }) => p[0] === side).map(({ p, i }, k) => ({
+    cellId: side === 'ORDER' ? k : k + 5,
+    assignedPosition: posOf[p[4]],
+    championId: step > k + (side === 'ORDER' ? 0 : 1) ? CHAMP_IDS[p[3]] : 0,
+    championPickIntent: CHAMP_IDS[p[3]],
+    puuid: side === 'ORDER' ? puuid(i) : '',
+  }));
+  return {
+    localPlayerCellId: 0,
+    myTeam: team('ORDER'),
+    theirTeam: team('CHAOS'),
+    bans: { myTeamBans: [157, 777], theirTeamBans: [555, 91] },
+    timer: { phase: 'BAN_PICK', adjustedTimeLeftInPhase: Math.max(0, (CHAMPSELECT - elapsed) * 1000) },
+  };
+}
+
+function lcuRoute(path, elapsed) {
+  const me = ROSTER[ME];
+  if (path === '/lol-gameflow/v1/gameflow-phase') return phaseAt(elapsed);
+  if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME) };
+  if (path === '/lol-ranked/v1/current-ranked-stats') return rankedStats(ME);
+  if (path.startsWith('/lol-match-history/v1/products/lol/current-summoner/matches')) return matchHistory();
+  if (path === '/lol-champ-select/v1/session') return phaseAt(elapsed) === 'ChampSelect' ? champSelectSession(elapsed) : undefined;
+  if (path === '/lol-gameflow/v1/session') {
+    const toTeam = (side) => ROSTER.map((p, i) => ({ p, i })).filter(({ p }) => p[0] === side)
+      .map(({ p, i }) => ({ puuid: puuid(i), championId: CHAMP_IDS[p[3]], selectedPosition: p[4] }));
+    return { phase: phaseAt(elapsed), gameData: { gameId: 6999999999, teamOne: toTeam('ORDER'), teamTwo: toTeam('CHAOS') } };
+  }
+  let m = path.match(/^\/lol-summoner\/v2\/summoners\/puuid\/mock-puuid-(\d+)/);
+  if (m) { const p = ROSTER[Number(m[1])]; return p && { gameName: p[1], tagLine: p[2], summonerLevel: 100 + Number(m[1]) * 17 }; }
+  m = path.match(/^\/lol-ranked\/v1\/ranked-stats\/mock-puuid-(\d+)/);
+  if (m) return rankedStats(Number(m[1]));
+  return undefined;
+}
+
+const lcuServer = http.createServer((req, res) => {
+  const elapsed = (Date.now() - started) / 1000;
+  const body = lcuRoute(req.url, elapsed);
+  if (body === undefined) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+});
+
+// ---------- Faux jeu (Live Client Data API) ----------
 const server = http.createServer((req, res) => {
   const elapsed = (Date.now() - started) / 1000;
-  if (elapsed < LOADING) { res.writeHead(404); return res.end(); }
-  const t = START_AT + (elapsed - LOADING) * SPEED;
+  if (elapsed < CHAMPSELECT) return req.socket.destroy(); // pas encore de jeu lancé
+  if (elapsed < CHAMPSELECT + LOADING) { res.writeHead(404); return res.end(); }
+  const t = START_AT + (elapsed - CHAMPSELECT - LOADING) * SPEED;
   if (req.url.startsWith('/liveclientdata/allgamedata')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(buildGame(t)));
@@ -118,5 +226,6 @@ const server = http.createServer((req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`Partie simulée sur http://127.0.0.1:${PORT} (x${SPEED})`));
+  lcuServer.listen(LCU_PORT, '127.0.0.1', () => console.log(`Client League simulé sur http://127.0.0.1:${LCU_PORT}`));
 }
-module.exports = { server, buildGame };
+module.exports = { server, lcuServer, buildGame, lcuRoute, matchHistory };

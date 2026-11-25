@@ -8,6 +8,7 @@ const EventEmitter = require('events');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const http = require('http');
 
 const insecureAgent = new https.Agent({ rejectUnauthorized: false, keepAlive: true });
 
@@ -96,28 +97,33 @@ async function readCredentials(extraDirs = []) {
 }
 
 function lcuRequest(creds, urlPath, timeout = 3000) {
+  // creds.baseUrl : mode démo (faux client en HTTP, sans mot de passe)
+  const url = creds.baseUrl ? new URL(urlPath, creds.baseUrl) : null;
+  const lib = url && url.protocol === 'http:' ? http : https;
   return new Promise((resolve, reject) => {
-    const req = https.request({
-      host: '127.0.0.1',
-      port: creds.port,
-      path: urlPath,
+    const options = {
       method: 'GET',
-      agent: insecureAgent,
       timeout,
       headers: {
-        Authorization: 'Basic ' + Buffer.from(`riot:${creds.token}`).toString('base64'),
+        ...(creds.token ? { Authorization: 'Basic ' + Buffer.from(`riot:${creds.token}`).toString('base64') } : {}),
         Accept: 'application/json',
       },
-    }, (res) => {
+    };
+    const onResponse = (res) => {
       let body = '';
       res.on('data', (c) => { body += c; });
       res.on('end', () => {
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          return reject(new Error(`LCU ${urlPath} -> HTTP ${res.statusCode}`));
+          const err = new Error(`LCU ${urlPath} -> HTTP ${res.statusCode}`);
+          err.status = res.statusCode;
+          return reject(err);
         }
         try { resolve(body ? JSON.parse(body) : null); } catch (e) { reject(e); }
       });
-    });
+    };
+    const req = url
+      ? lib.request(url, options, onResponse)
+      : https.request({ host: '127.0.0.1', port: creds.port, path: urlPath, agent: insecureAgent, ...options }, onResponse);
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
     req.end();
@@ -125,8 +131,9 @@ function lcuRequest(creds, urlPath, timeout = 3000) {
 }
 
 class ClientWatcher extends EventEmitter {
-  constructor({ interval = 3000, extraDirs = [] } = {}) {
+  constructor({ interval = 3000, extraDirs = [], mockUrl = null } = {}) {
     super();
+    this.mockUrl = mockUrl;
     this.interval = interval;
     this.extraDirs = extraDirs;
     this.creds = null;
@@ -160,15 +167,21 @@ class ClientWatcher extends EventEmitter {
     return { connected: this.connected, phase: this.phase, summoner: this.summoner, ranked: this.ranked };
   }
 
+  // Requête LCU publique (null si le client n'est pas connecté)
+  async request(urlPath, timeout) {
+    if (!this.creds) throw new Error('Client non connecté');
+    return lcuRequest(this.creds, urlPath, timeout);
+  }
+
   async _tick() {
-    const running = await isClientRunning();
+    const running = this.mockUrl ? true : await isClientRunning();
     if (!running) {
       if (this.connected) this._setDisconnected();
       this.creds = null;
       return;
     }
 
-    if (!this.creds) this.creds = await readCredentials(this.extraDirs);
+    if (!this.creds) this.creds = this.mockUrl ? { baseUrl: this.mockUrl } : await readCredentials(this.extraDirs);
     if (!this.creds) return; // le client démarre encore
 
     try {

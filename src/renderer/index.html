@@ -3,131 +3,218 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; connect-src https://ddragon.leagueoflegends.com; style-src 'self'; script-src 'self'">
+        content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; connect-src https://ddragon.leagueoflegends.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
   <title>Rift Pulse</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark"></span>Rift Pulse</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="live">Live</button>
+      <button class="tab" data-tab="history">Historique</button>
+      <button class="tab" data-tab="settings">Réglages</button>
+    </nav>
     <div class="pills">
       <span id="pill-client" class="pill off">Client : non détecté</span>
       <span id="pill-game" class="pill off">Aucune partie</span>
     </div>
     <div class="top-right">
       <span id="game-clock" class="clock hidden">00:00</span>
-      <button id="btn-pin" class="btn" title="Garder la fenêtre au premier plan">📌 Épingler</button>
+      <button id="btn-pin" class="btn" title="Garder la fenêtre au premier plan">📌</button>
     </div>
   </header>
 
   <main>
-    <!-- 1. En attente du client -->
-    <section id="view-waiting" class="view">
-      <div class="empty">
-        <div class="pulse-ring"></div>
-        <h1>En attente du client League of Legends</h1>
-        <p>Lance le client Riot. Rift Pulse le détectera automatiquement et affichera tes stats dès que la partie commence.</p>
-      </div>
-    </section>
-
-    <!-- 2. Client connecté, hors partie -->
-    <section id="view-lobby" class="view hidden">
-      <div class="lobby">
-        <div class="summoner-card">
-          <img id="sum-icon" class="sum-icon" alt="">
-          <div>
-            <div id="sum-name" class="sum-name">—</div>
-            <div id="sum-level" class="muted">Niveau —</div>
-          </div>
+    <!-- ===================== ONGLET LIVE ===================== -->
+    <div id="tab-live" class="tab-page">
+      <section id="view-waiting" class="view">
+        <div class="empty-state">
+          <div class="pulse-ring"></div>
+          <h1>En attente du client League of Legends</h1>
+          <p>Lance le client Riot. Rift Pulse le détectera automatiquement et affichera tes stats dès que la partie commence.</p>
         </div>
-        <div class="rank-row">
-          <div class="rank-card" id="rank-solo"></div>
-          <div class="rank-card" id="rank-flex"></div>
-        </div>
-        <div class="phase-card">
-          <div class="muted">Statut</div>
-          <div id="phase-label" class="phase-label">—</div>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 3. Écran de chargement -->
-    <section id="view-loading" class="view hidden">
-      <div class="empty">
-        <div class="pulse-ring"></div>
-        <h1>Chargement de la partie…</h1>
-        <p>Les statistiques apparaîtront dès que tu seras sur la Faille.</p>
-      </div>
-    </section>
-
-    <!-- 4. En partie -->
-    <section id="view-game" class="view hidden">
-      <div class="game-grid">
-        <div class="card me-card">
-          <div class="me-head">
-            <div class="portrait">
-              <img id="me-champ" alt="">
-              <span id="me-level" class="level-badge">1</span>
+      <section id="view-lobby" class="view hidden">
+        <div class="lobby">
+          <div class="summoner-card">
+            <img id="sum-icon" class="sum-icon" alt="">
+            <div class="grow">
+              <div id="sum-name" class="sum-name">—</div>
+              <div id="sum-level" class="muted">Niveau —</div>
             </div>
-            <div class="me-id">
-              <div id="me-champ-name" class="me-champ-name">—</div>
-              <div id="me-name" class="muted">—</div>
-              <div id="me-dead" class="dead-tag hidden">Mort — réapparition dans <b id="me-respawn">0</b>s</div>
+            <div class="phase-box">
+              <div class="muted small">Statut</div>
+              <div id="phase-label" class="phase-label">—</div>
             </div>
           </div>
-
-          <div class="bars">
-            <div class="bar hp"><div id="bar-hp" class="fill"></div><span id="bar-hp-txt"></span></div>
-            <div class="bar mana"><div id="bar-res" class="fill"></div><span id="bar-res-txt"></span></div>
+          <div class="rank-row">
+            <div class="rank-card" id="rank-solo"></div>
+            <div class="rank-card" id="rank-flex"></div>
+            <div class="rank-card" id="recent-form"></div>
           </div>
 
-          <div class="kpis">
-            <div class="kpi"><div class="kpi-label">KDA</div><div id="k-kda" class="kpi-value">0/0/0</div><div id="k-ratio" class="kpi-sub">0.00</div></div>
-            <div class="kpi"><div class="kpi-label">CS</div><div id="k-cs" class="kpi-value">0</div><div id="k-csmin" class="kpi-sub">0.0 /min</div></div>
-            <div class="kpi"><div class="kpi-label">Or</div><div id="k-gold" class="kpi-value gold">0</div><div id="k-itemgold" class="kpi-sub">0 en objets</div></div>
-            <div class="kpi"><div class="kpi-label">Part. kills</div><div id="k-kp" class="kpi-value">0%</div><div id="k-vision" class="kpi-sub">Vision 0</div></div>
-          </div>
-
-          <div class="section-title">Objets</div>
-          <div id="me-items" class="items"></div>
-
-          <div class="section-title">Statistiques</div>
-          <div id="me-stats" class="stats-grid"></div>
-
-          <div class="section-title">Progression CS <span class="muted small">(vs objectif 8/min)</span></div>
-          <svg id="cs-chart" class="chart" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
-        </div>
-
-        <div class="right-col">
-          <div class="card">
-            <div class="score-head">
-              <div class="team-score blue"><span id="score-blue">0</span><small id="gold-blue">0</small></div>
-              <div class="vs">
-                <div id="game-mode" class="muted small">—</div>
-                <div class="gold-diff-bar"><div id="gold-diff-fill"></div></div>
-                <div id="gold-diff-txt" class="small">Écart d'or (objets) : 0</div>
+          <div id="champselect" class="card hidden">
+            <div class="section-title">Sélection des champions <span id="cs-timer" class="muted small"></span></div>
+            <div class="cs-grid">
+              <div>
+                <div class="cs-team blue">Ton équipe</div>
+                <div id="cs-my"></div>
               </div>
-              <div class="team-score red"><small id="gold-red">0</small><span id="score-red">0</span></div>
+              <div>
+                <div class="cs-team red">Adversaires</div>
+                <div id="cs-their"></div>
+                <div class="muted small cs-note">En classée, les noms adverses sont masqués par Riot pendant la sélection : leurs rangs apparaissent dès le chargement de la partie.</div>
+              </div>
             </div>
-            <div class="teams">
-              <table class="team-table" id="team-blue"></table>
-              <table class="team-table" id="team-red"></table>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="section-title">Événements</div>
-            <ul id="events" class="events"></ul>
           </div>
         </div>
+      </section>
+
+      <section id="view-loading" class="view hidden">
+        <div class="empty-state">
+          <div class="pulse-ring"></div>
+          <h1>Chargement de la partie…</h1>
+          <p>Les statistiques apparaîtront dès que tu seras sur la Faille.</p>
+        </div>
+      </section>
+
+      <section id="view-game" class="view hidden">
+        <div class="game-grid">
+          <div class="card me-card">
+            <div class="me-head">
+              <div class="portrait">
+                <img id="me-champ" alt="">
+                <span id="me-level" class="level-badge">1</span>
+              </div>
+              <div class="me-id">
+                <div id="me-champ-name" class="me-champ-name">—</div>
+                <div id="me-name" class="muted">—</div>
+                <div id="me-dead" class="dead-tag hidden">Mort — réapparition dans <b id="me-respawn">0</b>s</div>
+              </div>
+            </div>
+
+            <div class="bars">
+              <div class="bar hp"><div id="bar-hp" class="fill"></div><span id="bar-hp-txt"></span></div>
+              <div class="bar mana"><div id="bar-res" class="fill"></div><span id="bar-res-txt"></span></div>
+            </div>
+
+            <div class="kpis">
+              <div class="kpi"><div class="kpi-label">KDA</div><div id="k-kda" class="kpi-value">0/0/0</div><div id="k-ratio" class="kpi-sub">0.00</div></div>
+              <div class="kpi"><div class="kpi-label">CS</div><div id="k-cs" class="kpi-value">0</div><div id="k-csmin" class="kpi-sub">0.0 /min</div></div>
+              <div class="kpi"><div class="kpi-label">Or</div><div id="k-gold" class="kpi-value gold">0</div><div id="k-itemgold" class="kpi-sub">0 en objets</div></div>
+              <div class="kpi"><div class="kpi-label">Part. kills</div><div id="k-kp" class="kpi-value">0%</div><div id="k-vision" class="kpi-sub">Vision 0</div></div>
+            </div>
+
+            <div class="section-title row-between">
+              <span>Comparé à</span>
+              <select id="bench-select" class="select"></select>
+            </div>
+            <div id="bench-rows" class="bench"></div>
+
+            <div class="section-title">Objets</div>
+            <div id="me-items" class="items"></div>
+
+            <div class="section-title">Statistiques</div>
+            <div id="me-stats" class="stats-grid"></div>
+
+            <div class="section-title">Progression CS <span class="muted small">(pointillés : niveau choisi)</span></div>
+            <svg id="cs-chart" class="chart" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div class="right-col">
+            <div class="card">
+              <div class="score-head">
+                <div class="team-score blue"><span id="score-blue">0</span><small id="gold-blue">0</small></div>
+                <div class="vs">
+                  <div id="game-mode" class="muted small">—</div>
+                  <div class="gold-diff-bar"><div id="gold-diff-fill"></div></div>
+                  <div id="gold-diff-txt" class="small">Écart d'or (objets) : 0</div>
+                </div>
+                <div class="team-score red"><small id="gold-red">0</small><span id="score-red">0</span></div>
+              </div>
+              <div class="teams">
+                <table class="team-table" id="team-blue"></table>
+                <table class="team-table" id="team-red"></table>
+              </div>
+            </div>
+
+            <div class="two-cols">
+              <div class="card">
+                <div class="section-title">Objectifs</div>
+                <div id="objectives" class="objectives"></div>
+              </div>
+              <div class="card">
+                <div class="section-title">Jungle</div>
+                <div id="junglers" class="junglers"></div>
+                <div id="camps" class="camps"></div>
+                <div class="muted small">Clique un camp (ou Ctrl+Maj+1…6 en jeu) quand il est tué.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-title">Événements</div>
+              <ul id="events" class="events"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== ONGLET HISTORIQUE ===================== -->
+    <div id="tab-history" class="tab-page hidden">
+      <div class="history">
+        <div class="row-between">
+          <h2>Historique des parties</h2>
+          <button id="btn-refresh-history" class="btn">↻ Actualiser</button>
+        </div>
+        <div id="history-empty" class="muted">Connecte le client League pour charger ton historique.</div>
+        <div id="history-summary" class="summary-grid"></div>
+        <div id="history-champs" class="champ-pool"></div>
+        <div id="history-list" class="history-list"></div>
       </div>
-    </section>
+    </div>
+
+    <!-- ===================== ONGLET RÉGLAGES ===================== -->
+    <div id="tab-settings" class="tab-page hidden">
+      <div class="settings">
+        <div class="card">
+          <h3>Niveau de comparaison</h3>
+          <p class="muted small">Utilisé dans l'overlay et dans l'onglet Live pour comparer tes CS, ton or, tes kills et ta vision à la moyenne du niveau choisi, au même moment de la partie.</p>
+          <select id="set-bench" class="select"></select>
+          <p class="muted small">« Mon rang » utilise ton rang en Solo/Duo. « Ma moyenne » utilise tes 20 dernières parties sur la Faille. Les moyennes par rang sont des estimations.</p>
+        </div>
+        <div class="card">
+          <h3>Overlay en jeu</h3>
+          <label class="check"><input type="checkbox" id="set-overlay"> Afficher l'overlay pendant les parties</label>
+          <div class="check-row">
+            <label class="check"><input type="checkbox" data-section="benchmarks"> Comparaison au niveau</label>
+            <label class="check"><input type="checkbox" data-section="objectives"> Objectifs</label>
+            <label class="check"><input type="checkbox" data-section="jungle"> Jungle</label>
+          </div>
+          <label class="range">Opacité <input type="range" id="set-opacity" min="0.4" max="1" step="0.02"> <span id="set-opacity-val"></span></label>
+          <div class="btn-row">
+            <button id="btn-overlay-unlock" class="btn">Déverrouiller / déplacer l'overlay</button>
+            <button id="btn-overlay-reset" class="btn">Remettre à sa place</button>
+          </div>
+          <p class="muted small">⚠️ L'overlay ne s'affiche au-dessus du jeu qu'en mode <b>Fenêtré sans bordure</b> (Options du jeu → Vidéo → Mode d'affichage).</p>
+        </div>
+        <div class="card">
+          <h3>Raccourcis clavier</h3>
+          <table id="hotkeys" class="hotkeys"></table>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer id="footer" class="footer">
-    Données : Riot Live Client Data API (locale) · Rift Pulse n'est pas affilié à Riot Games.
+    Données : API locales du client et du jeu Riot · Rift Pulse n'est pas affilié à Riot Games.
   </footer>
 
+  <script src="../shared/common.js"></script>
+  <script src="../shared/objectives.js"></script>
+  <script src="../shared/benchmarks.js"></script>
   <script src="ddragon.js"></script>
   <script src="app.js"></script>
 </body>

@@ -1,6 +1,6 @@
 {
   "name": "rift-pulse",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tracker League of Legends : détecte le client Riot et affiche tes stats en direct pendant la partie.",
   "main": "src/main/main.js",
   "scripts": {

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com; connect-src https://ddragon.leagueoflegends.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Rift Pulse Overlay</title>
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <div id="ov" class="ov">
+    <div class="ov-head drag">
+      <span class="ov-brand"><span class="mark"></span>Rift Pulse</span>
+      <span id="ov-clock" class="ov-clock">00:00</span>
+      <span id="ov-lock" class="ov-lock" title="Ctrl+Maj+L pour déverrouiller">🔒</span>
+    </div>
+
+    <!-- Réglages visibles seulement quand l'overlay est déverrouillé -->
+    <div id="ov-edit" class="ov-edit hidden">
+      <label>Comparer à
+        <select id="ov-bench" class="no-drag"></select>
+      </label>
+      <div class="ov-toggles no-drag">
+        <label><input type="checkbox" data-section="benchmarks"> Niveau</label>
+        <label><input type="checkbox" data-section="objectives"> Objectifs</label>
+        <label><input type="checkbox" data-section="jungle"> Jungle</label>
+      </div>
+      <div class="ov-edit-actions no-drag">
+        <button id="ov-reset" class="ov-btn">Recentrer</button>
+        <button id="ov-done" class="ov-btn primary">Verrouiller ✓</button>
+      </div>
+      <div class="ov-hint">Glisse l'en-tête pour déplacer · clique un camp pour lancer son timer</div>
+    </div>
+
+    <div id="ov-waiting" class="ov-waiting">En attente de la partie…</div>
+
+    <section id="sec-benchmarks" class="ov-sec">
+      <div class="ov-title">vs <b id="ov-bench-label">—</b></div>
+      <div id="ov-bench-rows"></div>
+    </section>
+
+    <section id="sec-objectives" class="ov-sec">
+      <div class="ov-title">Objectifs</div>
+      <div id="ov-objectives"></div>
+    </section>
+
+    <section id="sec-jungle" class="ov-sec">
+      <div class="ov-title">Jungle</div>
+      <div id="ov-junglers" class="junglers"></div>
+      <div id="ov-camps" class="camps"></div>
+      <div class="ov-hint">Ctrl+Maj+1…6 : camp tué → timer</div>
+    </section>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/objectives.js"></script>
+  <script src="../shared/benchmarks.js"></script>
+  <script src="../renderer/ddragon.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

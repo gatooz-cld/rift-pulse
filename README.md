@@ -1,37 +1,73 @@
 # Rift Pulse
 
-Tracker League of Legends pour Windows (v0.1). Il reste discret dans la zone de notification. Quand le client League se lance, il s'affiche tout seul. Pendant la partie, il montre tes stats en direct.
+Tracker League of Legends pour Windows. Il reste discret dans la zone de notification. Quand le client League se lance, il s'affiche tout seul. Pendant la partie, il montre tes stats en direct, avec un overlay transparent par-dessus le jeu.
 
-## Fonctionnalités (v0.1)
+Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'API du client League et la Live Client Data API du jeu.
 
-- **Détection automatique du client** (process `LeagueClientUx.exe` + API locale LCU) :
-  - profil (Riot ID, niveau, icône) et rang Solo/Flex (LP, winrate) ;
-  - statut en direct : salon, recherche, sélection des champions…
-- **Stats en direct pendant la partie** (Live Client Data API officielle, `127.0.0.1:2999`) :
-  - KDA, ratio, CS et CS/min (couleur selon l'objectif de 8/min), or, participation aux kills, score de vision ;
-  - PV et ressource, niveau, objets, statistiques du champion (AD, AP, armure, RM, vitesse d'attaque…) ;
-  - courbe de progression des CS ;
-  - tableau des 10 joueurs (KDA, CS, objets, morts et temps de réapparition), kills par équipe et écart d'or en objets ;
-  - fil des événements en français : kills, multikills, dragons (et vols), Baron, larves, tours…
-- Fenêtre épinglable au premier plan, option « Lancer au démarrage de Windows » dans le menu de la zone de notification.
+## Fonctionnalités
 
-Aucune clé API Riot n'est nécessaire : tout est lu en local, sur ton PC.
+### Client
+- Détection automatique du client : la fenêtre s'ouvre quand League démarre.
+- Profil, rang Solo/Duo et Flex (LP, % de victoires) et forme récente (10 dernières parties).
+- **Sélection des champions** : rang et % de victoires de tes alliés, picks et intentions de pick des deux équipes.
+
+### En partie (onglet Live)
+- KDA, CS et CS/min, or, participation aux kills, vision, PV et ressource, objets, stats du champion, courbe des CS.
+- **Comparaison au niveau choisi** : tes CS, ton or, tes kills et ta vision comparés à la moyenne d'un rang au même moment de la partie.
+- **Infos sur les 10 joueurs** : rang Solo/Duo et % de victoires de chacun (adversaires compris), KDA, CS, objets.
+- **Timers des objectifs** : dragon (avec le compte par équipe, l'âme et le dragon ancestral), larves, Héraut, Atakhan, Baron (et durée restante du buff).
+- **Suivi jungle** : les deux junglers face à face (niveau, CS, CS/min, KDA), plus les timers des buffs et des carapateurs.
+- Fil des événements en français.
+
+### Overlay en jeu
+- Petite fenêtre transparente au-dessus du jeu ; les clics la traversent, elle ne gêne pas.
+- Comparaison au niveau sélectionné (CS, or, kills, vision), avec une barre et un écart en couleur.
+- Timers des objectifs et suivi jungle.
+- **Niveau de comparaison au choix** : mon rang, ma moyenne (20 dernières parties), ou n'importe quel rang de Fer à Challenger.
+- Sections à afficher et opacité réglables.
+
+### Historique
+- 20 dernières parties : résultat, file, champion, KDA, CS/min, or, vision, objets.
+- Résumé (victoires, KDA, CS/min, or/min, vision/min) et champions les plus joués.
+
+## Raccourcis clavier
+
+| Raccourci | Action |
+|---|---|
+| `Ctrl + Maj + H` | Afficher / masquer l'overlay |
+| `Ctrl + Maj + L` | Déverrouiller l'overlay (le déplacer, changer le niveau, cliquer les camps) |
+| `Ctrl + Maj + 1` / `2` | Buff bleu / rouge **ennemi** tué → lance le timer (5:00) |
+| `Ctrl + Maj + 3` / `4` | Buff bleu / rouge **allié** tué |
+| `Ctrl + Maj + 5` / `6` | Carapateur haut / bas tué (2:30) |
+
+Appuyer une 2e fois sur un raccourci de camp annule son timer.
+
+> ⚠️ L'overlay ne s'affiche au-dessus du jeu qu'en mode **Fenêtré sans bordure** (Options du jeu → Vidéo → Mode d'affichage).
 
 ## Lancer
 
+Prérequis : [Node.js](https://nodejs.org) (version LTS).
+
 ```bash
 npm install
+```
+
+```bash
 npm start
 ```
 
-### Tester sans League of Legends (partie simulée)
+### Tester sans League of Legends (client et partie simulés)
 
+Terminal 1 :
 ```bash
-npm run mock          # terminal 1 : simule une partie sur le port 2999
-npm run start:mock    # terminal 2 : lance l'app branchée sur la simulation
+npm run mock
+```
+Terminal 2 :
+```bash
+npm run start:mock
 ```
 
-Variables du simulateur : `SPEED=10` (secondes de jeu par seconde), `LOADING=3`, `START_AT=0`.
+Options du simulateur (variables d'environnement) : `CHAMPSELECT=20` (secondes de sélection des champions avant la partie), `LOADING=3`, `SPEED=10` (secondes de jeu par seconde réelle), `START_AT=0` (temps de jeu de départ).
 
 ### Tests
 
@@ -42,24 +78,29 @@ npm test
 ### Créer l'installateur Windows
 
 ```bash
-npm run dist          # => dist/Rift Pulse Setup x.y.z.exe
+npm run dist
 ```
+
+## Limites à connaître
+
+- **Moyennes par rang** : ce sont des estimations (dans `src/shared/benchmarks.js`), utiles comme repère. « Ma moyenne » se base sur ton vrai historique.
+- **Timers des objectifs** : les temps d'apparition dépendent du patch. Ils sont réunis en haut de `src/shared/objectives.js`, pour les ajuster facilement.
+- **Camps de jungle** : le jeu ne dit pas quand un camp est tué, il faut donc lancer les timers à la main (raccourci ou clic).
+- **Sélection des champions en classée** : Riot masque les noms des adversaires. Leurs rangs apparaissent au chargement de la partie.
 
 ## Architecture
 
 | Fichier | Rôle |
 |---|---|
-| `src/main/clientWatcher.js` | Détecte le client (tasklist, ligne de commande ou lockfile) et interroge l'API LCU |
-| `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` (1 s en partie, 2 s sinon) : états `none`, `loading` puis `ingame` |
-| `src/main/main.js` | Fenêtre, zone de notification, affichage automatique, IPC |
-| `src/renderer/*` | Interface (HTML/CSS/JS sans framework) ; images et prix des objets via Data Dragon |
-| `mock/` | Simulateur de partie et tests |
-
-## Pistes pour la v0.2
-
-- Overlay transparent en jeu (raccourci clavier)
-- Historique des parties via l'API Riot (clé requise), avec Match-V5
-- Infos sur les adversaires en sélection des champions (rang, champions joués)
-- Timers des objectifs (dragon, Baron)
+| `src/main/clientWatcher.js` | Détecte le client (process, ligne de commande ou lockfile) et interroge son API locale |
+| `src/main/lcuData.js` | Historique, sélection des champions, rang des joueurs |
+| `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` : états `none`, `loading` puis `ingame` |
+| `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
+| `src/main/settings.js` | Réglages sauvegardés (niveau de comparaison, overlay) |
+| `src/main/main.js` | Fenêtres, zone de notification, raccourcis, IPC |
+| `src/shared/` | Logique commune : timers des objectifs, niveaux de référence, utilitaires |
+| `src/renderer/` | Fenêtre principale (Live, Historique, Réglages) |
+| `src/overlay/` | Interface de l'overlay |
+| `mock/` | Client et partie simulés, tests |
 
 *Rift Pulse n'est pas affilié à Riot Games.*
