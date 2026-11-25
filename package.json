@@ -1,0 +1,26 @@
+{
+  "name": "rift-pulse",
+  "version": "0.1.0",
+  "description": "Tracker League of Legends : détecte le client Riot et affiche tes stats en direct pendant la partie.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "mock": "node mock/mock-live-server.js",
+    "start:mock": "electron . --mock --show",
+    "test": "node mock/test-watchers.js",
+    "dist": "electron-builder --win"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.riftpulse.tracker",
+    "productName": "Rift Pulse",
+    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "win": { "target": "nsis", "icon": "assets/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
