@@ -1,6 +1,6 @@
 {
   "name": "rift-pulse",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tracker League of Legends : détecte le client Riot et affiche tes stats en direct pendant la partie.",
   "main": "src/main/main.js",
   "scripts": {
@@ -8,9 +8,9 @@
     "mock": "node mock/mock-live-server.js",
     "start:mock": "electron . --mock --show",
     "test": "node mock/test-watchers.js",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win --x64 --publish never"
   },
-  "author": "",
+  "author": "Rift Pulse",
   "license": "MIT",
   "devDependencies": {
     "electron": "^45.5.0",
@@ -19,8 +19,35 @@
   "build": {
     "appId": "app.riftpulse.tracker",
     "productName": "Rift Pulse",
-    "files": ["src/**/*", "assets/**/*", "package.json"],
-    "win": { "target": "nsis", "icon": "assets/icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "artifactName": "Rift-Pulse-Setup-${version}.${ext}",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rift Pulse",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

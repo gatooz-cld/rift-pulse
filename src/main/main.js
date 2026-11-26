@@ -10,6 +10,16 @@ const { historyRates } = require('../shared/benchmarks');
 
 const MOCK = process.argv.includes('--mock');
 const FORCE_SHOW = process.argv.includes('--show');
+// Lancé par Windows au démarrage de la session : on reste discret dans la zone de notification
+const STARTED_HIDDEN = process.argv.includes('--hidden');
+const LOGIN_ARGS = ['--hidden'];
+
+const getAutoStart = () => app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
+function setAutoStart(enabled) {
+  app.setLoginItemSettings({ openAtLogin: Boolean(enabled), args: LOGIN_ARGS });
+  refreshTray();
+  return getAutoStart();
+}
 const ICON_PATH = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 
 const HOTKEYS = {
@@ -84,7 +94,6 @@ function showWindow() {
 
 // ---------- Zone de notification ----------
 function buildTrayMenu() {
-  const login = app.getLoginItemSettings();
   const s = settings.get();
   const status = clientWatcher.connected
     ? (liveWatcher.status === 'ingame' ? '🟢 En partie' : '🟢 Client connecté')
@@ -101,8 +110,8 @@ function buildTrayMenu() {
     { label: 'Remettre l\'overlay à sa place', click: () => overlay.resetPosition() },
     { type: 'separator' },
     {
-      label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: login.openAtLogin,
-      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: ['--hidden'] }),
+      label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: getAutoStart(),
+      click: (item) => { setAutoStart(item.checked); broadcast('autostart', getAutoStart()); },
     },
     { type: 'separator' },
     { label: 'Quitter', click: () => { quitting = true; app.quit(); } },
@@ -263,18 +272,22 @@ ipcMain.handle('app:get-state', () => ({
   playersInfo: shared.playersInfo,
   jungleTimers: shared.jungleTimers,
   overlayInteractive: overlay.interactive,
+  autoStart: getAutoStart(),
+  packaged: app.isPackaged,
   hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
 }));
 ipcMain.handle('app:set-always-on-top', (_e, value) => {
   if (win) win.setAlwaysOnTop(Boolean(value), 'screen-saver');
   return win ? win.isAlwaysOnTop() : false;
 });
+ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
 ipcMain.handle('settings:set', (_e, patch) => settings.set(patch || {}));
 ipcMain.handle('history:refresh', () => refreshHistory());
 ipcMain.handle('jungle:toggle', (_e, id) => toggleCamp(id));
 ipcMain.handle('overlay:set-interactive', (_e, v) => overlay.setInteractive(v));
 ipcMain.handle('overlay:reset-position', () => overlay.resetPosition());
 
+// Double-clic sur l'icône alors que l'app tourne déjà : on affiche la fenêtre
 app.on('second-instance', () => { userHidden = false; showWindow(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => globalShortcut.unregisterAll());
@@ -286,5 +299,12 @@ app.whenReady().then(() => {
   createTray();
   registerHotkeys();
   wireWatchers();
-  if (FORCE_SHOW) win.once('ready-to-show', showWindow);
+  // Version installée, premier lancement : démarrage automatique avec Windows activé
+  if (app.isPackaged && !settings.get().autoStartConfigured) {
+    setAutoStart(true);
+    settings.set({ autoStartConfigured: true });
+  }
+  // Ouvert à la main (icône du Bureau) : on montre la fenêtre.
+  // Ouvert par Windows au démarrage : on attend le client League en silence.
+  if (FORCE_SHOW || !STARTED_HIDDEN) win.once('ready-to-show', showWindow);
 });

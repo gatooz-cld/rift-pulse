@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('riftPulse', {
   getState: () => ipcRenderer.invoke('app:get-state'),
   setAlwaysOnTop: (v) => ipcRenderer.invoke('app:set-always-on-top', v),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
+  setAutoStart: (v) => ipcRenderer.invoke('autostart:set', v),
+  onAutoStart: (cb) => subscribe('autostart', cb),
   refreshHistory: () => ipcRenderer.invoke('history:refresh'),
   toggleCamp: (id) => ipcRenderer.invoke('jungle:toggle', id),
   setOverlayInteractive: (v) => ipcRenderer.invoke('overlay:set-interactive', v),

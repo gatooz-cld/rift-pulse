@@ -44,7 +44,15 @@ Appuyer une 2e fois sur un raccourci de camp annule son timer.
 
 > ⚠️ L'overlay ne s'affiche au-dessus du jeu qu'en mode **Fenêtré sans bordure** (Options du jeu → Vidéo → Mode d'affichage).
 
-## Lancer
+## Installation (recommandé)
+
+1. Va dans les [Releases](https://github.com/gatooz-cld/rift-pulse/releases) et télécharge **Rift-Pulse-Setup-x.y.z.exe**.
+2. Double-clique dessus et suis l'installation. Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires**, puis **Exécuter quand même** : l'app n'est pas signée numériquement.
+3. C'est tout : une icône **Rift Pulse** apparaît sur le Bureau et dans le menu Démarrer, et l'app se lance **toute seule au démarrage de Windows**. Elle attend dans la zone de notification et s'ouvre dès que tu lances League of Legends.
+
+Le démarrage automatique se désactive dans **Réglages → Démarrage**, ou avec un clic droit sur l'icône près de l'horloge.
+
+## Lancer depuis le code (développement)
 
 Prérequis : [Node.js](https://nodejs.org) (version LTS).
 

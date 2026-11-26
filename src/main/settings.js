@@ -9,6 +9,7 @@ const DEFAULTS = {
   overlayBounds: null,
   overlayOpacity: 0.92,
   overlaySections: { benchmarks: true, objectives: true, jungle: true },
+  autoStartConfigured: false,
 };
 
 class Settings extends EventEmitter {

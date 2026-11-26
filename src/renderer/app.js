@@ -435,6 +435,7 @@ function renderHistory() {
 // ===================== RÉGLAGES =====================
 function renderSettings() {
   const s = state.settings;
+  $('set-autostart').checked = Boolean(state.autoStart);
   $('set-bench').value = s.benchmark || 'AUTO';
   $('set-overlay').checked = s.overlayEnabled !== false;
   for (const cb of document.querySelectorAll('#tab-settings [data-section]')) cb.checked = (s.overlaySections || {})[cb.dataset.section] !== false;
@@ -463,6 +464,7 @@ $('set-bench').innerHTML = benchOptions;
 const setBench = (e) => api.setSettings({ benchmark: e.target.value });
 $('bench-select').addEventListener('change', setBench);
 $('set-bench').addEventListener('change', setBench);
+$('set-autostart').addEventListener('change', async (e) => { state.autoStart = await api.setAutoStart(e.target.checked); render(); });
 $('set-overlay').addEventListener('change', (e) => api.setSettings({ overlayEnabled: e.target.checked }));
 for (const cb of document.querySelectorAll('#tab-settings [data-section]')) {
   cb.addEventListener('change', () => api.setSettings({ overlaySections: { ...(state.settings.overlaySections || {}), [cb.dataset.section]: cb.checked } }));
@@ -495,6 +497,7 @@ api.onSettings((s) => { state.settings = s; render(); });
 api.onHistory((h) => { state.history = h; render(); });
 api.onChampSelect((cs) => { state.champSelect = cs; render(); });
 api.onPlayersInfo((pi) => { state.playersInfo = pi || {}; render(); });
+api.onAutoStart((v) => { state.autoStart = v; render(); });
 api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
 
 (async () => {
@@ -502,7 +505,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';
