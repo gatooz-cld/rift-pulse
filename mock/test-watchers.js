@@ -124,6 +124,17 @@ const { ClientWatcher } = require('../src/main/clientWatcher');
   assert.strictEqual(players['smite steal#euw'].solo.tier, 'DIAMOND');
   assert.strictEqual(players['champ:267'].solo.tier, 'PLATINUM');
   assert.strictEqual(players['arrow#euw'].solo, null); // non classé
+  // Mode d'affichage : Plein écran -> Fenêtré sans bordure via l'API du client
+  const { DisplayMode, patchGameCfg, readCfgMode } = require('../src/main/displayMode');
+  const disp = new DisplayMode(watcher);
+  assert.strictEqual(await disp.get(), 0);
+  assert.strictEqual(await disp.set(2), true);
+  assert.strictEqual(await disp.get(), 2);
+  const cfg = patchGameCfg('[General]\r\nWindowMode=0\r\n[HUD]\r\nWindowMode=9\r\n', 2);
+  assert.strictEqual(readCfgMode(cfg), 2);
+  assert.ok(cfg.includes('[HUD]\r\nWindowMode=9'));
+  assert.strictEqual(readCfgMode(patchGameCfg('[HUD]\nX=1', 2)), 2);
+  console.log('✓ Mode d\'affichage du jeu (API client + game.cfg)');
   watcher.stop();
   lcuServer.close();
   console.log('✓ Client simulé : profil, historique, rangs des 10 joueurs');

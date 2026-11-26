@@ -205,8 +205,25 @@ function lcuRoute(path, elapsed) {
   return undefined;
 }
 
+const gameSettings = { General: { WindowMode: Number(process.env.WINDOW_MODE || 0), Width: 1920, Height: 1080 } };
+
 const lcuServer = http.createServer((req, res) => {
   const elapsed = (Date.now() - started) / 1000;
+  if (req.url === '/lol-game-settings/v1/game-settings') {
+    if (req.method === 'PATCH') {
+      let raw = '';
+      req.on('data', (c) => { raw += c; });
+      req.on('end', () => {
+        const patch = JSON.parse(raw || '{}');
+        for (const [sec, vals] of Object.entries(patch)) gameSettings[sec] = { ...(gameSettings[sec] || {}), ...vals };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(gameSettings));
+      });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(gameSettings));
+  }
   const body = lcuRoute(req.url, elapsed);
   if (body === undefined) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -230,4 +247,4 @@ if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`Partie simulée sur http://127.0.0.1:${PORT} (x${SPEED})`));
   lcuServer.listen(LCU_PORT, '127.0.0.1', () => console.log(`Client League simulé sur http://127.0.0.1:${LCU_PORT}`));
 }
-module.exports = { server, lcuServer, buildGame, lcuRoute, matchHistory };
+module.exports = { server, lcuServer, gameSettings, buildGame, lcuRoute, matchHistory };

@@ -28,6 +28,10 @@
   <main>
     <!-- ===================== ONGLET LIVE ===================== -->
     <div id="tab-live" class="tab-page">
+      <div id="display-banner" class="banner hidden">
+        <span id="display-banner-text"></span>
+        <button id="btn-borderless" class="btn">Passer en Fenêtré sans bordure</button>
+      </div>
       <section id="view-waiting" class="view">
         <div class="empty-state">
           <div class="pulse-ring"></div>
@@ -204,7 +208,12 @@
             <button id="btn-overlay-unlock" class="btn">Déverrouiller / déplacer l'overlay</button>
             <button id="btn-overlay-reset" class="btn">Remettre à sa place</button>
           </div>
-          <p class="muted small">⚠️ L'overlay ne s'affiche au-dessus du jeu qu'en mode <b>Fenêtré sans bordure</b> (Options du jeu → Vidéo → Mode d'affichage).</p>
+          <h4>Mode d'affichage du jeu</h4>
+          <p class="muted small">Windows n'affiche rien par-dessus un jeu en <b>Plein écran</b>. Pour voir l'overlay, League doit être en <b>Fenêtré sans bordure</b> (même rendu, plein écran visuellement).</p>
+          <div class="display-status">Mode actuel : <b id="display-mode">inconnu (client non connecté)</b></div>
+          <label class="check"><input type="checkbox" id="set-auto-borderless"> Régler automatiquement le jeu en « Fenêtré sans bordure »</label>
+          <div class="btn-row"><button id="btn-borderless-2" class="btn">Passer en Fenêtré sans bordure maintenant</button></div>
+          <p class="muted small">Le changement s'applique à la <b>prochaine partie</b>. Pour une partie déjà en cours : <kbd>Échap</kbd> → <b>Vidéo</b> → <b>Mode de fenêtre</b> → <b>Sans bordure</b>.</p>
         </div>
         <div class="card">
           <h3>Raccourcis clavier</h3>

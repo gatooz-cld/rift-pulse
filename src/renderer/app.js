@@ -49,6 +49,7 @@ function render() {
   for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t.dataset.tab === state.tab);
   for (const p of document.querySelectorAll('.tab-page')) p.classList.toggle('hidden', p.id !== `tab-${state.tab}`);
 
+  renderDisplayBanner();
   if (state.tab === 'live') {
     if (gameStatus === 'ingame' && state.data) { show('view-game'); renderGame(state.data); }
     else if (gameStatus === 'loading') show('view-loading');
@@ -433,8 +434,29 @@ function renderHistory() {
 }
 
 // ===================== RÉGLAGES =====================
+function renderDisplayBanner() {
+  const d = state.display || {};
+  const bad = d.mode != null && d.mode !== 2;
+  const inGame = state.gameStatus === 'ingame';
+  let text = '';
+  if (bad) {
+    text = `⚠️ Le jeu est en <b>${esc(d.label || 'Plein écran')}</b> : l'overlay ne peut pas s'afficher par-dessus. Passe en <b>Fenêtré sans bordure</b>.`;
+  } else if (d.changed && inGame) {
+    text = 'ℹ️ Mode <b>Fenêtré sans bordure</b> réglé pour les prochaines parties. Pour celle-ci : <kbd>Échap</kbd> → <b>Vidéo</b> → <b>Mode de fenêtre</b> → <b>Sans bordure</b>.';
+  }
+  if (d.error) text = `⚠️ ${esc(d.error)} Dans le jeu : <kbd>Échap</kbd> → <b>Vidéo</b> → <b>Mode de fenêtre</b> → <b>Sans bordure</b>.`;
+  $('display-banner').classList.toggle('hidden', !text);
+  $('display-banner').classList.toggle('info', !bad && !d.error);
+  $('display-banner-text').innerHTML = text;
+  $('btn-borderless').classList.toggle('hidden', !bad);
+}
+
 function renderSettings() {
   const s = state.settings;
+  const d = state.display || {};
+  $('display-mode').textContent = d.mode != null ? d.label : (state.client.connected ? 'inconnu' : 'inconnu (client non connecté)');
+  $('display-mode').className = d.mode == null ? '' : d.mode === 2 ? 'good' : 'bad';
+  $('set-auto-borderless').checked = s.autoBorderless !== false;
   $('set-autostart').checked = Boolean(state.autoStart);
   $('set-bench').value = s.benchmark || 'AUTO';
   $('set-overlay').checked = s.overlayEnabled !== false;
@@ -465,6 +487,10 @@ const setBench = (e) => api.setSettings({ benchmark: e.target.value });
 $('bench-select').addEventListener('change', setBench);
 $('set-bench').addEventListener('change', setBench);
 $('set-autostart').addEventListener('change', async (e) => { state.autoStart = await api.setAutoStart(e.target.checked); render(); });
+const goBorderless = async () => { state.display = await api.setBorderless(); render(); };
+$('btn-borderless').addEventListener('click', goBorderless);
+$('btn-borderless-2').addEventListener('click', goBorderless);
+$('set-auto-borderless').addEventListener('change', async (e) => { state.display = await api.setAutoBorderless(e.target.checked); render(); });
 $('set-overlay').addEventListener('change', (e) => api.setSettings({ overlayEnabled: e.target.checked }));
 for (const cb of document.querySelectorAll('#tab-settings [data-section]')) {
   cb.addEventListener('change', () => api.setSettings({ overlaySections: { ...(state.settings.overlaySections || {}), [cb.dataset.section]: cb.checked } }));
@@ -497,6 +523,7 @@ api.onSettings((s) => { state.settings = s; render(); });
 api.onHistory((h) => { state.history = h; render(); });
 api.onChampSelect((cs) => { state.champSelect = cs; render(); });
 api.onPlayersInfo((pi) => { state.playersInfo = pi || {}; render(); });
+api.onDisplayMode((d) => { state.display = d; render(); });
 api.onAutoStart((v) => { state.autoStart = v; render(); });
 api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
 
@@ -505,7 +532,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';

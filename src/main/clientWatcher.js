@@ -96,17 +96,19 @@ async function readCredentials(extraDirs = []) {
   return null;
 }
 
-function lcuRequest(creds, urlPath, timeout = 3000) {
+function lcuRequest(creds, urlPath, timeout = 3000, { method = 'GET', body: payload } = {}) {
   // creds.baseUrl : mode démo (faux client en HTTP, sans mot de passe)
   const url = creds.baseUrl ? new URL(urlPath, creds.baseUrl) : null;
   const lib = url && url.protocol === 'http:' ? http : https;
   return new Promise((resolve, reject) => {
+    const data = payload !== undefined ? JSON.stringify(payload) : null;
     const options = {
-      method: 'GET',
+      method,
       timeout,
       headers: {
         ...(creds.token ? { Authorization: 'Basic ' + Buffer.from(`riot:${creds.token}`).toString('base64') } : {}),
         Accept: 'application/json',
+        ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
       },
     };
     const onResponse = (res) => {
@@ -126,7 +128,7 @@ function lcuRequest(creds, urlPath, timeout = 3000) {
       : https.request({ host: '127.0.0.1', port: creds.port, path: urlPath, agent: insecureAgent, ...options }, onResponse);
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
-    req.end();
+    req.end(data || undefined);
   });
 }
 
@@ -168,9 +170,9 @@ class ClientWatcher extends EventEmitter {
   }
 
   // Requête LCU publique (null si le client n'est pas connecté)
-  async request(urlPath, timeout) {
+  async request(urlPath, timeout, opts) {
     if (!this.creds) throw new Error('Client non connecté');
-    return lcuRequest(this.creds, urlPath, timeout);
+    return lcuRequest(this.creds, urlPath, timeout, opts);
   }
 
   async _tick() {

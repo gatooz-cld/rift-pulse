@@ -71,9 +71,26 @@ class OverlayWindow {
     if (!this.win) return;
     if (this.wanted || this.interactive) {
       if (!this.win.isVisible()) this.win.showInactive();
-    } else if (this.win.isVisible()) {
-      this.win.hide();
+      this._keepOnTop(true);
+    } else {
+      this._keepOnTop(false);
+      if (this.win.isVisible()) this.win.hide();
     }
+  }
+
+  // Quand le jeu prend le focus, Windows peut le remettre devant l'overlay.
+  // Pendant la partie, on réaffirme régulièrement le « toujours au premier plan ».
+  _keepOnTop(active) {
+    if (!active) { clearInterval(this._topTimer); this._topTimer = null; return; }
+    if (this._topTimer) return;
+    const raise = () => {
+      if (!this.win || this.win.isDestroyed() || !this.win.isVisible()) return;
+      this.win.setAlwaysOnTop(true, 'screen-saver', 1);
+      this.win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+      this.win.moveTop();
+    };
+    raise();
+    this._topTimer = setInterval(raise, 1500);
   }
 
   setInteractive(value) {

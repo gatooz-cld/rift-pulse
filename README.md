@@ -42,7 +42,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 
 Appuyer une 2e fois sur un raccourci de camp annule son timer.
 
-> ⚠️ L'overlay ne s'affiche au-dessus du jeu qu'en mode **Fenêtré sans bordure** (Options du jeu → Vidéo → Mode d'affichage).
+> ℹ️ Windows n'affiche rien par-dessus un jeu en **Plein écran**. Rift Pulse règle donc automatiquement League en **Fenêtré sans bordure** (via le client, effectif à la partie suivante). Option désactivable dans **Réglages → Overlay en jeu**, qui restaure alors ton ancien mode. Pour une partie déjà en cours : `Échap` → **Vidéo** → **Mode de fenêtre** → **Sans bordure**.
 
 ## Installation (recommandé)
 

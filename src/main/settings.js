@@ -10,6 +10,8 @@ const DEFAULTS = {
   overlayOpacity: 0.92,
   overlaySections: { benchmarks: true, objectives: true, jungle: true },
   autoStartConfigured: false,
+  autoBorderless: true, // passe le jeu en « Fenêtré sans bordure » pour que l'overlay soit visible
+  previousWindowMode: null,
 };
 
 class Settings extends EventEmitter {

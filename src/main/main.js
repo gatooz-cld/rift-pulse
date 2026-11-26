@@ -5,6 +5,7 @@ const { LiveGameWatcher } = require('./liveGame');
 const { LcuData } = require('./lcuData');
 const { Settings } = require('./settings');
 const { OverlayWindow } = require('./overlayWindow');
+const { DisplayMode, BORDERLESS, MODE_LABELS } = require('./displayMode');
 const { JUNGLE_CAMPS } = require('../shared/objectives');
 const { historyRates } = require('../shared/benchmarks');
 
@@ -42,12 +43,14 @@ const liveWatcher = new LiveGameWatcher({
   baseUrl: process.env.LIVE_CLIENT_URL || (MOCK ? 'http://127.0.0.1:2999' : 'https://127.0.0.1:2999'),
 });
 const lcu = new LcuData(clientWatcher);
+const display = new DisplayMode(clientWatcher);
 
 // État partagé entre les fenêtres
 const shared = {
   history: { games: [], rates: historyRates([]), loadedAt: null, error: null },
   champSelect: null,
   playersInfo: {},
+  display: { mode: null, label: null, changed: false, error: null }, // mode d'affichage du jeu
   jungleTimers: {}, // campId -> { diedAt: gameTime }
 };
 
@@ -199,6 +202,42 @@ function registerHotkeys() {
   for (const c of JUNGLE_CAMPS) reg(HOTKEYS.camp(c.hotkey), () => toggleCamp(c.id));
 }
 
+// ---------- Mode d'affichage du jeu (nécessaire pour voir l'overlay) ----------
+function setDisplayState(patch) {
+  shared.display = { ...shared.display, ...patch };
+  shared.display.label = MODE_LABELS[shared.display.mode] || null;
+  broadcast('display:mode', shared.display);
+}
+
+async function checkDisplayMode() {
+  if (!clientWatcher.connected) return shared.display;
+  const mode = await display.get().catch(() => null);
+  setDisplayState({ mode, error: null });
+  const s = settings.get();
+  if (mode != null && mode !== BORDERLESS && s.autoBorderless) {
+    return applyBorderless(mode);
+  }
+  return shared.display;
+}
+
+async function applyBorderless(previous = shared.display.mode) {
+  const ok = await display.set(BORDERLESS);
+  if (ok) {
+    if (previous != null && previous !== BORDERLESS) settings.set({ previousWindowMode: previous });
+    setDisplayState({ mode: BORDERLESS, changed: true, error: null });
+  } else {
+    setDisplayState({ error: 'Impossible de modifier le mode d\'affichage automatiquement.' });
+  }
+  return shared.display;
+}
+
+async function restoreWindowMode() {
+  const prev = settings.get().previousWindowMode;
+  if (prev == null) return shared.display;
+  if (await display.set(prev)) setDisplayState({ mode: prev, changed: false, error: null });
+  return shared.display;
+}
+
 // ---------- Branchements ----------
 function wireWatchers() {
   clientWatcher.on('connected', (state) => {
@@ -207,6 +246,7 @@ function wireWatchers() {
     showWindow();
     refreshTray();
     refreshHistory();
+    checkDisplayMode();
   });
   clientWatcher.on('phase', ({ phase, previous }) => {
     broadcast('client:state', clientWatcher.getState());
@@ -273,6 +313,7 @@ ipcMain.handle('app:get-state', () => ({
   jungleTimers: shared.jungleTimers,
   overlayInteractive: overlay.interactive,
   autoStart: getAutoStart(),
+  display: shared.display,
   packaged: app.isPackaged,
   hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
 }));
@@ -281,6 +322,11 @@ ipcMain.handle('app:set-always-on-top', (_e, value) => {
   return win ? win.isAlwaysOnTop() : false;
 });
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
+ipcMain.handle('display:borderless', () => applyBorderless());
+ipcMain.handle('display:auto', async (_e, enabled) => {
+  settings.set({ autoBorderless: Boolean(enabled) });
+  return enabled ? checkDisplayMode() : restoreWindowMode();
+});
 ipcMain.handle('settings:set', (_e, patch) => settings.set(patch || {}));
 ipcMain.handle('history:refresh', () => refreshHistory());
 ipcMain.handle('jungle:toggle', (_e, id) => toggleCamp(id));

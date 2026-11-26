@@ -268,3 +268,10 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .qg-count b { color: var(--text); font-size: 16px; }
 .qg-wr { font-size: 12px; }
 @media (max-width: 1050px) { .queue-groups { grid-template-columns: repeat(3, 1fr); } }
+
+/* Alerte mode d'affichage */
+.banner { display: flex; align-items: center; gap: 12px; margin: 0 auto 14px; max-width: 1180px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255, 107, 107, .5); background: rgba(255, 107, 107, .1); }
+.banner.info { border-color: rgba(74, 158, 255, .5); background: rgba(74, 158, 255, .1); }
+.banner span { flex: 1; }
+.settings h4 { margin: 14px 0 4px; font-size: 13px; }
+.display-status { margin: 6px 0; }
