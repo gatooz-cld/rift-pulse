@@ -124,7 +124,7 @@ function createTray() {
 async function refreshHistory() {
   if (!clientWatcher.connected) return shared.history;
   try {
-    const games = await lcu.history(20);
+    const games = await lcu.history(50);
     shared.history = { games, rates: historyRates(games), loadedAt: Date.now(), error: null };
   } catch (e) {
     shared.history = { ...shared.history, error: e.message };

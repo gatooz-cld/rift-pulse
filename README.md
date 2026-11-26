@@ -27,7 +27,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - Sections à afficher et opacité réglables.
 
 ### Historique
-- 20 dernières parties : résultat, file, champion, KDA, CS/min, or, vision, objets.
+- 50 dernières parties, **classées par type de file** (toutes, classées, Solo/Duo, Flex, Normale Draft, autres modes) avec le bilan de chaque catégorie. Pour chaque partie : résultat, file, champion, KDA, CS/min, or, vision, objets.
 - Résumé (victoires, KDA, CS/min, or/min, vision/min) et champions les plus joués.
 
 ## Raccourcis clavier

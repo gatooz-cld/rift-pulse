@@ -137,12 +137,14 @@ function rankedStats(i) {
 
 function matchHistory() {
   const r = rng(7);
-  const champs = [103, 103, 238, 103, 4, 238, 103, 61, 103, 238, 103, 7, 103, 238, 103, 103, 61, 238, 103, 4];
+  const pool = [103, 103, 238, 103, 4, 238, 103, 61, 103, 238, 103, 7, 103, 238, 103, 103, 61, 238, 103, 4];
+  const champs = Array.from({ length: 50 }, (_, i) => pool[i % pool.length]);
+  const QUEUE_CYCLE = [420, 420, 400, 450, 420, 440, 400, 420, 490, 420, 440, 400];
   const games = champs.map((championId, i) => {
     const duration = 1300 + Math.floor(r() * 900);
     const m = duration / 60;
     const win = r() < 0.58;
-    const queueId = i % 4 === 3 ? 450 : i % 5 === 4 ? 440 : 420;
+    const queueId = QUEUE_CYCLE[i % QUEUE_CYCLE.length];
     return {
       gameId: 7000000000 - i,
       gameCreation: Date.now() - (i + 1) * 3.5 * 3600 * 1000,

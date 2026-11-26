@@ -339,27 +339,71 @@ function renderEvents(data) {
 }
 
 // ===================== HISTORIQUE =====================
+function loadHistoryFilter() {
+  try { return localStorage.getItem('historyFilter') || 'all'; } catch (_) { return 'all'; }
+}
+state.historyFilter = loadHistoryFilter();
+
+function groupStats(games) {
+  const played = games.filter((g) => !g.remake);
+  const wins = played.filter((g) => g.win).length;
+  return { n: played.length, wins, losses: played.length - wins, wr: played.length ? wins / played.length : null };
+}
+
+function renderHistoryGroups(all) {
+  const ranked = state.client && state.client.ranked;
+  $('history-groups').innerHTML = Common.QUEUE_GROUPS.map((grp) => {
+    const st = groupStats(Common.groupGames(all, grp.key));
+    const q = grp.rankQueue && ranked ? ranked[grp.rankQueue] : null;
+    const rank = q && q.tier && q.tier !== 'NONE'
+      ? `<span class="rank-badge tier-${esc(q.tier.toLowerCase())}">${esc(TIER_SHORT[q.tier] || q.tier)}${isApex(q.tier) ? '' : ' ' + esc(q.division)} · ${q.leaguePoints} LP</span>`
+      : '';
+    return `<button class="queue-group${state.historyFilter === grp.key ? ' active' : ''}${st.n ? '' : ' empty-group'}" data-group="${grp.key}">
+      <span class="qg-label">${esc(grp.label)}</span>
+      <span class="qg-sub">${grp.sub ? esc(grp.sub) : rank || '&nbsp;'}</span>
+      <span class="qg-count"><b>${st.n}</b> partie${st.n > 1 ? 's' : ''}</span>
+      <span class="qg-wr">${st.n ? `<b class="${st.wr >= 0.5 ? 'good' : 'bad'}">${Math.round(st.wr * 100)}%</b> · ${st.wins}V ${st.losses}D` : '<span class="muted">—</span>'}</span>
+    </button>`;
+  }).join('');
+}
+
 function renderHistory() {
   const h = state.history || { games: [] };
-  const games = (h.games || []).filter((g) => !g.remake);
-  $('history-empty').classList.toggle('hidden', games.length > 0);
-  if (!games.length) {
+  const all = h.games || [];
+  const any = all.some((g) => !g.remake);
+  $('history-empty').classList.toggle('hidden', any);
+  $('history-groups').classList.toggle('hidden', !any);
+  if (!any) {
     $('history-empty').textContent = h.error ? `Impossible de charger l'historique : ${h.error}` : (state.client.connected ? 'Chargement de l\'historique…' : 'Connecte le client League pour charger ton historique.');
     $('history-summary').innerHTML = $('history-list').innerHTML = $('history-champs').innerHTML = '';
     return;
   }
+  renderHistoryGroups(all);
+
+  const filtered = Common.groupGames(all, state.historyFilter);
+  const games = filtered.filter((g) => !g.remake);
+  if (!games.length) {
+    const label = (Common.QUEUE_GROUPS.find((g) => g.key === state.historyFilter) || {}).label || '';
+    $('history-summary').innerHTML = $('history-champs').innerHTML = '';
+    $('history-list').innerHTML = `<div class="card muted">Aucune partie « ${esc(label)} » dans tes ${all.length} dernières parties.</div>`;
+    return;
+  }
+
   const wins = games.filter((g) => g.win).length;
   const k = games.reduce((s, g) => s + g.kills, 0);
   const d = games.reduce((s, g) => s + g.deaths, 0);
   const a = games.reduce((s, g) => s + g.assists, 0);
-  const r = h.rates || {};
+  const counted = games.filter((g) => g.duration > 600);
+  const minutes = counted.reduce((s, g) => s + g.duration / 60, 0);
+  const perMin = (key) => (minutes ? counted.reduce((s, g) => s + g[key], 0) / minutes : null);
+  const cs = perMin('cs'); const gold = perMin('gold'); const vision = perMin('vision');
   const card = (label, value, sub = '') => `<div class="card sum-card"><div class="muted small">${label}</div><div class="sum-value">${value}</div><div class="small muted">${sub}</div></div>`;
   $('history-summary').innerHTML = [
     card('Victoires', `<span class="${wins / games.length >= 0.5 ? 'good' : 'bad'}">${Math.round((wins / games.length) * 100)}%</span>`, `${wins}V ${games.length - wins}D sur ${games.length} parties`),
     card('KDA moyen', ((k + a) / Math.max(1, d)).toFixed(2), `${(k / games.length).toFixed(1)} / ${(d / games.length).toFixed(1)} / ${(a / games.length).toFixed(1)}`),
-    card('CS / min', r.games ? r.cs.toFixed(1) : '—', 'Faille de l\'invocateur'),
-    card('Or / min', r.games ? Math.round(r.gold) : '—', 'Faille de l\'invocateur'),
-    card('Vision / min', r.games ? r.vision.toFixed(2) : '—', 'Faille de l\'invocateur'),
+    card('CS / min', cs != null ? cs.toFixed(1) : '—', 'parties de plus de 10 min'),
+    card('Or / min', gold != null ? Math.round(gold) : '—', 'parties de plus de 10 min'),
+    card('Vision / min', vision != null ? vision.toFixed(2) : '—', 'parties de plus de 10 min'),
   ].join('');
 
   const pool = {};
@@ -370,17 +414,17 @@ function renderHistory() {
   $('history-champs').innerHTML = Object.values(pool).sort((x, y) => y.n - x.n).slice(0, 5).map((c) => `
     <div class="pool-item">
       ${imgTag(DDragon.championIconById(c.id), 'pool-icon', '')}
-      <div><b>${esc(DDragon.championName(c.id))}</b><div class="small muted">${c.n} parties · <span class="${c.w / c.n >= 0.5 ? 'good' : 'bad'}">${Math.round((c.w / c.n) * 100)}%</span> · ${((c.k + c.a) / Math.max(1, c.d)).toFixed(1)} KDA</div></div>
+      <div><b>${esc(DDragon.championName(c.id))}</b><div class="small muted">${c.n} partie${c.n > 1 ? 's' : ''} · <span class="${c.w / c.n >= 0.5 ? 'good' : 'bad'}">${Math.round((c.w / c.n) * 100)}%</span> · ${((c.k + c.a) / Math.max(1, c.d)).toFixed(1)} KDA</div></div>
     </div>`).join('');
 
-  $('history-list').innerHTML = (h.games || []).map((g) => {
+  $('history-list').innerHTML = filtered.map((g) => {
     const min = g.duration / 60;
     const date = new Date(g.createdAt);
     return `<div class="match ${g.remake ? 'remake' : g.win ? 'win' : 'loss'}">
       <div class="m-result"><b>${g.remake ? 'Remake' : g.win ? 'Victoire' : 'Défaite'}</b><small>${esc(QUEUES[g.queueId] || g.gameMode || '')}</small><small>${fmtTime(g.duration)} · ${date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>
       <div class="m-champ">${imgTag(DDragon.championIconById(g.championId), 'm-icon', '')}<i>${g.level}</i></div>
       <div class="m-kda"><b>${g.kills} / <span class="bad">${g.deaths}</span> / ${g.assists}</b><small>${((g.kills + g.assists) / Math.max(1, g.deaths)).toFixed(2)} KDA</small></div>
-      <div class="m-stat"><b>${g.cs}</b><small>CS · ${(g.cs / min).toFixed(1)}/min</small></div>
+      <div class="m-stat"><b>${g.cs}</b><small>CS · ${(g.cs / Math.max(min, 1)).toFixed(1)}/min</small></div>
       <div class="m-stat"><b>${fmtGold(g.gold)}</b><small>or</small></div>
       <div class="m-stat"><b>${g.vision}</b><small>vision</small></div>
       <div class="m-items">${g.items.map((id, i) => `<span class="item sm${i === 6 ? ' trinket' : ''}${id ? '' : ' slot-empty'}">${id ? imgTag(DDragon.itemIcon(id), '', '') : ''}</span>`).join('')}</div>
@@ -426,6 +470,13 @@ for (const cb of document.querySelectorAll('#tab-settings [data-section]')) {
 $('set-opacity').addEventListener('input', (e) => api.setSettings({ overlayOpacity: Number(e.target.value) }));
 $('btn-overlay-unlock').addEventListener('click', () => api.setOverlayInteractive(true));
 $('btn-overlay-reset').addEventListener('click', () => api.resetOverlayPosition());
+$('history-groups').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-group]');
+  if (!el) return;
+  state.historyFilter = el.dataset.group;
+  try { localStorage.setItem('historyFilter', state.historyFilter); } catch (_) { /* pas grave */ }
+  render();
+});
 $('btn-refresh-history').addEventListener('click', async () => { state.history = await api.refreshHistory(); render(); });
 $('camps').addEventListener('click', (e) => { const el = e.target.closest('[data-camp]'); if (el) api.toggleCamp(el.dataset.camp); });
 $('btn-pin').addEventListener('click', async () => {

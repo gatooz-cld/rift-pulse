@@ -75,10 +75,10 @@
     });
   }
 
-  // Moyennes par minute à partir de l'historique (parties de la Faille > 10 min)
+  // Moyennes par minute à partir des 20 dernières parties de la Faille (> 10 min)
   const SR_QUEUES = [400, 420, 430, 440, 490, 480];
-  function historyRates(games) {
-    const sr = (games || []).filter((g) => SR_QUEUES.includes(g.queueId) && g.duration > 600);
+  function historyRates(games, limit = 20) {
+    const sr = (games || []).filter((g) => SR_QUEUES.includes(g.queueId) && g.duration > 600).slice(0, limit);
     if (!sr.length) return { games: 0, cs: 0, gold: 0, kills: 0, vision: 0 };
     const minutes = sr.reduce((s, g) => s + g.duration / 60, 0);
     const sum = (k) => sr.reduce((s, g) => s + (g[k] || 0), 0);
