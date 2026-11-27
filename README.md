@@ -19,12 +19,11 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Suivi jungle** : les deux junglers face à face (niveau, CS, CS/min, KDA), plus les timers des buffs et des carapateurs.
 - Fil des événements en français.
 
-### Coach IA
-- Analyse une partie précise (bouton **🤖 Analyser** dans l'historique) ou tes **tendances** sur tes 20 dernières parties d'une catégorie (Solo/Duo, Flex, Draft…).
-- Il s'appuie sur le détail complet de la partie lu dans le client League : chronologie minute par minute, écarts de CS/or/XP avec ton adversaire direct à 5, 10, 15 et 20 min, tes morts (heure, nombre d'ennemis, côté de la carte), objectifs, wards.
-- Réponse structurée : **En bref**, **Ce qui est bon**, **Ce qui coûte des parties**, **3 objectifs pour la prochaine partie**. Tu peux ensuite lui poser des questions.
-- Utilise **Claude Opus 5.5** (Anthropic) avec **ta propre clé API** ([console.anthropic.com](https://console.anthropic.com/)), chiffrée sur ton PC. Le coût de chaque analyse est affiché (en général quelques centimes). Si le modèle refuse une demande, l'API bascule automatiquement sur un modèle de secours.
-- Les statistiques de la partie analysée sont envoyées à Anthropic ; les conversations sont sauvegardées sur ton PC.
+### Analyse par Claude
+- Choisis une partie (bouton **🤖 Analyser** dans l'historique) ou tes **tendances** sur les 20 dernières parties d'une catégorie (Solo/Duo, Flex, Draft…).
+- Rift Pulse prépare **un fichier Markdown autonome** dans `Documents\Rift Pulse\Analyses` : instructions de coaching pour Claude, résumé lisible (chronologie et écarts avec ton adversaire direct à 5/10/15/20 min, tes morts avec l'heure, le nombre d'ennemis et le côté de la carte, objectifs, équipes) et toutes les données en JSON.
+- Envoie-le sur **[claude.ai](https://claude.ai)** avec ton compte : glisse le fichier dans la conversation, ou clique **Copier tout le texte** puis colle-le. Claude répond avec : *En bref*, *Ce qui est bon*, *Ce qui me coûte des parties*, *Mes 3 objectifs*, et tu peux lui poser tes questions.
+- Aucune clé API ni frais supplémentaires : rien n'est envoyé automatiquement, c'est toi qui choisis ce que tu partages.
 
 ### Overlay en jeu
 - Petite fenêtre transparente au-dessus du jeu ; les clics la traversent, elle ne gêne pas.
@@ -83,8 +82,6 @@ Terminal 2 :
 npm run start:mock
 ```
 
-En mode démo, le coach IA parle à un faux serveur : utilise la clé `sk-ant-demo` (réponses d'exemple, sans frais).
-
 Options du simulateur (variables d'environnement) : `CHAMPSELECT=20` (secondes de sélection des champions avant la partie), `LOADING=3`, `SPEED=10` (secondes de jeu par seconde réelle), `START_AT=0` (temps de jeu de départ).
 
 ### Tests
@@ -114,6 +111,8 @@ npm run dist
 | `src/main/lcuData.js` | Historique, sélection des champions, rang des joueurs |
 | `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` : états `none`, `loading` puis `ingame` |
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
+| `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |
+| `src/main/csEstimator.js` | CS en temps réel à partir de l'or |
 | `src/main/settings.js` | Réglages sauvegardés (niveau de comparaison, overlay) |
 | `src/main/main.js` | Fenêtres, zone de notification, raccourcis, IPC |
 | `src/shared/` | Logique commune : timers des objectifs, niveaux de référence, utilitaires |

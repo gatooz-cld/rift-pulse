@@ -138,8 +138,7 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(cfg.includes('[HUD]\r\nWindowMode=9'));
   assert.strictEqual(readCfgMode(patchGameCfg('[HUD]\nX=1', 2)), 2);
   console.log('✓ Mode d\'affichage du jeu (API client + game.cfg)');
-  // Coach IA : données envoyées + appel streaming (faux serveur Anthropic)
-  const mock = require('./mock-live-server');
+  // Analyse Claude : données de la partie puis export en fichier
   const { buildGamePayload, buildTrendsPayload } = require('../src/main/coachData');
   const ctx = { puuid: watcher.summoner.puuid, ownTier: 'PLATINUM', rankLabel: 'Platine II (54 LP)', mine: rates };
   const { payload, title } = await buildGamePayload(lcu, hist[0].gameId, ctx);
@@ -154,38 +153,27 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.strictEqual(trends.payload.parties.length, 20);
   assert.ok(trends.payload.parties.every((g) => g.file === 'Classée Solo/Duo'));
 
-  await new Promise((r) => mock.anthropicServer.listen(0, '127.0.0.1', r));
   const os = require('os'); const fsx = require('fs'); const pathx = require('path');
-  const tmp = fsx.mkdtempSync(pathx.join(os.tmpdir(), 'rp-coach-'));
-  const { Coach } = require('../src/main/coach');
-  const coach = new Coach({ dir: tmp, safeStorage: { isEncryptionAvailable: () => false }, baseURL: `http://127.0.0.1:${mock.anthropicServer.address().port}` });
-  await assert.rejects(coach.setKey('sk-ant-mauvaise'), /refusée/);
-  await coach.setKey('sk-ant-demo');
-  const waitDone = (id) => new Promise((resolve, reject) => {
-    const on = (ev) => { if (ev.id !== id) return; if (ev.type === 'done') { coach.off('event', on); resolve(ev); } if (ev.type === 'error') { coach.off('event', on); reject(new Error(ev.message)); } };
-    coach.on('event', on);
-  });
-  const deltas = [];
-  coach.on('event', (ev) => { if (ev.type === 'delta') deltas.push(ev.text); });
-  const convId = coach.start({ title, payload, intro: 'Analyse ma partie' });
-  const done = await waitDone(convId);
-  assert.ok(deltas.length > 5, 'réponse reçue en streaming');
-  assert.ok(done.text.includes('## En bref'));
-  const req0 = mock.anthropicRequests[0];
-  assert.strictEqual(req0.body.model, 'claude-opus-5-5');
-  assert.strictEqual(req0.body.stream, true);
-  assert.strictEqual(req0.body.fallbacks, 'default');
-  assert.ok(String(req0.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'));
-  assert.deepStrictEqual(req0.body.output_config, { effort: 'medium' });
-  assert.ok(req0.body.messages[0].content.includes('"ecart_cs_vs_adversaire"'));
-  coach.ask(convId, 'Pourquoi ma mort à 16:05 ?');
-  await waitDone(convId);
-  assert.strictEqual(mock.anthropicRequests[1].body.messages.length, 3);
-  const view = coach.view(convId);
-  assert.strictEqual(view.turns.length, 4);
-  assert.ok(coach.list().length === 1 && coach.list()[0].cost > 0);
-  mock.anthropicServer.close();
-  console.log(`✓ Coach IA : résumé de partie (chronologie, morts, adversaire), tendances, streaming, suivi (coût ${coach.list()[0].cost.toFixed(4)} $)`);
+  const tmp = fsx.mkdtempSync(pathx.join(os.tmpdir(), 'rp-export-'));
+  const { CoachExport } = require('../src/main/coachExport');
+  const exp = new CoachExport(pathx.join(tmp, 'Analyses'));
+  const saved = exp.save({ title, payload, kind: 'partie' });
+  assert.ok(saved.name.endsWith('.md') && saved.name.includes('_partie_'));
+  const md = fsx.readFileSync(saved.file, 'utf8');
+  assert.ok(md.includes('## Instructions pour Claude'));
+  assert.ok(md.includes('## Chronologie (moi vs adversaire direct)'));
+  assert.ok(md.includes('## Mes morts (2)'));
+  assert.ok(md.includes('4 ennemi(s) impliqué(s), moitié ennemie de la carte'));
+  // Le bloc JSON est complet et relisible
+  const json = JSON.parse(md.split('```json\n')[1].split('\n```')[0]);
+  assert.deepStrictEqual(json, JSON.parse(JSON.stringify(payload)));
+  const savedT = exp.save({ title: trends.title, payload: trends.payload, kind: 'tendances' });
+  assert.ok(fsx.readFileSync(savedT.file, 'utf8').includes('## Parties (de la plus récente à la plus ancienne)'));
+  assert.strictEqual(exp.list().length, 2);
+  assert.throws(() => exp.read('../../etc/passwd'), /introuvable/);
+  exp.remove(saved.name);
+  assert.strictEqual(exp.list().length, 1);
+  console.log(`✓ Export pour Claude : fichier Markdown autonome (instructions + résumé + données), ${Math.round(saved.size / 1024)} Ko`);
 
   watcher.stop();
   lcuServer.close();

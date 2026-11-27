@@ -13,7 +13,7 @@
     <nav class="tabs">
       <button class="tab active" data-tab="live">Live</button>
       <button class="tab" data-tab="history">Historique</button>
-      <button class="tab" data-tab="coach">🤖 Coach IA</button>
+      <button class="tab" data-tab="coach">🤖 Analyse Claude</button>
       <button class="tab" data-tab="settings">Réglages</button>
     </nav>
     <div class="pills">
@@ -183,52 +183,53 @@
       </div>
     </div>
 
-    <!-- ===================== ONGLET COACH IA ===================== -->
+    <!-- ===================== ONGLET ANALYSE CLAUDE ===================== -->
     <div id="tab-coach" class="tab-page hidden">
       <div class="coach">
-        <div id="coach-key-card" class="card coach-key hidden">
-          <h2>🤖 Coach IA</h2>
-          <p>Le coach analyse tes parties avec <b>Claude</b>, l'IA d'Anthropic : ce qui est bon, ce qui te coûte des parties, et 3 objectifs concrets pour la suivante. Tu peux ensuite lui poser des questions.</p>
-          <h3>Pour l'activer, il te faut une clé API Anthropic :</h3>
-          <ol>
-            <li>Crée un compte sur <a href="#" data-external="https://console.anthropic.com/">console.anthropic.com</a>.</li>
-            <li>Ajoute un peu de crédit (<b>Billing</b>) : une analyse coûte en général <b>quelques centimes</b> (le coût réel s'affiche après chaque analyse).</li>
-            <li>Crée une clé dans <b>API Keys</b>, puis colle-la ci-dessous.</li>
-          </ol>
-          <form id="coach-key-form" class="row-form">
-            <input id="coach-key-input" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-            <button class="btn primary" type="submit">Enregistrer la clé</button>
-          </form>
-          <div id="coach-key-msg" class="small"></div>
-          <p class="muted small">La clé est chiffrée sur ton PC et n'est utilisée que pour parler à Anthropic. Les statistiques des parties analysées sont envoyées à Anthropic pour produire l'analyse.</p>
-        </div>
-
-        <div id="coach-main" class="coach-grid hidden">
+        <div class="coach-grid">
           <aside class="coach-side">
             <div class="card">
-              <h3>Nouvelle analyse</h3>
+              <h3>Que veux-tu analyser ?</h3>
               <label class="small muted">Catégorie
                 <select id="coach-group" class="select"></select>
               </label>
-              <button id="coach-trends" class="btn primary wide">📈 Analyser mes tendances</button>
+              <button id="coach-trends" class="btn primary wide">📈 Mes tendances (20 dernières parties)</button>
+              <div id="coach-error" class="small bad"></div>
               <div class="small muted coach-or">ou une partie précise :</div>
               <div id="coach-games" class="coach-games"></div>
             </div>
-            <div class="card">
-              <h3>Analyses précédentes</h3>
-              <div id="coach-convs" class="coach-convs"></div>
-            </div>
-            <div class="small muted">Modèle : <span id="coach-model"></span> · <a href="#" id="coach-change-key">changer de clé</a></div>
           </aside>
-          <section class="card coach-chat">
-            <div class="row-between"><h3 id="coach-title">Choisis une analyse à gauche</h3><span id="coach-cost" class="small muted"></span></div>
-            <div id="coach-messages" class="coach-messages">
-              <div class="muted coach-empty">Lance une analyse de tes tendances, ou d'une partie précise. Le coach te dira ce qui va, ce qui ne va pas, et quoi travailler.</div>
+
+          <section class="coach-right">
+            <div class="card coach-how">
+              <h3>🤖 Faire analyser tes parties par Claude</h3>
+              <p class="muted">Rift Pulse prépare <b>un fichier</b> avec tes statistiques et les instructions de coaching. Tu l'envoies dans <b>Claude</b> (claude.ai, avec ton compte habituel) : il te dit ce qui est bon, ce qui te coûte des parties, et quoi travailler. Ensuite tu peux lui poser toutes tes questions.</p>
             </div>
-            <form id="coach-form" class="row-form">
-              <input id="coach-input" placeholder="Pose une question au coach (ex. « comment mieux jouer mes morts en milieu de partie ? »)" autocomplete="off">
-              <button class="btn primary" type="submit">Envoyer</button>
-            </form>
+
+            <div id="coach-ready" class="card coach-ready hidden">
+              <div class="row-between"><h3>✅ Fichier prêt : <span id="coach-ready-title"></span></h3><span id="coach-ready-size" class="small muted"></span></div>
+              <ol class="coach-steps">
+                <li><button class="btn primary" id="coach-open-claude">Ouvrir claude.ai</button> et démarre une nouvelle conversation.</li>
+                <li>Envoie le fichier, au choix :
+                  <div class="coach-choice">
+                    <div><button class="btn" id="coach-show">📂 Afficher le fichier</button><span class="small muted">puis glisse-le dans la conversation Claude</span></div>
+                    <div><button class="btn" id="coach-copy">📋 Copier tout le texte</button><span class="small muted">puis colle-le dans Claude avec <kbd>Ctrl</kbd> + <kbd>V</kbd></span></div>
+                  </div>
+                </li>
+                <li>Envoie le message. Le fichier contient déjà les instructions ; tu peux aussi écrire : « <span id="coach-msg"></span> » <button class="btn small-btn" id="coach-copy-msg">Copier</button></li>
+              </ol>
+              <div id="coach-feedback" class="small good"></div>
+              <details class="coach-preview">
+                <summary>Aperçu de ce qui sera envoyé à Claude</summary>
+                <div id="coach-preview" class="msg coach"></div>
+              </details>
+            </div>
+
+            <div class="card">
+              <div class="row-between"><h3>Fichiers préparés</h3><button class="btn" id="coach-folder">📁 Ouvrir le dossier</button></div>
+              <div id="coach-files" class="coach-files"></div>
+              <div class="small muted" id="coach-dir"></div>
+            </div>
           </section>
         </div>
       </div>

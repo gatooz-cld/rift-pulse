@@ -460,63 +460,68 @@ function renderHistory() {
       <div class="m-stat"><b>${fmtGold(g.gold)}</b><small>or</small></div>
       <div class="m-stat"><b>${g.vision}</b><small>vision</small></div>
       <div class="m-items">${g.items.map((id, i) => `<span class="item sm${i === 6 ? ' trinket' : ''}${id ? '' : ' slot-empty'}">${id ? imgTag(DDragon.itemIcon(id), '', '') : ''}</span>`).join('')}</div>
-      ${g.remake ? '<span></span>' : `<button class="btn m-coach" data-coach-game="${g.gameId}" title="Analyser cette partie avec le coach IA">🤖 Analyser</button>`}
+      ${g.remake ? '<span></span>' : `<button class="btn m-coach" data-coach-game="${g.gameId}" title="Préparer un fichier pour faire analyser cette partie par Claude">🤖 Analyser</button>`}
     </div>`;
   }).join('');
 }
 
 
-// ===================== COACH IA =====================
-state.coach = { status: null, currentId: null, view: null, streams: {}, errors: {}, group: 'all', busy: false };
+// ===================== ANALYSE CLAUDE (export) =====================
+state.coach = { list: null, current: null, group: 'all', busy: false, feedback: '' };
 
 // Markdown minimal et sûr (le texte est échappé avant toute mise en forme)
 function md(text) {
   const inline = (t) => esc(t)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>')
     .replace(/`([^`]+)`/g, '<code>$1</code>');
   const out = [];
   let list = null;
+  let code = null;
   const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
   for (const raw of String(text || '').split('\n')) {
     const line = raw.trimEnd();
+    if (code !== null) {
+      if (line.startsWith('```')) { out.push(`<pre>${esc(code)}</pre>`); code = null; } else code += `${raw}\n`;
+      continue;
+    }
     let m;
-    if ((m = line.match(/^#{1,2}\s+(.*)/))) { close(); out.push(`<h3>${inline(m[1])}</h3>`); }
+    if (line.startsWith('```')) { close(); code = ''; }
+    else if ((m = line.match(/^#{1,2}\s+(.*)/))) { close(); out.push(`<h3>${inline(m[1])}</h3>`); }
     else if ((m = line.match(/^#{3,6}\s+(.*)/))) { close(); out.push(`<h4>${inline(m[1])}</h4>`); }
+    else if ((m = line.match(/^>\s?(.*)/))) { close(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); }
     else if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
     else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); }
     else if (!line.trim()) { close(); }
     else { close(); out.push(`<p>${inline(line)}</p>`); }
   }
   close();
+  if (code !== null) out.push(`<pre>${esc(code)}</pre>`);
   return out.join('');
 }
 
-async function refreshCoachStatus() {
-  state.coach.status = await api.coach.status();
+const fmtSize = (b) => (b > 1024 ? `${Math.round(b / 1024)} Ko` : `${b} o`);
+
+async function refreshCoachList() {
+  state.coach.list = await api.coach.list();
   renderCoach();
 }
 
-async function openConversation(id) {
-  state.coach.currentId = id;
-  state.coach.view = id ? await api.coach.view(id) : null;
+async function selectExport(name) {
+  const res = await api.coach.read(name);
+  if (!res.ok) return;
+  const meta = (state.coach.list.files || []).find((f) => f.name === name) || {};
+  state.coach.current = { name, title: meta.title || name, size: meta.size || res.content.length, content: res.content };
+  state.coach.feedback = '';
   renderCoach();
 }
 
 function renderCoach() {
   const c = state.coach;
-  const st = c.status;
-  if (!st) return;
-  $('coach-key-card').classList.toggle('hidden', st.hasKey);
-  $('coach-main').classList.toggle('hidden', !st.hasKey);
-  if (!st.hasKey) return;
-  $('coach-model').textContent = 'Claude Opus 5.5';
-
   if (!$('coach-group').options.length) {
     $('coach-group').innerHTML = Common.QUEUE_GROUPS.map((g) => `<option value="${g.key}">${esc(g.label)}</option>`).join('');
   }
   $('coach-group').value = c.group;
-  const games = Common.groupGames(state.history.games || [], c.group).filter((g) => !g.remake).slice(0, 12);
+  const games = Common.groupGames(state.history.games || [], c.group).filter((g) => !g.remake).slice(0, 15);
   $('coach-games').innerHTML = games.map((g) => `
     <button class="coach-game ${g.win ? 'win' : 'loss'}" data-coach-game="${g.gameId}" ${c.busy ? 'disabled' : ''}>
       ${imgTag(DDragon.championIconById(g.championId), 'cg-icon', '')}
@@ -525,125 +530,75 @@ function renderCoach() {
     </button>`).join('') || `<div class="muted small">${state.client.connected ? 'Aucune partie dans cette catégorie.' : 'Ouvre le client League pour charger tes parties.'}</div>`;
   $('coach-trends').disabled = c.busy;
 
-  $('coach-convs').innerHTML = (st.conversations || []).slice(0, 15).map((cv) => `
-    <div class="coach-conv${cv.id === c.currentId ? ' active' : ''}">
-      <button class="cc-open" data-conv="${cv.id}"><span>${esc(cv.title)}</span><small>${new Date(cv.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${cv.cost ? ` · ${cv.cost.toFixed(3).replace('.', ',')} $` : ''}</small></button>
-      <button class="cc-del" data-conv-del="${cv.id}" title="Supprimer">✕</button>
-    </div>`).join('') || '<div class="muted small">Aucune analyse pour l\'instant.</div>';
-
-  const v = c.view;
-  const streaming = c.currentId != null && c.streams[c.currentId] != null;
-  $('coach-title').textContent = v ? v.title : 'Choisis une analyse à gauche';
-  $('coach-cost').textContent = v && v.cost ? `coût total : ${v.cost.toFixed(3).replace('.', ',')} $` : '';
-  if (!v) {
-    $('coach-messages').innerHTML = '<div class="muted coach-empty">Lance une analyse de tes tendances, ou d\'une partie précise. Le coach te dira ce qui va, ce qui ne va pas, et quoi travailler.</div>';
-  } else {
-    let html = v.turns.map((t) => (t.role === 'user'
-      ? `<div class="msg user">${esc(t.text)}</div>`
-      : `<div class="msg coach">${md(t.text)}</div>`)).join('');
-    if (streaming) {
-      const txt = c.streams[c.currentId];
-      html += `<div class="msg coach">${txt ? md(txt) : '<span class="thinking">Le coach analyse ta partie<span class="dots"></span></span>'}</div>`;
-    } else if (c.errors[c.currentId]) {
-      html += `<div class="msg error">⚠️ ${esc(c.errors[c.currentId])} <button class="btn" id="coach-retry">Réessayer</button></div>`;
-    } else if (v.needsRetry) {
-      html += '<div class="msg error">La réponse n\'est pas arrivée. <button class="btn" id="coach-retry">Réessayer</button></div>';
+  const cur = c.current;
+  $('coach-ready').classList.toggle('hidden', !cur);
+  if (cur) {
+    $('coach-ready-title').textContent = cur.title;
+    $('coach-ready-size').textContent = fmtSize(cur.size);
+    if ($('coach-preview').dataset.name !== cur.name) {
+      $('coach-preview').innerHTML = md(cur.content);
+      $('coach-preview').dataset.name = cur.name;
     }
-    const box = $('coach-messages');
-    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    box.innerHTML = html;
-    if (atBottom || streaming) box.scrollTop = box.scrollHeight;
   }
-  $('coach-input').disabled = !v || streaming;
-  $('coach-form').querySelector('button').disabled = !v || streaming;
+  $('coach-feedback').textContent = c.feedback;
+  $('coach-feedback').className = `small ${c.feedbackError ? 'bad' : 'good'}`;
+
+  const list = c.list || { files: [] };
+  $('coach-msg').textContent = list.chatMessage || '';
+  $('coach-dir').textContent = list.dir ? `Dossier : ${list.dir}` : '';
+  $('coach-files').innerHTML = (list.files || []).slice(0, 20).map((f) => `
+    <div class="coach-file${cur && cur.name === f.name ? ' active' : ''}">
+      <button class="cf-open" data-export="${esc(f.name)}"><span>${esc(f.title)}</span><small>${new Date(f.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${fmtSize(f.size)}</small></button>
+      <button class="cc-del" data-export-del="${esc(f.name)}" title="Supprimer">✕</button>
+    </div>`).join('') || '<div class="muted small">Aucun fichier pour l\'instant : choisis une partie ou tes tendances à gauche.</div>';
 }
 
-async function startAnalysis(promise) {
+async function prepareExport(promise) {
+  $('coach-error').textContent = '';
   state.coach.busy = true;
+  state.coach.feedback = 'Préparation du fichier…';
+  state.coach.feedbackError = false;
   state.tab = 'coach';
   render();
   const res = await promise;
   state.coach.busy = false;
   if (!res.ok) {
-    state.coach.currentId = null;
-    state.coach.view = { title: 'Analyse impossible', turns: [], cost: 0 };
+    state.coach.feedback = `⚠️ ${res.error}`;
+    state.coach.feedbackError = true;
+    state.coach.current = null;
     renderCoach();
-    $('coach-messages').innerHTML = `<div class="msg error">⚠️ ${esc(res.error)}</div>`;
+    $('coach-error').textContent = `⚠️ ${res.error}`;
     return;
   }
-  if (state.coach.streams[res.id] == null) state.coach.streams[res.id] = '';
-  await refreshCoachStatus();
-  await openConversation(res.id);
+  await refreshCoachList();
+  await selectExport(res.name);
+  state.coach.feedback = 'Fichier prêt. Suis les 3 étapes ci-dessus.';
+  renderCoach();
 }
-
-api.coach.onEvent(async (ev) => {
-  const c = state.coach;
-  if (ev.type === 'start') { c.streams[ev.id] = ''; delete c.errors[ev.id]; }
-  if (ev.type === 'delta') c.streams[ev.id] = (c.streams[ev.id] || '') + ev.text;
-  if (ev.type === 'done' || ev.type === 'error') {
-    delete c.streams[ev.id];
-    if (ev.type === 'error') c.errors[ev.id] = ev.message;
-    await refreshCoachStatus();
-    if (c.currentId === ev.id) c.view = await api.coach.view(ev.id);
-  }
-  if (state.tab === 'coach' && c.currentId === ev.id) renderCoach();
-});
 
 document.addEventListener('click', async (e) => {
   const ext = e.target.closest('[data-external]');
   if (ext) { e.preventDefault(); api.openExternal(ext.dataset.external); return; }
   const game = e.target.closest('[data-coach-game]');
-  if (game) { e.preventDefault(); startAnalysis(api.coach.analyzeGame(Number(game.dataset.coachGame))); return; }
-  const conv = e.target.closest('[data-conv]');
-  if (conv) { openConversation(conv.dataset.conv); return; }
-  const del = e.target.closest('[data-conv-del]');
+  if (game) { e.preventDefault(); prepareExport(api.coach.exportGame(Number(game.dataset.coachGame))); return; }
+  const exp = e.target.closest('[data-export]');
+  if (exp) { selectExport(exp.dataset.export); return; }
+  const del = e.target.closest('[data-export-del]');
   if (del) {
-    await api.coach.remove(del.dataset.convDel);
-    if (state.coach.currentId === del.dataset.convDel) { state.coach.currentId = null; state.coach.view = null; }
-    refreshCoachStatus();
-    return;
-  }
-  if (e.target.id === 'coach-retry' && state.coach.currentId) {
-    delete state.coach.errors[state.coach.currentId];
-    state.coach.streams[state.coach.currentId] = '';
-    renderCoach();
-    api.coach.retry(state.coach.currentId);
+    await api.coach.remove(del.dataset.exportDel);
+    if (state.coach.current && state.coach.current.name === del.dataset.exportDel) state.coach.current = null;
+    refreshCoachList();
   }
 });
+const coachFeedback = (msg) => { state.coach.feedback = msg; state.coach.feedbackError = false; renderCoach(); };
 $('coach-group').addEventListener('change', (e) => { state.coach.group = e.target.value; renderCoach(); });
-$('coach-trends').addEventListener('click', () => startAnalysis(api.coach.analyzeTrends(state.coach.group)));
-$('coach-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const q = $('coach-input').value.trim();
-  const id = state.coach.currentId;
-  if (!q || !id) return;
-  $('coach-input').value = '';
-  state.coach.view.turns.push({ role: 'user', text: q });
-  state.coach.streams[id] = '';
-  renderCoach();
-  const res = await api.coach.ask(id, q);
-  if (!res.ok) { delete state.coach.streams[id]; state.coach.errors[id] = res.error; state.coach.view = await api.coach.view(id); renderCoach(); }
-});
-$('coach-key-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const key = $('coach-key-input').value.trim();
-  if (!key) return;
-  $('coach-key-msg').className = 'small muted';
-  $('coach-key-msg').textContent = 'Vérification de la clé…';
-  const res = await api.coach.setKey(key);
-  $('coach-key-input').value = '';
-  $('coach-key-msg').className = `small ${res.ok ? 'good' : 'bad'}`;
-  $('coach-key-msg').textContent = res.ok ? 'Clé enregistrée ✓' : res.error;
-  if (res.ok) refreshCoachStatus();
-});
-$('coach-change-key').addEventListener('click', async (e) => {
-  e.preventDefault();
-  if (!confirm('Supprimer la clé API enregistrée ? Tu pourras en saisir une nouvelle.')) return;
-  await api.coach.deleteKey();
-  $('coach-key-msg').textContent = '';
-  refreshCoachStatus();
-});
-refreshCoachStatus();
+$('coach-trends').addEventListener('click', () => prepareExport(api.coach.exportTrends(state.coach.group)));
+$('coach-open-claude').addEventListener('click', () => { api.coach.openClaude(); coachFeedback('claude.ai s\'ouvre dans ton navigateur.'); });
+$('coach-show').addEventListener('click', () => { if (state.coach.current) { api.coach.show(state.coach.current.name); coachFeedback('Le fichier est sélectionné dans l\'Explorateur : glisse-le dans la conversation Claude.'); } });
+$('coach-copy').addEventListener('click', async () => { if (state.coach.current) { await api.coach.copy(state.coach.current.name); coachFeedback('Texte copié ✓ Colle-le dans Claude avec Ctrl + V.'); } });
+$('coach-copy-msg').addEventListener('click', async () => { await api.coach.copyMessage(); coachFeedback('Message copié ✓'); });
+$('coach-folder').addEventListener('click', () => api.coach.openFolder());
+refreshCoachList();
 
 // ===================== RÉGLAGES =====================
 function renderDisplayBanner() {

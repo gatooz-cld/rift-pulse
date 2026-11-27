@@ -330,3 +330,25 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 @media (max-width: 1050px) { .coach-grid { grid-template-columns: 1fr; } }
+
+/* Analyse Claude (export) */
+.coach-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.coach-how p { margin: 0; line-height: 1.6; }
+.coach-ready { border-color: rgba(61, 220, 132, .45); }
+.coach-ready h3 { margin: 0; }
+.coach-steps { margin: 12px 0 6px; padding-left: 22px; line-height: 2.1; }
+.coach-steps li { margin: 6px 0; }
+.coach-choice { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; line-height: 1.4; }
+.coach-choice > div { display: flex; align-items: center; gap: 10px; }
+.small-btn { padding: 2px 8px; font-size: 11px; }
+.coach-preview { margin-top: 10px; }
+.coach-preview summary { cursor: pointer; color: var(--teal); }
+.coach-preview .msg { margin-top: 8px; max-height: 420px; overflow: auto; }
+.coach-preview pre { background: #0b121c; padding: 8px; border-radius: 6px; overflow: auto; max-height: 220px; font-size: 11px; }
+.coach-preview blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--gold); color: var(--muted); }
+.coach-files { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; max-height: 300px; overflow: auto; }
+.coach-file { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.coach-file.active { border-color: var(--gold); }
+.cf-open { flex: 1; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.cf-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-open small { color: var(--muted); font-size: 10px; }

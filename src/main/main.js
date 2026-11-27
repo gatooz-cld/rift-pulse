@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, shell, clipboard } = require('electron');
 const path = require('path');
 const { ClientWatcher } = require('./clientWatcher');
 const { LiveGameWatcher } = require('./liveGame');
@@ -11,7 +11,8 @@ const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
 const csEstimator = new CsEstimator();
-const { Coach, MODEL: COACH_MODEL } = require('./coach');
+const fs = require('fs');
+const { CoachExport, CHAT_MESSAGE } = require('./coachExport');
 const { buildGamePayload, buildTrendsPayload } = require('./coachData');
 const { TIER_LABELS } = require('../shared/benchmarks');
 
@@ -258,7 +259,7 @@ async function restoreWindowMode() {
 }
 
 // ---------- Coach IA ----------
-let coach = null;
+let coachExport = null;
 function coachContext() {
   const st = clientWatcher.getState();
   const solo = st.ranked && st.ranked.solo;
@@ -362,31 +363,36 @@ ipcMain.handle('app:set-always-on-top', (_e, value) => {
   return win ? win.isAlwaysOnTop() : false;
 });
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
-ipcMain.handle('coach:status', () => ({ hasKey: coach.hasKey(), model: COACH_MODEL, conversations: coach.list() }));
-ipcMain.handle('coach:set-key', async (_e, key) => {
-  try { await coach.setKey(key); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
-});
-ipcMain.handle('coach:delete-key', () => { coach.deleteKey(); return true; });
-ipcMain.handle('coach:analyze-game', async (_e, gameId) => {
+ipcMain.handle('coach:list', () => ({ dir: coachExport.dir, files: coachExport.list(), chatMessage: CHAT_MESSAGE }));
+ipcMain.handle('coach:export-game', async (_e, gameId) => {
   try {
     if (!clientWatcher.connected) throw new Error('Le client League doit être ouvert pour lire le détail de la partie.');
     const { payload, title } = await buildGamePayload(lcu, gameId, coachContext());
-    const id = coach.start({ title, payload, intro: `Analyse ma partie : ${title}. Dis-moi ce qui est bon et ce qui ne l'est pas.` });
-    return { ok: true, id };
+    const res = coachExport.save({ title, payload, kind: 'partie' });
+    return { ok: true, ...res };
   } catch (e) { return { ok: false, error: e.message }; }
 });
-ipcMain.handle('coach:analyze-trends', async (_e, groupKey) => {
+ipcMain.handle('coach:export-trends', async (_e, groupKey) => {
   try {
     if (!shared.history.games.length) throw new Error('Historique vide : ouvre le client League pour le charger.');
     const { payload, title } = await buildTrendsPayload(shared.history.games, groupKey, coachContext());
-    const id = coach.start({ title, payload, intro: `Analyse mes tendances : ${title}. Qu'est-ce qui revient, en bien et en mal ?` });
-    return { ok: true, id };
+    const res = coachExport.save({ title, payload, kind: 'tendances' });
+    return { ok: true, ...res };
   } catch (e) { return { ok: false, error: e.message }; }
 });
-ipcMain.handle('coach:ask', (_e, id, q) => { try { coach.ask(id, q); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
-ipcMain.handle('coach:retry', (_e, id) => { try { coach.retry(id); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
-ipcMain.handle('coach:view', (_e, id) => coach.view(id));
-ipcMain.handle('coach:delete', (_e, id) => { coach.delete(id); return coach.list(); });
+ipcMain.handle('coach:read', (_e, name) => { try { return { ok: true, ...coachExport.read(name) }; } catch (e) { return { ok: false, error: e.message }; } });
+// Copie tout le contenu (à coller dans claude.ai) ou seulement le petit message
+ipcMain.handle('coach:copy', (_e, name) => {
+  try { clipboard.writeText(coachExport.read(name).content); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('coach:copy-message', () => { clipboard.writeText(CHAT_MESSAGE); return true; });
+// Ouvre l'Explorateur avec le fichier sélectionné (pour le glisser dans claude.ai)
+ipcMain.handle('coach:show', (_e, name) => {
+  try { shell.showItemInFolder(coachExport.read(name).file); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('coach:open-folder', () => { fs.mkdirSync(coachExport.dir, { recursive: true }); shell.openPath(coachExport.dir); });
+ipcMain.handle('coach:delete', (_e, name) => { try { coachExport.remove(name); } catch (_) { /* déjà supprimé */ } return coachExport.list(); });
+ipcMain.handle('coach:open-claude', () => shell.openExternal('https://claude.ai/new'));
 ipcMain.handle('app:open-external', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('display:borderless', () => applyBorderless());
 ipcMain.handle('display:auto', async (_e, enabled) => {
@@ -406,9 +412,10 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e.preventDefault());
 
 app.whenReady().then(() => {
-  // Mode démo : le coach parle au faux serveur Anthropic (clé « sk-ant-demo »)
-  coach = new Coach({ dir: app.getPath('userData'), safeStorage, baseURL: MOCK ? 'http://127.0.0.1:2997' : null });
-  coach.on('event', (ev) => broadcast('coach:event', ev));
+  // Exports pour Claude : Documents\Rift Pulse\Analyses
+  coachExport = new CoachExport(path.join(app.getPath('documents'), 'Rift Pulse', 'Analyses'));
+  // L'ancienne version stockait une clé API Anthropic : on la supprime, elle ne sert plus
+  try { fs.unlinkSync(path.join(app.getPath('userData'), 'coach-key.bin')); } catch (_) { /* pas de clé */ }
   createWindow();
   overlay.create();
   createTray();

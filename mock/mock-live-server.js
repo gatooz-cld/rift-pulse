@@ -295,64 +295,6 @@ const lcuServer = http.createServer((req, res) => {
   res.end(JSON.stringify(body));
 });
 
-// ---------- Faux serveur Anthropic (pour tester le coach sans vraie clé) ----------
-// Lancer l'app avec ANTHROPIC_BASE_URL=http://127.0.0.1:2997 et la clé « sk-ant-demo ».
-const anthropicRequests = [];
-const DEMO_ANALYSIS = `## En bref
-Défaite serrée où ta phase de laning était correcte, mais **deux morts évitables** dans la moitié ennemie ont donné le tempo à l'adversaire.
-
-## Ce qui est bon
-- **6,6 CS/min**, au-dessus du repère Platine (6,3).
-- Participation aux kills de **45 %** : tu étais présent dans les combats.
-- Kill sur Zed à **9:40** avec ton jungler : bon timing de roam.
-
-## Ce qui coûte des parties
-- Mort à **16:05** dans la moitié ennemie face à **4 ennemis** : pas de vision, et c'était juste avant le dragon.
-- **-14 CS** à 10 min face à Zed : tu as perdu du farm pendant ton roam.
-- Seulement **2 wards** entre 10 et 20 min.
-
-## Tes 3 objectifs pour la prochaine partie
-1. **70 CS à 10 min**.
-2. Aucune mort dans la moitié ennemie **sans ward** avant 20 min.
-3. **1 balise de contrôle** à chaque retour en base.`;
-
-const anthropicServer = http.createServer((req, res) => {
-  let raw = '';
-  req.on('data', (c) => { raw += c; });
-  req.on('end', () => {
-    const key = req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    if (key !== 'sk-ant-demo') {
-      res.writeHead(401, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }));
-    }
-    if (req.method === 'GET' && req.url.startsWith('/v1/models/')) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ type: 'model', id: req.url.split('/').pop().split('?')[0], display_name: 'Claude', created_at: '2026-01-01T00:00:00Z' }));
-    }
-    if (req.method === 'POST' && req.url.startsWith('/v1/messages')) {
-      const body = JSON.parse(raw || '{}');
-      anthropicRequests.push({ headers: req.headers, body });
-      const followUp = body.messages.length > 1;
-      const text = followUp ? 'Bonne question : à **16:05**, tu étais seul dans la moitié ennemie sans ward, juste avant le dragon. Attends ton jungler ou pose une ward avant d\'avancer.' : DEMO_ANALYSIS;
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
-      const ev = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
-      ev('message_start', { message: { id: 'msg_demo', type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, usage: { input_tokens: 2400, output_tokens: 1 } } });
-      ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
-      const chunks = text.match(/[\s\S]{1,40}/g);
-      let i = 0;
-      const tick = () => {
-        if (i < chunks.length) { ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: chunks[i++] } }); return setTimeout(tick, 15); }
-        ev('content_block_stop', { index: 0 });
-        ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 520 } });
-        ev('message_stop', {});
-        res.end();
-      };
-      return tick();
-    }
-    res.writeHead(404); res.end();
-  });
-});
-
 // ---------- Faux jeu (Live Client Data API) ----------
 const stripTrue = (g) => { for (const p of g.allPlayers) delete p.trueCs; return g; };
 const server = http.createServer((req, res) => {
@@ -374,6 +316,5 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`Partie simulée sur http://127.0.0.1:${PORT} (x${SPEED})`));
   lcuServer.listen(LCU_PORT, '127.0.0.1', () => console.log(`Client League simulé sur http://127.0.0.1:${LCU_PORT}`));
-  anthropicServer.listen(2997, '127.0.0.1', () => console.log('Faux serveur Anthropic sur http://127.0.0.1:2997 (clé : sk-ant-demo)'));
 }
-module.exports = { server, lcuServer, anthropicServer, anthropicRequests, gameDetails, gameTimeline, gameSettings, buildGame, lcuRoute, matchHistory };
+module.exports = { server, lcuServer, gameDetails, gameTimeline, gameSettings, buildGame, lcuRoute, matchHistory };
