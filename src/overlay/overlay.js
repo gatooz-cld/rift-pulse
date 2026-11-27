@@ -20,32 +20,65 @@ function benchContext(me) {
 }
 
 // ---------- rendu ----------
-function renderBenchmarks(data, me) {
-  const minutes = data.gameData.gameTime / 60;
-  const { label, rates } = Benchmarks.getRates(state.settings.benchmark || 'AUTO', benchContext(me));
-  $('ov-bench-label').textContent = label;
-  const values = {
-    cs: me.scores.creepScore,
+// Valeurs temps réel : CS estimés (voir csEstimator) et or lu 4 fois par seconde
+function myValues(data, me) {
+  const rt = data.riftPulse || {};
+  return {
+    cs: rt.cs != null ? rt.cs : me.scores.creepScore,
     gold: itemsGold(me) + Math.floor(data.activePlayer.currentGold || 0),
     kills: me.scores.kills,
     vision: me.scores.wardScore,
   };
+}
+
+function diffPill(diff, ratio, fmt, title) {
+  if (diff == null || !Number.isFinite(diff)) return '<span class="pill-diff muted">—</span>';
+  const cls = ratio >= 1 ? 'good' : ratio >= 0.85 ? 'ok' : 'bad';
+  return `<span class="pill-diff ${cls}" title="${esc(title)}">${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))}</span>`;
+}
+
+function renderBenchmarks(data, me) {
+  const minutes = data.gameData.gameTime / 60;
+  const { label, rates } = Benchmarks.getRates(state.settings.benchmark || 'AUTO', benchContext(me));
+  $('ov-bench-label').textContent = label;
+  const values = myValues(data, me);
   const rows = Benchmarks.compare(values, rates, minutes);
-  $('ov-bench-rows').innerHTML = rows.map((r) => {
-    const cls = r.ratio >= 1 ? 'good' : r.ratio >= 0.85 ? 'ok' : 'bad';
+  const game = Benchmarks.gameComparison(data.allPlayers, me, itemsGold);
+  const rt = data.riftPulse || {};
+
+  const head = `<div class="bench-row bench-head"><span></span><span>Toi</span><span title="Moyenne du rang choisi (${esc(label)}) au même moment">Rang</span><span title="Moyenne des autres joueurs de ta partie">Partie</span></div>`;
+  $('ov-bench-rows').innerHTML = head + rows.map((r) => {
     const isGold = r.key === 'gold';
-    const fmt = (v) => (isGold ? fmtGold(v) : r.key === 'kills' ? v.toFixed(1) : Math.round(v));
-    const diff = r.diff >= 0 ? `+${fmt(r.diff)}` : `-${fmt(-r.diff)}`;
-    const sub = r.key === 'cs' ? ` <span>${r.perMin.toFixed(1)}/min</span>` : '';
+    const fmt = (v) => (isGold ? fmtGold(v) : r.key === 'kills' ? (Math.round(v * 10) / 10).toString() : String(Math.round(v)));
+    // Partie : l'or des autres n'est connu qu'en objets -> on compare objets contre objets
+    const mine = isGold ? itemsGold(me) : r.value;
+    const avg = game && game.avg[r.key];
+    const gDiff = avg != null ? mine - avg : null;
+    const gRatio = avg ? mine / avg : 1;
+    let sub = '';
+    if (r.key === 'cs') sub = ` <small>${r.perMin.toFixed(1)}/min${rt.csEstimated ? ' ~' : ''}</small>`;
+    const cls = r.ratio >= 1 ? 'good' : r.ratio >= 0.85 ? 'ok' : 'bad';
     return `<div class="bench-row">
       <span class="bench-label">${r.short}</span>
       <div class="bench-mid">
-        <div class="bench-vals"><b>${isGold ? fmtGold(r.value) : Math.round(r.value)}${sub}</b><span>moy. ${fmt(r.expected)}</span></div>
+        <b>${isGold ? fmtGold(r.value) : Math.round(r.value)}</b>${sub}
         <div class="bench-bar"><i class="bg-${cls}" style="width:${Math.min(r.ratio / 1.5, 1) * 100}%"></i></div>
       </div>
-      <span class="bench-diff ${cls}">${diff}</span>
+      ${diffPill(r.diff, r.ratio, fmt, `Moyenne ${label} : ${fmt(r.expected)}`)}
+      ${diffPill(gDiff, gRatio, fmt, avg != null ? `Moyenne de la partie : ${fmt(avg)}` : '')}
     </div>`;
   }).join('');
+
+  // Adversaire direct
+  const opp = game && game.opponent;
+  if (opp) {
+    const d = (k) => game.me[k] - game.opp[k];
+    const part = (k, lbl, f = (v) => String(Math.round(v))) => {
+      const v = k === 'cs' ? values.cs - game.opp.cs : d(k);
+      return `<span class="${v >= 0 ? 'good' : 'bad'}">${lbl} ${v >= 0 ? '+' : '−'}${f(Math.abs(v))}</span>`;
+    };
+    $('ov-opponent').innerHTML = `vs <b>${esc(opp.championName)}</b> : ${part('cs', 'CS')} · ${part('gold', 'Or', fmtGold)} · ${part('kills', 'K')}`;
+  } else $('ov-opponent').innerHTML = '';
 }
 
 function renderObjectives(data, me) {
@@ -134,6 +167,16 @@ $('ov-camps').addEventListener('click', (e) => {
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 
 api.onGameData((d) => { state.data = d; state.gameStatus = 'ingame'; render(); });
+api.onGameTick((t) => {
+  if (!state.data) return;
+  state.data = {
+    ...state.data,
+    activePlayer: { ...state.data.activePlayer, currentGold: t.gold },
+    gameData: { ...state.data.gameData, gameTime: t.gameTime != null ? t.gameTime : state.data.gameData.gameTime },
+    riftPulse: { cs: t.cs, csOfficial: t.csOfficial, csEstimated: t.csEstimated },
+  };
+  render();
+});
 api.onGameStatus((s) => { state.gameStatus = s; if (s === 'none') state.data = null; render(); });
 api.onSettings((s) => { state.settings = s; render(); });
 api.onHistory((h) => { state.history = h; render(); });

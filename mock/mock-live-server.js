@@ -95,7 +95,9 @@ function buildGame(t) {
         summonerSpellOne: { displayName: 'Flash', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerFlash_DisplayName' },
         summonerSpellTwo: pos === 'JUNGLE' ? { displayName: 'Châtiment', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerSmite_DisplayName' } : { displayName: 'Embrasement', rawDisplayName: 'GeneratedTip_SummonerSpell_SummonerDot_DisplayName' },
       },
-      scores: { ...scores[i], creepScore: Math.floor(Math.max(0, t - 90) / 60 * csRate), wardScore: Math.round(m * (pos === 'UTILITY' ? 2.2 : 0.7)) },
+      // Comme le vrai jeu : les CS ne sont publiés que par paliers de 10
+      trueCs: Math.floor(Math.max(0, t - 90) / 60 * csRate),
+      scores: { ...scores[i], creepScore: Math.floor(Math.floor(Math.max(0, t - 90) / 60 * csRate) / 10) * 10, wardScore: Math.round(m * (pos === 'UTILITY' ? 2.2 : 0.7)) },
     };
   });
 
@@ -107,7 +109,8 @@ function buildGame(t) {
       riotIdGameName: me.riotIdGameName,
       summonerName: me.summonerName,
       level: me.level,
-      currentGold: Math.floor((t * 7) % 1600),
+      // Or « réel » : passif + 21 par sbire + 300 par kill, achats tous les 1 400 or
+      currentGold: Math.floor((500 + 2.04 * t + me.trueCs * 21 + me.scores.kills * 300) % 1400),
       championStats: {
         abilityPower: 20 + m * 9, attackDamage: 53 + me.level * 3, armor: 21 + me.level * 4.7, magicResist: 30 + me.level * 1.3,
         attackSpeed: 0.668 + me.level * 0.012, moveSpeed: 330 + (m > 8 ? 45 : 0), abilityHaste: m > 8 ? 20 : 0,
@@ -186,6 +189,64 @@ function champSelectSession(elapsed) {
   };
 }
 
+// Détail complet d'une partie de l'historique (10 joueurs)
+function gameDetails(gameId) {
+  const hist = matchHistory().games.games;
+  const g = hist.find((x) => String(x.gameId) === String(gameId));
+  if (!g) return undefined;
+  const r = rng(Number(gameId) % 1000);
+  const m = g.gameDuration / 60;
+  const lanes = [['MIDDLE', 'SOLO'], ['JUNGLE', 'NONE'], ['TOP', 'SOLO'], ['BOTTOM', 'CARRY'], ['BOTTOM', 'SUPPORT']];
+  const participants = ROSTER.map((p, i) => {
+    const id = i + 1;
+    if (i === 0) return { participantId: 1, teamId: 100, championId: g.participants[0].championId, stats: g.participants[0].stats, timeline: { lane: 'MIDDLE', role: 'SOLO' } };
+    const support = i % 5 === 4;
+    return {
+      participantId: id, teamId: i < 5 ? 100 : 200, championId: CHAMP_IDS[p[3]],
+      timeline: { lane: lanes[i % 5][0], role: lanes[i % 5][1] },
+      stats: {
+        win: (i < 5) === g.participants[0].stats.win, kills: Math.floor(r() * 9), deaths: 1 + Math.floor(r() * 7), assists: Math.floor(r() * 12),
+        totalMinionsKilled: Math.floor(m * (support ? 1 : 6 + r())), neutralMinionsKilled: i % 5 === 1 ? Math.floor(m * 5) : 0,
+        goldEarned: Math.floor(m * (330 + r() * 100)), totalDamageDealtToChampions: Math.floor(m * 700 * (0.5 + r())), visionScore: Math.floor(m * (support ? 2 : 0.7)),
+        champLevel: 12 + Math.floor(r() * 6), item0: 3020, item1: 6655,
+      },
+    };
+  });
+  return {
+    gameId: g.gameId, gameCreation: g.gameCreation, gameDuration: g.gameDuration, queueId: g.queueId, gameMode: g.gameMode,
+    participantIdentities: ROSTER.map((p, i) => ({ participantId: i + 1, player: { puuid: puuid(i), gameName: p[1], tagLine: p[2] } })),
+    participants,
+    teams: [100, 200].map((teamId) => ({ teamId, win: (teamId === 100) === g.participants[0].stats.win ? 'Win' : 'Fail', dragonKills: teamId === 100 ? 2 : 3, baronKills: teamId === 100 ? 1 : 0, riftHeraldKills: 1, towerKills: teamId === 100 ? 6 : 4, inhibitorKills: 1 })),
+  };
+}
+
+function gameTimeline(gameId) {
+  const d = gameDetails(gameId);
+  if (!d) return undefined;
+  const minutes = Math.floor(d.gameDuration / 60);
+  const frames = [];
+  for (let k = 0; k <= minutes; k++) {
+    const participantFrames = {};
+    for (const p of d.participants) {
+      const share = k / minutes;
+      participantFrames[p.participantId] = {
+        participantId: p.participantId, level: Math.min(18, 1 + Math.floor(k / 1.8)), xp: k * 520,
+        totalGold: 500 + Math.floor(p.stats.goldEarned * share), minionsKilled: Math.floor(p.stats.totalMinionsKilled * share * (p.participantId === 1 ? 0.92 : 1)),
+        jungleMinionsKilled: Math.floor((p.stats.neutralMinionsKilled || 0) * share), position: { x: 7000, y: 7000 },
+      };
+    }
+    const events = [];
+    if (k === 7) events.push({ type: 'CHAMPION_KILL', timestamp: 7 * 60000 + 12000, killerId: 6, victimId: 1, assistingParticipantIds: [7], position: { x: 9800, y: 9900 } });
+    if (k === 9) events.push({ type: 'CHAMPION_KILL', timestamp: 9 * 60000 + 40000, killerId: 1, victimId: 6, assistingParticipantIds: [2], position: { x: 6500, y: 6800 } });
+    if (k === 12) events.push({ type: 'ELITE_MONSTER_KILL', timestamp: 12 * 60000, killerId: 7, monsterType: 'DRAGON' });
+    if (k === 16) events.push({ type: 'CHAMPION_KILL', timestamp: 16 * 60000 + 5000, killerId: 8, victimId: 1, assistingParticipantIds: [6, 7, 9], position: { x: 11000, y: 9000 } });
+    if (k === 20) events.push({ type: 'BUILDING_KILL', timestamp: 20 * 60000, killerId: 3, teamId: 200, buildingType: 'TOWER_BUILDING' });
+    if (k % 3 === 0) events.push({ type: 'WARD_PLACED', timestamp: k * 60000 + 3000, creatorId: 1, wardType: 'YELLOW_TRINKET' });
+    frames.push({ timestamp: k * 60000, participantFrames, events });
+  }
+  return { frames };
+}
+
 function lcuRoute(path, elapsed) {
   const me = ROSTER[ME];
   if (path === '/lol-gameflow/v1/gameflow-phase') return phaseAt(elapsed);
@@ -198,6 +259,10 @@ function lcuRoute(path, elapsed) {
       .map(({ p, i }) => ({ puuid: puuid(i), championId: CHAMP_IDS[p[3]], selectedPosition: p[4] }));
     return { phase: phaseAt(elapsed), gameData: { gameId: 6999999999, teamOne: toTeam('ORDER'), teamTwo: toTeam('CHAOS') } };
   }
+  let g = path.match(/^\/lol-match-history\/v1\/games\/(\d+)/);
+  if (g) return gameDetails(g[1]);
+  g = path.match(/^\/lol-match-history\/v1\/game-timelines\/(\d+)/);
+  if (g) return gameTimeline(g[1]);
   let m = path.match(/^\/lol-summoner\/v2\/summoners\/puuid\/mock-puuid-(\d+)/);
   if (m) { const p = ROSTER[Number(m[1])]; return p && { gameName: p[1], tagLine: p[2], summonerLevel: 100 + Number(m[1]) * 17 }; }
   m = path.match(/^\/lol-ranked\/v1\/ranked-stats\/mock-puuid-(\d+)/);
@@ -230,15 +295,78 @@ const lcuServer = http.createServer((req, res) => {
   res.end(JSON.stringify(body));
 });
 
+// ---------- Faux serveur Anthropic (pour tester le coach sans vraie clé) ----------
+// Lancer l'app avec ANTHROPIC_BASE_URL=http://127.0.0.1:2997 et la clé « sk-ant-demo ».
+const anthropicRequests = [];
+const DEMO_ANALYSIS = `## En bref
+Défaite serrée où ta phase de laning était correcte, mais **deux morts évitables** dans la moitié ennemie ont donné le tempo à l'adversaire.
+
+## Ce qui est bon
+- **6,6 CS/min**, au-dessus du repère Platine (6,3).
+- Participation aux kills de **45 %** : tu étais présent dans les combats.
+- Kill sur Zed à **9:40** avec ton jungler : bon timing de roam.
+
+## Ce qui coûte des parties
+- Mort à **16:05** dans la moitié ennemie face à **4 ennemis** : pas de vision, et c'était juste avant le dragon.
+- **-14 CS** à 10 min face à Zed : tu as perdu du farm pendant ton roam.
+- Seulement **2 wards** entre 10 et 20 min.
+
+## Tes 3 objectifs pour la prochaine partie
+1. **70 CS à 10 min**.
+2. Aucune mort dans la moitié ennemie **sans ward** avant 20 min.
+3. **1 balise de contrôle** à chaque retour en base.`;
+
+const anthropicServer = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', (c) => { raw += c; });
+  req.on('end', () => {
+    const key = req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (key !== 'sk-ant-demo') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }));
+    }
+    if (req.method === 'GET' && req.url.startsWith('/v1/models/')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ type: 'model', id: req.url.split('/').pop().split('?')[0], display_name: 'Claude', created_at: '2026-01-01T00:00:00Z' }));
+    }
+    if (req.method === 'POST' && req.url.startsWith('/v1/messages')) {
+      const body = JSON.parse(raw || '{}');
+      anthropicRequests.push({ headers: req.headers, body });
+      const followUp = body.messages.length > 1;
+      const text = followUp ? 'Bonne question : à **16:05**, tu étais seul dans la moitié ennemie sans ward, juste avant le dragon. Attends ton jungler ou pose une ward avant d\'avancer.' : DEMO_ANALYSIS;
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+      const ev = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+      ev('message_start', { message: { id: 'msg_demo', type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, usage: { input_tokens: 2400, output_tokens: 1 } } });
+      ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+      const chunks = text.match(/[\s\S]{1,40}/g);
+      let i = 0;
+      const tick = () => {
+        if (i < chunks.length) { ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: chunks[i++] } }); return setTimeout(tick, 15); }
+        ev('content_block_stop', { index: 0 });
+        ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 520 } });
+        ev('message_stop', {});
+        res.end();
+      };
+      return tick();
+    }
+    res.writeHead(404); res.end();
+  });
+});
+
 // ---------- Faux jeu (Live Client Data API) ----------
+const stripTrue = (g) => { for (const p of g.allPlayers) delete p.trueCs; return g; };
 const server = http.createServer((req, res) => {
   const elapsed = (Date.now() - started) / 1000;
   if (elapsed < CHAMPSELECT) return req.socket.destroy(); // pas encore de jeu lancé
   if (elapsed < CHAMPSELECT + LOADING) { res.writeHead(404); return res.end(); }
   const t = START_AT + (elapsed - CHAMPSELECT - LOADING) * SPEED;
+  if (req.url.startsWith('/liveclientdata/activeplayer')) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(buildGame(t).activePlayer));
+  }
   if (req.url.startsWith('/liveclientdata/allgamedata')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(buildGame(t)));
+    return res.end(JSON.stringify(stripTrue(buildGame(t))));
   }
   res.writeHead(404); res.end();
 });
@@ -246,5 +374,6 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`Partie simulée sur http://127.0.0.1:${PORT} (x${SPEED})`));
   lcuServer.listen(LCU_PORT, '127.0.0.1', () => console.log(`Client League simulé sur http://127.0.0.1:${LCU_PORT}`));
+  anthropicServer.listen(2997, '127.0.0.1', () => console.log('Faux serveur Anthropic sur http://127.0.0.1:2997 (clé : sk-ant-demo)'));
 }
-module.exports = { server, lcuServer, gameSettings, buildGame, lcuRoute, matchHistory };
+module.exports = { server, lcuServer, anthropicServer, anthropicRequests, gameDetails, gameTimeline, gameSettings, buildGame, lcuRoute, matchHistory };

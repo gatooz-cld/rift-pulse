@@ -13,6 +13,7 @@
     <nav class="tabs">
       <button class="tab active" data-tab="live">Live</button>
       <button class="tab" data-tab="history">Historique</button>
+      <button class="tab" data-tab="coach">🤖 Coach IA</button>
       <button class="tab" data-tab="settings">Réglages</button>
     </nav>
     <div class="pills">
@@ -112,10 +113,11 @@
             </div>
 
             <div class="section-title row-between">
-              <span>Comparé à</span>
+              <span>Comparé au rang</span>
               <select id="bench-select" class="select"></select>
             </div>
             <div id="bench-rows" class="bench"></div>
+            <div id="bench-opponent" class="bench-opponent small"></div>
 
             <div class="section-title">Objets</div>
             <div id="me-items" class="items"></div>
@@ -178,6 +180,57 @@
         <div id="history-summary" class="summary-grid"></div>
         <div id="history-champs" class="champ-pool"></div>
         <div id="history-list" class="history-list"></div>
+      </div>
+    </div>
+
+    <!-- ===================== ONGLET COACH IA ===================== -->
+    <div id="tab-coach" class="tab-page hidden">
+      <div class="coach">
+        <div id="coach-key-card" class="card coach-key hidden">
+          <h2>🤖 Coach IA</h2>
+          <p>Le coach analyse tes parties avec <b>Claude</b>, l'IA d'Anthropic : ce qui est bon, ce qui te coûte des parties, et 3 objectifs concrets pour la suivante. Tu peux ensuite lui poser des questions.</p>
+          <h3>Pour l'activer, il te faut une clé API Anthropic :</h3>
+          <ol>
+            <li>Crée un compte sur <a href="#" data-external="https://console.anthropic.com/">console.anthropic.com</a>.</li>
+            <li>Ajoute un peu de crédit (<b>Billing</b>) : une analyse coûte en général <b>quelques centimes</b> (le coût réel s'affiche après chaque analyse).</li>
+            <li>Crée une clé dans <b>API Keys</b>, puis colle-la ci-dessous.</li>
+          </ol>
+          <form id="coach-key-form" class="row-form">
+            <input id="coach-key-input" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+            <button class="btn primary" type="submit">Enregistrer la clé</button>
+          </form>
+          <div id="coach-key-msg" class="small"></div>
+          <p class="muted small">La clé est chiffrée sur ton PC et n'est utilisée que pour parler à Anthropic. Les statistiques des parties analysées sont envoyées à Anthropic pour produire l'analyse.</p>
+        </div>
+
+        <div id="coach-main" class="coach-grid hidden">
+          <aside class="coach-side">
+            <div class="card">
+              <h3>Nouvelle analyse</h3>
+              <label class="small muted">Catégorie
+                <select id="coach-group" class="select"></select>
+              </label>
+              <button id="coach-trends" class="btn primary wide">📈 Analyser mes tendances</button>
+              <div class="small muted coach-or">ou une partie précise :</div>
+              <div id="coach-games" class="coach-games"></div>
+            </div>
+            <div class="card">
+              <h3>Analyses précédentes</h3>
+              <div id="coach-convs" class="coach-convs"></div>
+            </div>
+            <div class="small muted">Modèle : <span id="coach-model"></span> · <a href="#" id="coach-change-key">changer de clé</a></div>
+          </aside>
+          <section class="card coach-chat">
+            <div class="row-between"><h3 id="coach-title">Choisis une analyse à gauche</h3><span id="coach-cost" class="small muted"></span></div>
+            <div id="coach-messages" class="coach-messages">
+              <div class="muted coach-empty">Lance une analyse de tes tendances, ou d'une partie précise. Le coach te dira ce qui va, ce qui ne va pas, et quoi travailler.</div>
+            </div>
+            <form id="coach-form" class="row-form">
+              <input id="coach-input" placeholder="Pose une question au coach (ex. « comment mieux jouer mes morts en milieu de partie ? »)" autocomplete="off">
+              <button class="btn primary" type="submit">Envoyer</button>
+            </form>
+          </section>
+        </div>
       </div>
     </div>
 

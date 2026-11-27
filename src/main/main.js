@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, safeStorage, shell } = require('electron');
 const path = require('path');
 const { ClientWatcher } = require('./clientWatcher');
 const { LiveGameWatcher } = require('./liveGame');
@@ -8,6 +8,17 @@ const { OverlayWindow } = require('./overlayWindow');
 const { DisplayMode, BORDERLESS, MODE_LABELS } = require('./displayMode');
 const { JUNGLE_CAMPS } = require('../shared/objectives');
 const { historyRates } = require('../shared/benchmarks');
+const { findMe } = require('../shared/common');
+const { CsEstimator } = require('./csEstimator');
+const csEstimator = new CsEstimator();
+const { Coach, MODEL: COACH_MODEL } = require('./coach');
+const { buildGamePayload, buildTrendsPayload } = require('./coachData');
+const { TIER_LABELS } = require('../shared/benchmarks');
+
+// Ajoute nos valeurs temps réel aux données du jeu (lues par les deux fenêtres)
+function withRealtime(data) {
+  return { ...data, riftPulse: { cs: csEstimator.value, csOfficial: csEstimator.official, csEstimated: csEstimator.estimated } };
+}
 
 const MOCK = process.argv.includes('--mock');
 const FORCE_SHOW = process.argv.includes('--show');
@@ -79,6 +90,14 @@ function createWindow() {
     },
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  // Les liens externes s'ouvrent dans le navigateur, pas dans l'app
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file:')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); }
+  });
   win.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -238,6 +257,17 @@ async function restoreWindowMode() {
   return shared.display;
 }
 
+// ---------- Coach IA ----------
+let coach = null;
+function coachContext() {
+  const st = clientWatcher.getState();
+  const solo = st.ranked && st.ranked.solo;
+  const rankLabel = solo && solo.tier && solo.tier !== 'NONE'
+    ? `${TIER_LABELS[solo.tier] || solo.tier}${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(solo.tier) ? '' : ' ' + solo.division} (${solo.leaguePoints} LP)`
+    : null;
+  return { puuid: st.summoner && st.summoner.puuid, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates };
+}
+
 // ---------- Branchements ----------
 function wireWatchers() {
   clientWatcher.on('connected', (state) => {
@@ -276,6 +306,7 @@ function wireWatchers() {
     }
     if (status === 'none') {
       shared.jungleTimers = {};
+      csEstimator.reset();
       shared.playersInfo = {};
       lcu.resetGame();
       broadcast('jungle:timers', shared.jungleTimers);
@@ -283,9 +314,18 @@ function wireWatchers() {
     }
   });
   liveWatcher.on('data', (data) => {
-    broadcast('game:data', data);
+    const me = findMe(data);
+    if (me && me.scores) csEstimator.onOfficial(me.scores.creepScore);
+    csEstimator.onGold(data.activePlayer && data.activePlayer.currentGold, data.gameData.gameTime);
+    broadcast('game:data', withRealtime(data));
     // Rangs pas encore chargés (client connecté après le début de la partie)
     if (clientWatcher.connected && !Object.keys(shared.playersInfo).length && !loadingPlayers && Math.floor(data.gameData.gameTime) % 15 === 0) loadPlayersInfo();
+  });
+
+  // 4 fois par seconde : or du joueur + CS estimés en temps réel
+  liveWatcher.on('tick', ({ gold, gameTime }) => {
+    csEstimator.onGold(gold, gameTime);
+    broadcast('game:tick', { gold, gameTime, cs: csEstimator.value, csOfficial: csEstimator.official, csEstimated: csEstimator.estimated });
   });
 
   settings.on('change', (s) => {
@@ -303,7 +343,7 @@ function wireWatchers() {
 ipcMain.handle('app:get-state', () => ({
   client: clientWatcher.getState(),
   gameStatus: liveWatcher.status,
-  gameData: liveWatcher.lastData,
+  gameData: liveWatcher.lastData ? withRealtime(liveWatcher.lastData) : null,
   alwaysOnTop: win ? win.isAlwaysOnTop() : false,
   mock: MOCK,
   settings: settings.get(),
@@ -322,6 +362,32 @@ ipcMain.handle('app:set-always-on-top', (_e, value) => {
   return win ? win.isAlwaysOnTop() : false;
 });
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
+ipcMain.handle('coach:status', () => ({ hasKey: coach.hasKey(), model: COACH_MODEL, conversations: coach.list() }));
+ipcMain.handle('coach:set-key', async (_e, key) => {
+  try { await coach.setKey(key); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('coach:delete-key', () => { coach.deleteKey(); return true; });
+ipcMain.handle('coach:analyze-game', async (_e, gameId) => {
+  try {
+    if (!clientWatcher.connected) throw new Error('Le client League doit être ouvert pour lire le détail de la partie.');
+    const { payload, title } = await buildGamePayload(lcu, gameId, coachContext());
+    const id = coach.start({ title, payload, intro: `Analyse ma partie : ${title}. Dis-moi ce qui est bon et ce qui ne l'est pas.` });
+    return { ok: true, id };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('coach:analyze-trends', async (_e, groupKey) => {
+  try {
+    if (!shared.history.games.length) throw new Error('Historique vide : ouvre le client League pour le charger.');
+    const { payload, title } = await buildTrendsPayload(shared.history.games, groupKey, coachContext());
+    const id = coach.start({ title, payload, intro: `Analyse mes tendances : ${title}. Qu'est-ce qui revient, en bien et en mal ?` });
+    return { ok: true, id };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('coach:ask', (_e, id, q) => { try { coach.ask(id, q); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('coach:retry', (_e, id) => { try { coach.retry(id); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('coach:view', (_e, id) => coach.view(id));
+ipcMain.handle('coach:delete', (_e, id) => { coach.delete(id); return coach.list(); });
+ipcMain.handle('app:open-external', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('display:borderless', () => applyBorderless());
 ipcMain.handle('display:auto', async (_e, enabled) => {
   settings.set({ autoBorderless: Boolean(enabled) });
@@ -340,6 +406,9 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e.preventDefault());
 
 app.whenReady().then(() => {
+  // Mode démo : le coach parle au faux serveur Anthropic (clé « sk-ant-demo »)
+  coach = new Coach({ dir: app.getPath('userData'), safeStorage, baseURL: MOCK ? 'http://127.0.0.1:2997' : null });
+  coach.on('event', (ev) => broadcast('coach:event', ev));
   createWindow();
   overlay.create();
   createTray();

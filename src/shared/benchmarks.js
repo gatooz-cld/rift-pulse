@@ -91,5 +91,33 @@
     };
   }
 
-  return { TIERS, TIER_LABELS, BASE, ROLE, METRICS, choices, getRates, compare, historyRates, SR_QUEUES };
+  // Comparaison avec les autres joueurs de la partie.
+  // - moyenne des 9 autres (pour les CS : mêmes « farmeurs » que moi, c.-à-d.
+  //   supports entre eux, autres postes sans les supports)
+  // - adversaire direct : même poste dans l'équipe adverse
+  // L'or comparé est l'or en objets (le seul connu pour les autres joueurs).
+  function gameComparison(allPlayers, me, itemsGold) {
+    const others = (allPlayers || []).filter((p) => p !== me);
+    if (!me || !others.length) return null;
+    const isSup = me.position === 'UTILITY';
+    const farmers = others.filter((p) => (isSup ? p.position === 'UTILITY' : p.position !== 'UTILITY'));
+    const avg = (list, f) => (list.length ? list.reduce((s, p) => s + f(p), 0) / list.length : null);
+    const values = (p) => ({ cs: p.scores.creepScore, gold: itemsGold(p), kills: p.scores.kills, vision: p.scores.wardScore });
+    const opponent = me.position
+      ? others.find((p) => p.team !== me.team && p.position === me.position) || null
+      : null;
+    return {
+      avg: {
+        cs: avg(farmers.length ? farmers : others, (p) => p.scores.creepScore),
+        gold: avg(others, itemsGold),
+        kills: avg(others, (p) => p.scores.kills),
+        vision: avg(others, (p) => p.scores.wardScore),
+      },
+      me: values(me),
+      opponent,
+      opp: opponent ? values(opponent) : null,
+    };
+  }
+
+  return { TIERS, TIER_LABELS, BASE, ROLE, METRICS, choices, getRates, compare, historyRates, SR_QUEUES, gameComparison };
 });

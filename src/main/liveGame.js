@@ -35,14 +35,17 @@ function getJson(baseUrl, urlPath, timeout = 1500) {
 
 // États : 'none' (pas de partie) | 'loading' (écran de chargement) | 'ingame'
 class LiveGameWatcher extends EventEmitter {
-  constructor({ baseUrl = 'https://127.0.0.1:2999', idleInterval = 2000, gameInterval = 1000 } = {}) {
+  constructor({ baseUrl = 'https://127.0.0.1:2999', idleInterval = 2000, gameInterval = 1000, fastInterval = 250 } = {}) {
     super();
     this.baseUrl = baseUrl;
     this.idleInterval = idleInterval;
     this.gameInterval = gameInterval;
     this.status = 'none';
+    this.fastInterval = fastInterval;
     this.lastData = null;
+    this.lastDataAt = 0;
     this._timer = null;
+    this._fastTimer = null;
   }
 
   start() {
@@ -52,11 +55,30 @@ class LiveGameWatcher extends EventEmitter {
       this._timer = setTimeout(loop, this.status === 'none' ? this.idleInterval : this.gameInterval);
     };
     loop();
+    // Boucle rapide : seulement l'or du joueur (petite requête), pour le temps réel
+    const fast = async () => {
+      if (this.status === 'ingame') {
+        try {
+          const ap = await getJson(this.baseUrl, '/liveclientdata/activeplayer', 800);
+          if (ap && ap.currentGold != null) this.emit('tick', { gold: ap.currentGold, gameTime: this.estimatedGameTime(), level: ap.level });
+        } catch (_) { /* la boucle lente gère les changements d'état */ }
+      }
+      this._fastTimer = setTimeout(fast, this.status === 'ingame' ? this.fastInterval : this.idleInterval);
+    };
+    fast();
+  }
+
+  // Temps de jeu estimé entre deux réponses complètes (gameTime n'arrive qu'1 fois/s)
+  estimatedGameTime() {
+    if (!this.lastData) return null;
+    return this.lastData.gameData.gameTime + (Date.now() - this.lastDataAt) / 1000;
   }
 
   stop() {
     clearTimeout(this._timer);
+    clearTimeout(this._fastTimer);
     this._timer = null;
+    this._fastTimer = null;
   }
 
   _setStatus(status) {
@@ -77,6 +99,7 @@ class LiveGameWatcher extends EventEmitter {
       }
       this._setStatus('ingame');
       this.lastData = data;
+      this.lastDataAt = Date.now();
       this.emit('data', data);
     } catch (e) {
       if (e.status) this._setStatus('loading'); // le serveur répond => jeu lancé, données pas prêtes

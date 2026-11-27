@@ -57,6 +57,7 @@ function render() {
     else show('view-waiting');
   } else if (state.tab === 'history') renderHistory();
   else if (state.tab === 'settings') renderSettings();
+  else if (state.tab === 'coach') renderCoach();
 }
 
 // ===================== LOBBY + SÉLECTION =====================
@@ -163,32 +164,10 @@ function renderGame(data) {
   const ratio = (sc.kills + sc.assists) / Math.max(1, sc.deaths);
   $('k-kda').textContent = `${sc.kills}/${sc.deaths}/${sc.assists}`;
   $('k-ratio').textContent = `${sc.deaths === 0 && sc.kills + sc.assists > 0 ? 'Parfait' : ratio.toFixed(2)} KDA`;
-  $('k-cs').textContent = sc.creepScore;
-  const csMin = sc.creepScore / minutes;
-  $('k-csmin').textContent = `${csMin.toFixed(1)} /min`;
-  $('k-csmin').className = `kpi-sub ${csMin >= 8 ? 'good' : csMin >= 6 ? 'ok' : 'bad'}`;
-  $('k-gold').textContent = Math.floor(ap.currentGold || 0);
   $('k-itemgold').textContent = `${fmtGold(itemsGold(me))} en objets`;
   $('k-kp').textContent = `${teamKills ? Math.round(((sc.kills + sc.assists) / teamKills) * 100) : 0}%`;
   $('k-vision').textContent = `Vision ${Math.round(sc.wardScore || 0)}`;
-
-  // Comparaison au niveau choisi
-  const bench = Benchmarks.getRates(state.settings.benchmark || 'AUTO', benchCtx(me));
-  const rows = Benchmarks.compare({
-    cs: sc.creepScore, gold: itemsGold(me) + Math.floor(ap.currentGold || 0), kills: sc.kills, vision: sc.wardScore,
-  }, bench.rates, minutes);
-  $('bench-select').value = state.settings.benchmark || 'AUTO';
-  $('bench-select').title = bench.label;
-  $('bench-rows').innerHTML = rows.map((r) => {
-    const cls = r.ratio >= 1 ? 'good' : r.ratio >= 0.85 ? 'ok' : 'bad';
-    const fmt = (v) => (r.key === 'gold' ? fmtGold(v) : r.key === 'kills' ? v.toFixed(1) : Math.round(v));
-    return `<div class="bench-item">
-      <div class="muted small">${r.label}</div>
-      <div><b>${r.key === 'gold' ? fmtGold(r.value) : Math.round(r.value)}</b> <span class="muted small">/ ${fmt(r.expected)}</span></div>
-      <div class="bench-bar"><i class="bg-${cls}" style="width:${Math.min(r.ratio / 1.5, 1) * 100}%"></i></div>
-      <div class="small ${cls}">${r.diff >= 0 ? '+' : '-'}${fmt(Math.abs(r.diff))}</div>
-    </div>`;
-  }).join('');
+  const bench = renderRealtime(data, me);
 
   $('me-items').innerHTML = itemsHtml(me, 'lg');
   const stats = [
@@ -202,13 +181,65 @@ function renderGame(data) {
 
   const last = state.csHistory[state.csHistory.length - 1];
   if (last && time < last.t) state.csHistory = [];
-  if (!last || time - last.t >= 15 || time < last.t) state.csHistory.push({ t: time, cs: sc.creepScore });
+  if (!last || time - last.t >= 15 || time < last.t) state.csHistory.push({ t: time, cs: myCs(data, me) });
   renderCsChart(time, bench.rates.cs);
 
   renderTeams(data, me);
   renderObjectives(data, me);
   renderJungle(data, me);
   renderEvents(data);
+}
+
+// CS temps réel (estimés à partir de l'or, voir src/main/csEstimator.js)
+function myCs(data, me) {
+  const rt = data.riftPulse || {};
+  return rt.cs != null ? rt.cs : me.scores.creepScore;
+}
+
+// Partie mise à jour 4 fois par seconde : CS, or, horloge, comparaisons
+function renderRealtime(data, me) {
+  const time = data.gameData.gameTime || 0;
+  const minutes = Math.max(time / 60, 1 / 60);
+  const ap = data.activePlayer;
+  const sc = me.scores;
+  const cs = myCs(data, me);
+  const rt = data.riftPulse || {};
+  $('game-clock').textContent = fmtTime(time);
+  $('k-cs').textContent = cs;
+  $('k-cs').title = rt.csEstimated ? `Estimé en temps réel (officiel : ${rt.csOfficial}, mis à jour par paliers de 10 par le jeu)` : '';
+  const csMin = cs / minutes;
+  $('k-csmin').textContent = `${csMin.toFixed(1)} /min${rt.csEstimated ? ' ~' : ''}`;
+  $('k-csmin').className = `kpi-sub ${csMin >= 8 ? 'good' : csMin >= 6 ? 'ok' : 'bad'}`;
+  $('k-gold').textContent = Math.floor(ap.currentGold || 0);
+
+  const bench = Benchmarks.getRates(state.settings.benchmark || 'AUTO', benchCtx(me));
+  const rows = Benchmarks.compare({
+    cs, gold: itemsGold(me) + Math.floor(ap.currentGold || 0), kills: sc.kills, vision: sc.wardScore,
+  }, bench.rates, minutes);
+  const game = Benchmarks.gameComparison(data.allPlayers, me, itemsGold);
+  $('bench-select').value = state.settings.benchmark || 'AUTO';
+  $('bench-select').title = bench.label;
+  $('bench-rows').innerHTML = rows.map((r) => {
+    const cls = r.ratio >= 1 ? 'good' : r.ratio >= 0.85 ? 'ok' : 'bad';
+    const fmt = (v) => (r.key === 'gold' ? fmtGold(v) : r.key === 'kills' ? v.toFixed(1) : Math.round(v));
+    const mine = r.key === 'gold' ? itemsGold(me) : r.value;
+    const avg = game && game.avg[r.key];
+    const gd = avg != null ? mine - avg : null;
+    const gcls = avg ? (mine / avg >= 1 ? 'good' : mine / avg >= 0.85 ? 'ok' : 'bad') : '';
+    return `<div class="bench-item">
+      <div class="muted small">${r.label}</div>
+      <div><b>${r.key === 'gold' ? fmtGold(r.value) : Math.round(r.value)}</b></div>
+      <div class="bench-bar"><i class="bg-${cls}" style="width:${Math.min(r.ratio / 1.5, 1) * 100}%"></i></div>
+      <div class="small"><span class="muted">Rang</span> <b class="${cls}">${r.diff >= 0 ? '+' : '−'}${fmt(Math.abs(r.diff))}</b> <span class="muted">(${fmt(r.expected)})</span></div>
+      <div class="small"><span class="muted">Partie</span> ${gd != null ? `<b class="${gcls}">${gd >= 0 ? '+' : '−'}${fmt(Math.abs(gd))}</b> <span class="muted">(${fmt(avg)})</span>` : '—'}</div>
+    </div>`;
+  }).join('');
+  const opp = game && game.opponent;
+  $('bench-opponent').innerHTML = opp ? (() => {
+    const p = (lbl, v, f = (x) => Math.round(x)) => `<span class="${v >= 0 ? 'good' : 'bad'}">${lbl} <b>${v >= 0 ? '+' : '−'}${f(Math.abs(v))}</b></span>`;
+    return `Face à ton adversaire direct <b>${esc(opp.championName)}</b> : ${p('CS', cs - game.opp.cs)} · ${p('Or (objets)', game.me.gold - game.opp.gold, fmtGold)} · ${p('Kills', game.me.kills - game.opp.kills)} · ${p('Vision', game.me.vision - game.opp.vision)}`;
+  })() : '';
+  return bench;
 }
 
 function renderCsChart(now, targetPerMin) {
@@ -429,9 +460,190 @@ function renderHistory() {
       <div class="m-stat"><b>${fmtGold(g.gold)}</b><small>or</small></div>
       <div class="m-stat"><b>${g.vision}</b><small>vision</small></div>
       <div class="m-items">${g.items.map((id, i) => `<span class="item sm${i === 6 ? ' trinket' : ''}${id ? '' : ' slot-empty'}">${id ? imgTag(DDragon.itemIcon(id), '', '') : ''}</span>`).join('')}</div>
+      ${g.remake ? '<span></span>' : `<button class="btn m-coach" data-coach-game="${g.gameId}" title="Analyser cette partie avec le coach IA">🤖 Analyser</button>`}
     </div>`;
   }).join('');
 }
+
+
+// ===================== COACH IA =====================
+state.coach = { status: null, currentId: null, view: null, streams: {}, errors: {}, group: 'all', busy: false };
+
+// Markdown minimal et sûr (le texte est échappé avant toute mise en forme)
+function md(text) {
+  const inline = (t) => esc(t)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = [];
+  let list = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trimEnd();
+    let m;
+    if ((m = line.match(/^#{1,2}\s+(.*)/))) { close(); out.push(`<h3>${inline(m[1])}</h3>`); }
+    else if ((m = line.match(/^#{3,6}\s+(.*)/))) { close(); out.push(`<h4>${inline(m[1])}</h4>`); }
+    else if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if (!line.trim()) { close(); }
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return out.join('');
+}
+
+async function refreshCoachStatus() {
+  state.coach.status = await api.coach.status();
+  renderCoach();
+}
+
+async function openConversation(id) {
+  state.coach.currentId = id;
+  state.coach.view = id ? await api.coach.view(id) : null;
+  renderCoach();
+}
+
+function renderCoach() {
+  const c = state.coach;
+  const st = c.status;
+  if (!st) return;
+  $('coach-key-card').classList.toggle('hidden', st.hasKey);
+  $('coach-main').classList.toggle('hidden', !st.hasKey);
+  if (!st.hasKey) return;
+  $('coach-model').textContent = 'Claude Opus 5.5';
+
+  if (!$('coach-group').options.length) {
+    $('coach-group').innerHTML = Common.QUEUE_GROUPS.map((g) => `<option value="${g.key}">${esc(g.label)}</option>`).join('');
+  }
+  $('coach-group').value = c.group;
+  const games = Common.groupGames(state.history.games || [], c.group).filter((g) => !g.remake).slice(0, 12);
+  $('coach-games').innerHTML = games.map((g) => `
+    <button class="coach-game ${g.win ? 'win' : 'loss'}" data-coach-game="${g.gameId}" ${c.busy ? 'disabled' : ''}>
+      ${imgTag(DDragon.championIconById(g.championId), 'cg-icon', '')}
+      <span class="cg-main"><b>${esc(DDragon.championName(g.championId))}</b><small>${g.win ? 'Victoire' : 'Défaite'} · ${g.kills}/${g.deaths}/${g.assists} · ${esc(QUEUES[g.queueId] || '')}</small></span>
+      <span class="cg-date">${new Date(g.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>
+    </button>`).join('') || `<div class="muted small">${state.client.connected ? 'Aucune partie dans cette catégorie.' : 'Ouvre le client League pour charger tes parties.'}</div>`;
+  $('coach-trends').disabled = c.busy;
+
+  $('coach-convs').innerHTML = (st.conversations || []).slice(0, 15).map((cv) => `
+    <div class="coach-conv${cv.id === c.currentId ? ' active' : ''}">
+      <button class="cc-open" data-conv="${cv.id}"><span>${esc(cv.title)}</span><small>${new Date(cv.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${cv.cost ? ` · ${cv.cost.toFixed(3).replace('.', ',')} $` : ''}</small></button>
+      <button class="cc-del" data-conv-del="${cv.id}" title="Supprimer">✕</button>
+    </div>`).join('') || '<div class="muted small">Aucune analyse pour l\'instant.</div>';
+
+  const v = c.view;
+  const streaming = c.currentId != null && c.streams[c.currentId] != null;
+  $('coach-title').textContent = v ? v.title : 'Choisis une analyse à gauche';
+  $('coach-cost').textContent = v && v.cost ? `coût total : ${v.cost.toFixed(3).replace('.', ',')} $` : '';
+  if (!v) {
+    $('coach-messages').innerHTML = '<div class="muted coach-empty">Lance une analyse de tes tendances, ou d\'une partie précise. Le coach te dira ce qui va, ce qui ne va pas, et quoi travailler.</div>';
+  } else {
+    let html = v.turns.map((t) => (t.role === 'user'
+      ? `<div class="msg user">${esc(t.text)}</div>`
+      : `<div class="msg coach">${md(t.text)}</div>`)).join('');
+    if (streaming) {
+      const txt = c.streams[c.currentId];
+      html += `<div class="msg coach">${txt ? md(txt) : '<span class="thinking">Le coach analyse ta partie<span class="dots"></span></span>'}</div>`;
+    } else if (c.errors[c.currentId]) {
+      html += `<div class="msg error">⚠️ ${esc(c.errors[c.currentId])} <button class="btn" id="coach-retry">Réessayer</button></div>`;
+    } else if (v.needsRetry) {
+      html += '<div class="msg error">La réponse n\'est pas arrivée. <button class="btn" id="coach-retry">Réessayer</button></div>';
+    }
+    const box = $('coach-messages');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = html;
+    if (atBottom || streaming) box.scrollTop = box.scrollHeight;
+  }
+  $('coach-input').disabled = !v || streaming;
+  $('coach-form').querySelector('button').disabled = !v || streaming;
+}
+
+async function startAnalysis(promise) {
+  state.coach.busy = true;
+  state.tab = 'coach';
+  render();
+  const res = await promise;
+  state.coach.busy = false;
+  if (!res.ok) {
+    state.coach.currentId = null;
+    state.coach.view = { title: 'Analyse impossible', turns: [], cost: 0 };
+    renderCoach();
+    $('coach-messages').innerHTML = `<div class="msg error">⚠️ ${esc(res.error)}</div>`;
+    return;
+  }
+  if (state.coach.streams[res.id] == null) state.coach.streams[res.id] = '';
+  await refreshCoachStatus();
+  await openConversation(res.id);
+}
+
+api.coach.onEvent(async (ev) => {
+  const c = state.coach;
+  if (ev.type === 'start') { c.streams[ev.id] = ''; delete c.errors[ev.id]; }
+  if (ev.type === 'delta') c.streams[ev.id] = (c.streams[ev.id] || '') + ev.text;
+  if (ev.type === 'done' || ev.type === 'error') {
+    delete c.streams[ev.id];
+    if (ev.type === 'error') c.errors[ev.id] = ev.message;
+    await refreshCoachStatus();
+    if (c.currentId === ev.id) c.view = await api.coach.view(ev.id);
+  }
+  if (state.tab === 'coach' && c.currentId === ev.id) renderCoach();
+});
+
+document.addEventListener('click', async (e) => {
+  const ext = e.target.closest('[data-external]');
+  if (ext) { e.preventDefault(); api.openExternal(ext.dataset.external); return; }
+  const game = e.target.closest('[data-coach-game]');
+  if (game) { e.preventDefault(); startAnalysis(api.coach.analyzeGame(Number(game.dataset.coachGame))); return; }
+  const conv = e.target.closest('[data-conv]');
+  if (conv) { openConversation(conv.dataset.conv); return; }
+  const del = e.target.closest('[data-conv-del]');
+  if (del) {
+    await api.coach.remove(del.dataset.convDel);
+    if (state.coach.currentId === del.dataset.convDel) { state.coach.currentId = null; state.coach.view = null; }
+    refreshCoachStatus();
+    return;
+  }
+  if (e.target.id === 'coach-retry' && state.coach.currentId) {
+    delete state.coach.errors[state.coach.currentId];
+    state.coach.streams[state.coach.currentId] = '';
+    renderCoach();
+    api.coach.retry(state.coach.currentId);
+  }
+});
+$('coach-group').addEventListener('change', (e) => { state.coach.group = e.target.value; renderCoach(); });
+$('coach-trends').addEventListener('click', () => startAnalysis(api.coach.analyzeTrends(state.coach.group)));
+$('coach-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('coach-input').value.trim();
+  const id = state.coach.currentId;
+  if (!q || !id) return;
+  $('coach-input').value = '';
+  state.coach.view.turns.push({ role: 'user', text: q });
+  state.coach.streams[id] = '';
+  renderCoach();
+  const res = await api.coach.ask(id, q);
+  if (!res.ok) { delete state.coach.streams[id]; state.coach.errors[id] = res.error; state.coach.view = await api.coach.view(id); renderCoach(); }
+});
+$('coach-key-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const key = $('coach-key-input').value.trim();
+  if (!key) return;
+  $('coach-key-msg').className = 'small muted';
+  $('coach-key-msg').textContent = 'Vérification de la clé…';
+  const res = await api.coach.setKey(key);
+  $('coach-key-input').value = '';
+  $('coach-key-msg').className = `small ${res.ok ? 'good' : 'bad'}`;
+  $('coach-key-msg').textContent = res.ok ? 'Clé enregistrée ✓' : res.error;
+  if (res.ok) refreshCoachStatus();
+});
+$('coach-change-key').addEventListener('click', async (e) => {
+  e.preventDefault();
+  if (!confirm('Supprimer la clé API enregistrée ? Tu pourras en saisir une nouvelle.')) return;
+  await api.coach.deleteKey();
+  $('coach-key-msg').textContent = '';
+  refreshCoachStatus();
+});
+refreshCoachStatus();
 
 // ===================== RÉGLAGES =====================
 function renderDisplayBanner() {
@@ -519,6 +731,19 @@ api.onGameStatus((status) => {
   render();
 });
 api.onGameData((data) => { state.data = data; state.gameStatus = 'ingame'; render(); });
+api.onGameTick((t) => {
+  if (!state.data) return;
+  state.data = {
+    ...state.data,
+    activePlayer: { ...state.data.activePlayer, currentGold: t.gold },
+    gameData: { ...state.data.gameData, gameTime: t.gameTime != null ? t.gameTime : state.data.gameData.gameTime },
+    riftPulse: { cs: t.cs, csOfficial: t.csOfficial, csEstimated: t.csEstimated },
+  };
+  if (state.tab === 'live' && state.gameStatus === 'ingame') {
+    const me = findMe(state.data);
+    if (me) renderRealtime(state.data, me);
+  }
+});
 api.onSettings((s) => { state.settings = s; render(); });
 api.onHistory((h) => { state.history = h; render(); });
 api.onChampSelect((cs) => { state.champSelect = cs; render(); });

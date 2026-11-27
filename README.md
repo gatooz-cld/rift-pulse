@@ -19,9 +19,17 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Suivi jungle** : les deux junglers face à face (niveau, CS, CS/min, KDA), plus les timers des buffs et des carapateurs.
 - Fil des événements en français.
 
+### Coach IA
+- Analyse une partie précise (bouton **🤖 Analyser** dans l'historique) ou tes **tendances** sur tes 20 dernières parties d'une catégorie (Solo/Duo, Flex, Draft…).
+- Il s'appuie sur le détail complet de la partie lu dans le client League : chronologie minute par minute, écarts de CS/or/XP avec ton adversaire direct à 5, 10, 15 et 20 min, tes morts (heure, nombre d'ennemis, côté de la carte), objectifs, wards.
+- Réponse structurée : **En bref**, **Ce qui est bon**, **Ce qui coûte des parties**, **3 objectifs pour la prochaine partie**. Tu peux ensuite lui poser des questions.
+- Utilise **Claude Opus 5.5** (Anthropic) avec **ta propre clé API** ([console.anthropic.com](https://console.anthropic.com/)), chiffrée sur ton PC. Le coût de chaque analyse est affiché (en général quelques centimes). Si le modèle refuse une demande, l'API bascule automatiquement sur un modèle de secours.
+- Les statistiques de la partie analysée sont envoyées à Anthropic ; les conversations sont sauvegardées sur ton PC.
+
 ### Overlay en jeu
 - Petite fenêtre transparente au-dessus du jeu ; les clics la traversent, elle ne gêne pas.
-- Comparaison au niveau sélectionné (CS, or, kills, vision), avec une barre et un écart en couleur.
+- Comparaison **en temps réel** de tes CS, or, kills et vision avec **la moyenne du rang choisi** et **la moyenne des autres joueurs de ta partie**, plus l'écart avec **ton adversaire direct**.
+- **CS en temps réel** : le jeu ne publie les CS que par paliers de 10. Rift Pulse lit ton or 4 fois par seconde et compte chaque gain qui correspond à un sbire. Le compteur se recale sur le chiffre officiel à chaque palier (écart maximum : 9 CS, en pratique 0 à 1). Le « ~ » à côté des CS/min signale une valeur estimée.
 - Timers des objectifs et suivi jungle.
 - **Niveau de comparaison au choix** : mon rang, ma moyenne (20 dernières parties), ou n'importe quel rang de Fer à Challenger.
 - Sections à afficher et opacité réglables.
@@ -74,6 +82,8 @@ Terminal 2 :
 ```bash
 npm run start:mock
 ```
+
+En mode démo, le coach IA parle à un faux serveur : utilise la clé `sk-ant-demo` (réponses d'exemple, sans frais).
 
 Options du simulateur (variables d'environnement) : `CHAMPSELECT=20` (secondes de sélection des champions avant la partie), `LOADING=3`, `SPEED=10` (secondes de jeu par seconde réelle), `START_AT=0` (temps de jeu de départ).
 

@@ -44,17 +44,21 @@ body.interactive .ov { border-color: var(--gold); box-shadow: 0 0 0 1px var(--go
 .ov-title b { color: var(--gold); text-transform: none; letter-spacing: 0; font-size: 11px; }
 .ov-hint { font-size: 10px; color: var(--muted); margin-top: 5px; }
 
-/* Comparaison au niveau choisi */
-.bench-row { display: grid; grid-template-columns: 44px 1fr 52px; align-items: center; gap: 6px; margin: 3px 0; }
+/* Comparaison : toi / rang choisi / partie */
+.bench-row { display: grid; grid-template-columns: 38px 1fr 50px 50px; align-items: center; gap: 5px; margin: 3px 0; }
+.bench-head { font-size: 9px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.bench-head span { text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bench-head span:nth-child(2) { text-align: left; }
 .bench-label { color: var(--muted); }
-.bench-mid { display: flex; flex-direction: column; gap: 2px; }
-.bench-vals { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.bench-vals b { font-size: 13px; }
-.bench-vals span { color: var(--muted); }
-.bench-bar { position: relative; height: 4px; background: rgba(255, 255, 255, .08); border-radius: 99px; }
+.bench-mid { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.bench-mid b { font-size: 13px; }
+.bench-mid small { color: var(--muted); font-size: 10px; }
+.bench-bar { position: relative; height: 3px; background: rgba(255, 255, 255, .08); border-radius: 99px; }
 .bench-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
 .bench-bar::after { content: ""; position: absolute; left: 66.6%; top: -2px; bottom: -2px; width: 1px; background: var(--gold); }
-.bench-diff { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pill-diff { text-align: center; font-weight: 700; font-size: 11px; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 1px 0; background: rgba(255, 255, 255, .05); }
+.ov-opponent { margin-top: 5px; font-size: 11px; color: var(--muted); }
+.ov-opponent b { color: var(--text); }
 .good { color: var(--good); } .ok { color: var(--ok); } .bad { color: var(--bad); }
 .bg-good { background: var(--good); } .bg-ok { background: var(--ok); } .bg-bad { background: var(--bad); }
 

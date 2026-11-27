@@ -135,9 +135,80 @@ const { ClientWatcher } = require('../src/main/clientWatcher');
   assert.ok(cfg.includes('[HUD]\r\nWindowMode=9'));
   assert.strictEqual(readCfgMode(patchGameCfg('[HUD]\nX=1', 2)), 2);
   console.log('✓ Mode d\'affichage du jeu (API client + game.cfg)');
+  // Coach IA : données envoyées + appel streaming (faux serveur Anthropic)
+  const mock = require('./mock-live-server');
+  const { buildGamePayload, buildTrendsPayload } = require('../src/main/coachData');
+  const ctx = { puuid: watcher.summoner.puuid, ownTier: 'PLATINUM', rankLabel: 'Platine II (54 LP)', mine: rates };
+  const { payload, title } = await buildGamePayload(lcu, hist[0].gameId, ctx);
+  assert.strictEqual(payload.joueur.poste, 'Mid');
+  assert.strictEqual(payload.adversaire_direct.champion !== undefined, true);
+  assert.ok(payload.chronologie['10min'].ecart_cs_vs_adversaire !== undefined, 'écart CS à 10 min');
+  assert.strictEqual(payload.morts.length, 2);
+  assert.strictEqual(payload.morts[1].ennemis_impliques, 4);
+  assert.strictEqual(payload.morts[1].endroit, 'moitié ennemie de la carte');
+  assert.ok(title.includes('—'));
+  const trends = await buildTrendsPayload(hist, 'solo', ctx);
+  assert.strictEqual(trends.payload.parties.length, 20);
+  assert.ok(trends.payload.parties.every((g) => g.file === 'Classée Solo/Duo'));
+
+  await new Promise((r) => mock.anthropicServer.listen(0, '127.0.0.1', r));
+  const os = require('os'); const fsx = require('fs'); const pathx = require('path');
+  const tmp = fsx.mkdtempSync(pathx.join(os.tmpdir(), 'rp-coach-'));
+  const { Coach } = require('../src/main/coach');
+  const coach = new Coach({ dir: tmp, safeStorage: { isEncryptionAvailable: () => false }, baseURL: `http://127.0.0.1:${mock.anthropicServer.address().port}` });
+  await assert.rejects(coach.setKey('sk-ant-mauvaise'), /refusée/);
+  await coach.setKey('sk-ant-demo');
+  const waitDone = (id) => new Promise((resolve, reject) => {
+    const on = (ev) => { if (ev.id !== id) return; if (ev.type === 'done') { coach.off('event', on); resolve(ev); } if (ev.type === 'error') { coach.off('event', on); reject(new Error(ev.message)); } };
+    coach.on('event', on);
+  });
+  const deltas = [];
+  coach.on('event', (ev) => { if (ev.type === 'delta') deltas.push(ev.text); });
+  const convId = coach.start({ title, payload, intro: 'Analyse ma partie' });
+  const done = await waitDone(convId);
+  assert.ok(deltas.length > 5, 'réponse reçue en streaming');
+  assert.ok(done.text.includes('## En bref'));
+  const req0 = mock.anthropicRequests[0];
+  assert.strictEqual(req0.body.model, 'claude-opus-5-5');
+  assert.strictEqual(req0.body.stream, true);
+  assert.strictEqual(req0.body.fallbacks, 'default');
+  assert.ok(String(req0.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'));
+  assert.deepStrictEqual(req0.body.output_config, { effort: 'medium' });
+  assert.ok(req0.body.messages[0].content.includes('"ecart_cs_vs_adversaire"'));
+  coach.ask(convId, 'Pourquoi ma mort à 16:05 ?');
+  await waitDone(convId);
+  assert.strictEqual(mock.anthropicRequests[1].body.messages.length, 3);
+  const view = coach.view(convId);
+  assert.strictEqual(view.turns.length, 4);
+  assert.ok(coach.list().length === 1 && coach.list()[0].cost > 0);
+  mock.anthropicServer.close();
+  console.log(`✓ Coach IA : résumé de partie (chronologie, morts, adversaire), tendances, streaming, suivi (coût ${coach.list()[0].cost.toFixed(4)} $)`);
+
   watcher.stop();
   lcuServer.close();
   console.log('✓ Client simulé : profil, historique, rangs des 10 joueurs');
+
+  // CS en temps réel : écart avec la vraie valeur sur 15 min simulées
+  const { CsEstimator, minionsForGold } = require('../src/main/csEstimator');
+  assert.strictEqual(minionsForGold(21), 1); assert.strictEqual(minionsForGold(35), 2); assert.strictEqual(minionsForGold(75), 1); assert.strictEqual(minionsForGold(300), 0); assert.strictEqual(minionsForGold(1), 0);
+  const est = new CsEstimator();
+  let maxErr = 0; let maxOfficialErr = 0;
+  for (let ms = 0; ms < 15 * 60 * 1000; ms += 250) {
+    const t = ms / 1000; const gm = buildGame(t); const me0 = gm.allPlayers[0];
+    if (ms % 1000 === 0) est.onOfficial(me0.scores.creepScore);
+    est.onGold(gm.activePlayer.currentGold, t);
+    maxErr = Math.max(maxErr, Math.abs(est.value - me0.trueCs));
+    maxOfficialErr = Math.max(maxOfficialErr, Math.abs(me0.scores.creepScore - me0.trueCs));
+  }
+  assert.ok(maxErr <= 2, `erreur max ${maxErr}`);
+  console.log(`✓ CS temps réel : erreur max ${maxErr} CS (contre ${maxOfficialErr} avec le chiffre officiel)`);
+
+  // Comparaison avec la partie
+  const gd = buildGame(900);
+  const cmpGame = Benchmarks.gameComparison(gd.allPlayers, gd.allPlayers[0], () => 1000);
+  assert.strictEqual(cmpGame.opponent.championName, 'Zed');
+  assert.ok(cmpGame.avg.cs > 0 && cmpGame.avg.kills >= 0);
+  console.log('✓ Comparaison avec la moyenne de la partie et l\'adversaire direct');
 
   console.log('Tous les tests passent.');
 })().catch((e) => { console.error(e); process.exit(1); });
