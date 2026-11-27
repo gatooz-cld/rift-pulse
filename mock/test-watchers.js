@@ -9,6 +9,9 @@ const Benchmarks = require('../src/shared/benchmarks');
 const { LcuData } = require('../src/main/lcuData');
 const { ClientWatcher } = require('../src/main/clientWatcher');
 
+// Garde-fou : un test bloqué ne doit jamais coincer la compilation
+setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exit(1); }, 120000).unref();
+
 (async () => {
   // 1. Ligne de commande Windows typique de LeagueClientUx.exe
   const cmd = '"C:/Riot Games/League of Legends/LeagueClientUx.exe" "--riotclient-auth-token=abc" '
@@ -211,4 +214,5 @@ const { ClientWatcher } = require('../src/main/clientWatcher');
   console.log('✓ Comparaison avec la moyenne de la partie et l\'adversaire direct');
 
   console.log('Tous les tests passent.');
+  process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
