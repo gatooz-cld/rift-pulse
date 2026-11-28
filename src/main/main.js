@@ -9,6 +9,7 @@ const { DisplayMode, BORDERLESS, MODE_LABELS } = require('./displayMode');
 const { JUNGLE_CAMPS, effectiveRules, observeGame } = require('../shared/objectives');
 const { OpggClient } = require('./opgg');
 const { BuildAdvisor } = require('./builds');
+const { Updater } = require('./updater');
 const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
@@ -64,6 +65,14 @@ const opgg = new OpggClient({
   url: process.env.RIFT_PULSE_OPGG_URL || (MOCK ? 'http://127.0.0.1:2996/mcp' : undefined),
 });
 const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings });
+const updater = new Updater({ app, enabled: app.isPackaged && !MOCK });
+
+// Redémarre pour installer la mise à jour (refusé pendant une partie)
+function installUpdate() {
+  if (liveWatcher.status === 'ingame') return { ok: false, error: 'Partie en cours : la mise à jour s\'installera quand tu quitteras l\'app, ou réessaie après la partie.' };
+  quitting = true;
+  return { ok: updater.installNow() };
+}
 const display = new DisplayMode(clientWatcher);
 
 // État partagé entre les fenêtres
@@ -140,6 +149,10 @@ function buildTrayMenu() {
     },
     { label: overlay.interactive ? 'Verrouiller l\'overlay' : 'Déverrouiller / déplacer l\'overlay', accelerator: HOTKEYS.unlockOverlay, click: () => overlay.setInteractive(!overlay.interactive) },
     { label: 'Remettre l\'overlay à sa place', click: () => overlay.resetPosition() },
+    { type: 'separator' },
+    updater.getState().status === 'ready'
+      ? { label: `Redémarrer pour installer la v${updater.getState().version}`, click: () => installUpdate() }
+      : { label: `Version ${app.getVersion()} — rechercher une mise à jour`, enabled: updater.enabled, click: () => updater.check() },
     { type: 'separator' },
     {
       label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: getAutoStart(),
@@ -415,6 +428,7 @@ ipcMain.handle('app:get-state', () => ({
   display: shared.display,
   packaged: app.isPackaged,
   builds: advisor.getState(),
+  update: updater.getState(),
   hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, applyBuild: HOTKEYS.applyBuild, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
 }));
 ipcMain.handle('app:set-always-on-top', (_e, value) => {
@@ -422,6 +436,8 @@ ipcMain.handle('app:set-always-on-top', (_e, value) => {
   return win ? win.isAlwaysOnTop() : false;
 });
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
+ipcMain.handle('update:check', () => updater.check());
+ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('builds:apply', async (_e, opts) => { try { return { ok: true, state: await advisor.apply(opts || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('builds:select-page', (_e, i) => advisor.selectPage(Number(i) || 0));
 ipcMain.handle('builds:override', (_e, o) => advisor.setOverride(o || {}));
@@ -476,6 +492,15 @@ app.on('window-all-closed', (e) => e.preventDefault());
 app.whenReady().then(() => {
   // Exports pour Claude : Documents\Rift Pulse\Analyses
   advisor.on('state', (st) => broadcast('builds', st));
+  updater.on('state', (st) => { broadcast('update:state', st); refreshTray(); });
+  updater.on('ready', (version) => {
+    if (Notification.isSupported()) {
+      const n = new Notification({ title: `Rift Pulse ${version} est prêt`, body: 'Il s\'installera quand tu quitteras l\'app. Clique ici pour redémarrer maintenant.', icon: ICON_PATH, silent: true });
+      n.on('click', () => installUpdate());
+      n.show();
+    }
+  });
+  updater.start();
   coachExport = new CoachExport(path.join(app.getPath('documents'), 'Rift Pulse', 'Analyses'));
   // L'ancienne version stockait une clé API Anthropic : on la supprime, elle ne sert plus
   try { fs.unlinkSync(path.join(app.getPath('userData'), 'coach-key.bin')); } catch (_) { /* pas de clé */ }

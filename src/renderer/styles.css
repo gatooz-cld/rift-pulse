@@ -391,3 +391,8 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .objectives-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--line); }
 .objectives-table td { padding: 5px 4px; border-bottom: 1px solid #172334; }
 .time-input { width: 58px; background: #0b121c; border: 1px solid var(--line); border-radius: 4px; color: var(--text); padding: 3px 6px; font: inherit; text-align: center; }
+
+/* Mises à jour */
+.upd-bar { height: 6px; background: #0b121c; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+.upd-bar i { display: block; height: 100%; background: var(--teal); transition: width .3s; }
+.tab.has-update::after { content: "●"; color: var(--good); margin-left: 5px; font-size: 10px; vertical-align: top; }

@@ -751,8 +751,29 @@ function renderObjectiveSettings() {
   }).join('');
 }
 
+function renderUpdate() {
+  const u = state.update || {};
+  $('upd-current').textContent = u.current ? `v${u.current}` : '—';
+  const txt = {
+    disabled: 'mises à jour automatiques actives seulement dans la version installée',
+    idle: 'vérification prévue dans quelques secondes',
+    checking: 'recherche en cours…',
+    uptodate: `à jour ✓${u.checkedAt ? ` (vérifié à ${new Date(u.checkedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})` : ''}`,
+    downloading: `téléchargement de la v${u.version} : ${u.percent || 0} %`,
+    ready: `v${u.version} prête à installer`,
+    error: `⚠️ ${u.error || 'erreur'}`,
+  }[u.status] || '';
+  $('upd-status').textContent = txt;
+  $('upd-status').className = u.status === 'ready' || u.status === 'uptodate' ? 'good' : u.status === 'error' ? 'bad' : 'muted';
+  $('upd-install').classList.toggle('hidden', u.status !== 'ready');
+  $('upd-check').disabled = u.status === 'disabled' || u.status === 'checking' || u.status === 'downloading';
+  $('upd-bar').classList.toggle('hidden', u.status !== 'downloading');
+  $('upd-fill').style.width = `${u.percent || 0}%`;
+}
+
 function renderSettings() {
   const s = state.settings;
+  renderUpdate();
   renderObjectiveSettings();
   const d = state.display || {};
   $('display-mode').textContent = d.mode != null ? d.label : (state.client.connected ? 'inconnu' : 'inconnu (client non connecté)');
@@ -794,6 +815,16 @@ const goBorderless = async () => { state.display = await api.setBorderless(); re
 $('btn-borderless').addEventListener('click', goBorderless);
 $('btn-borderless-2').addEventListener('click', goBorderless);
 $('set-auto-borderless').addEventListener('change', async (e) => { state.display = await api.setAutoBorderless(e.target.checked); render(); });
+$('upd-check').addEventListener('click', async () => { state.update = await api.update.check(); renderUpdate(); });
+$('upd-install').addEventListener('click', async () => {
+  const r = await api.update.install();
+  if (r && !r.ok && r.error) { $('upd-status').textContent = `⚠️ ${r.error}`; $('upd-status').className = 'bad'; }
+});
+api.update.onState((u) => { state.update = u; if (state.tab === 'settings') renderUpdate(); renderUpdateBadge(); });
+function renderUpdateBadge() {
+  const t = document.querySelector('[data-tab="settings"]');
+  t.classList.toggle('has-update', Boolean(state.update && state.update.status === 'ready'));
+}
 $('set-objectives').addEventListener('change', (e) => {
   const mode = e.target.closest('[data-obj-mode]');
   if (mode) api.setSettings({ objectiveModes: { ...(state.settings.objectiveModes || {}), [mode.dataset.objMode]: mode.value } });
@@ -861,7 +892,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';

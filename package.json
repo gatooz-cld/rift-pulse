@@ -1,6 +1,6 @@
 {
   "name": "rift-pulse",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Tracker League of Legends : détecte le client Riot et affiche tes stats en direct pendant la partie.",
   "main": "src/main/main.js",
   "scripts": {
@@ -48,6 +48,17 @@
       "shortcutName": "Rift Pulse",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "gatooz-cld",
+        "repo": "rift-pulse",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

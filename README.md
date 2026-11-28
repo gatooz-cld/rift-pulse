@@ -71,6 +71,8 @@ Appuyer une 2e fois sur un raccourci de camp annule son timer.
 
 Le démarrage automatique se désactive dans **Réglages → Démarrage**, ou avec un clic droit sur l'icône près de l'horloge.
 
+**Mises à jour automatiques** : Rift Pulse vérifie les nouvelles versions au démarrage puis toutes les 4 heures, les télécharge en arrière-plan et les installe quand tu quittes l'app, jamais pendant une partie. Tu peux aussi cliquer « Redémarrer et installer » dans **Réglages → Mises à jour** ou sur la notification. Tes réglages sont conservés.
+
 ## Lancer depuis le code (développement)
 
 Prérequis : [Node.js](https://nodejs.org) (version LTS).

@@ -262,6 +262,15 @@
     <div id="tab-settings" class="tab-page hidden">
       <div class="settings">
         <div class="card">
+          <h3>Mises à jour</h3>
+          <div class="row-between">
+            <div>Version installée : <b id="upd-current">—</b> · <span id="upd-status" class="muted"></span></div>
+            <div class="btn-row"><button id="upd-check" class="btn">Rechercher maintenant</button><button id="upd-install" class="btn primary hidden">Redémarrer et installer</button></div>
+          </div>
+          <div class="upd-bar hidden" id="upd-bar"><i id="upd-fill"></i></div>
+          <p class="muted small">Rift Pulse vérifie les nouvelles versions au démarrage puis toutes les 4 heures, les télécharge en arrière-plan et les installe quand tu quittes l'app (jamais pendant une partie). Tes réglages sont conservés.</p>
+        </div>
+        <div class="card">
           <h3>Démarrage</h3>
           <label class="check"><input type="checkbox" id="set-autostart"> Lancer Rift Pulse au démarrage de Windows</label>
           <p class="muted small">Rift Pulse démarre alors discrètement dans la zone de notification (près de l'horloge) et s'ouvre tout seul quand tu lances League of Legends. Tu n'as plus rien à faire.</p>

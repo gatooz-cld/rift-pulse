@@ -39,7 +39,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Rift-Pulse-Setup
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/latest.yml
+            dist/*.blockmap
           if-no-files-found: error
 
       - name: Lire la version
@@ -50,7 +53,11 @@ jobs:
       - name: Publier la Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.exe
+          # latest.yml et .blockmap servent à la mise à jour automatique de l'app
+          files: |
+            dist/*.exe
+            dist/latest.yml
+            dist/*.blockmap
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Rift Pulse ${{ steps.version.outputs.tag }}
