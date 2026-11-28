@@ -19,6 +19,12 @@ contextBridge.exposeInMainWorld('riftPulse', {
   toggleCamp: (id) => ipcRenderer.invoke('jungle:toggle', id),
   setOverlayInteractive: (v) => ipcRenderer.invoke('overlay:set-interactive', v),
   resetOverlayPosition: () => ipcRenderer.invoke('overlay:reset-position'),
+  builds: {
+    apply: (opts) => ipcRenderer.invoke('builds:apply', opts),
+    selectPage: (i) => ipcRenderer.invoke('builds:select-page', i),
+    override: (o) => ipcRenderer.invoke('builds:override', o),
+    onState: (cb) => subscribe('builds', cb),
+  },
   coach: {
     list: () => ipcRenderer.invoke('coach:list'),
     exportGame: (gameId) => ipcRenderer.invoke('coach:export-game', gameId),

@@ -95,6 +95,7 @@ function renderLobby(client) {
 function renderChampSelect() {
   const cs = state.champSelect;
   $('champselect').classList.toggle('hidden', !cs);
+  renderBuild();
   if (!cs) return;
   $('cs-timer').textContent = cs.timer && cs.timer.left ? `· ${Math.ceil(cs.timer.left / 1000)} s` : '';
   const champ = (p) => (p.championId
@@ -113,6 +114,114 @@ function renderChampSelect() {
       <span class="cs-champ">${champ(p)}</span>
     </div>`).join('') || '<div class="muted small">Picks adverses pas encore visibles</div>';
 }
+
+
+// ===================== BUILD RECOMMANDÉE (sélection des champions) =====================
+const POS_LABEL = { top: 'Top', jungle: 'Jungle', mid: 'Mid', adc: 'ADC', support: 'Support' };
+const pctTxt = (x) => (x != null ? `${(x * 100).toFixed(1).replace('.', ',')} %` : '—');
+
+function runePageHtml(p, i, selected) {
+  const [ks, ...rest] = p.perkIds;
+  const primary = rest.slice(0, 3);
+  const secondary = rest.slice(3, 5);
+  const shards = rest.slice(5);
+  const icon = (id, cls) => imgTag(DDragon.runeIcon(id), cls, DDragon.runeName(id));
+  return `<button class="rune-page${selected ? ' active' : ''}" data-page="${i}" title="${esc(p.perkIds.map((id) => DDragon.runeName(id)).join(' · '))}">
+    <span class="rp-keystone">${icon(ks, 'rune-ks')}</span>
+    <span class="rp-runes">
+      <span class="rp-row">${icon(p.primaryStyleId, 'rune-style')}${primary.map((id) => icon(id, 'rune-sm')).join('')}</span>
+      <span class="rp-row">${icon(p.subStyleId, 'rune-style')}${secondary.map((id) => icon(id, 'rune-sm')).join('')}</span>
+    </span>
+    <span class="rp-info"><b>${esc(DDragon.runeName(ks))}</b><small>${esc(p.primaryName || DDragon.runeName(p.primaryStyleId))} + ${esc(p.subName || DDragon.runeName(p.subStyleId))}</small>
+      <small>${shards.map((id) => esc(DDragon.runeName(id))).join(' · ')}</small>
+      <small>${pctTxt(p.winRate)} victoires · ${pctTxt(p.pickRate)} des joueurs</small></span>
+  </button>`;
+}
+
+function itemsRow(label, block) {
+  if (!block || !block.ids) return '';
+  const names = block.names && typeof block.names[0] === 'string' ? block.names : block.ids.map((id) => DDragon.itemName(id));
+  return `<div class="b-row"><span class="b-label">${label}</span><span class="b-items">${block.ids.map((id, k) => `<span class="item lg" title="${esc(names[k] || '')}">${imgTag(DDragon.itemIcon(id), '', names[k] || '')}</span>`).join('<i class="arrow">›</i>')}</span>
+    <span class="small muted">${block.winRate != null ? `${pctTxt(block.winRate)} vict.` : ''}</span></div>`;
+}
+
+function renderBuild() {
+  const b = state.builds || {};
+  const inCs = Boolean(state.champSelect);
+  $('build-card').classList.toggle('hidden', !inCs);
+  if (!inCs) return;
+  const input = b.input;
+  $('build-auto').checked = Boolean(state.settings.autoApplyBuild);
+  if (!input) {
+    $('build-status').textContent = 'Survole ou verrouille ton champion : la build recommandée s\'affichera ici.';
+    $('build-body').innerHTML = ''; $('build-tip').classList.add('hidden');
+    $('build-source').textContent = ''; $('build-stats').textContent = '';
+    $('build-apply').disabled = true;
+    return;
+  }
+  $('build-position').value = input.position;
+  const opts = [`<option value="">Auto${input.opponentId && input.opponentGuessed ? ` (${esc(input.opponentName)} probable)` : ''}</option>`]
+    .concat(input.candidates.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`))
+    .concat(['<option value="0">Aucun — build méta générale</option>']);
+  $('build-opponent').innerHTML = opts.join('');
+  $('build-opponent').value = state.buildOverride != null ? String(state.buildOverride) : '';
+  if (b.status === 'loading') $('build-status').textContent = `Recherche de la build ${esc(input.name)} ${POS_LABEL[input.position] || ''}${input.opponentName ? ` contre ${input.opponentName}` : ''}…`;
+  else if (b.status === 'error') $('build-status').textContent = `⚠️ ${b.error}`;
+  else $('build-status').textContent = '';
+  const build = b.status === 'ready' ? b.build : null;
+  $('build-apply').disabled = !build;
+  if (!build) { $('build-body').innerHTML = ''; $('build-tip').classList.add('hidden'); return; }
+
+  $('build-source').textContent = build.source === 'matchup' ? `contre ${input.opponentName || build.opponent}` : 'méta du patch';
+  $('build-source').className = `build-badge ${build.source}`;
+  $('build-stats').textContent = build.source === 'matchup'
+    ? `${input.name} vs ${input.opponentName} : ${pctTxt(build.winRate)} de victoires sur ${(build.games || 0).toLocaleString('fr-FR')} parties`
+    : `${input.name} ${POS_LABEL[input.position]} : ${pctTxt(build.winRate)} de victoires · ${pctTxt(build.pickRate)} de présence`;
+
+  const tips = [];
+  if (build.laneAdvantage) tips.push(`Avantage en lane : <b>${esc(build.laneAdvantage === build.champion ? input.name : (build.laneAdvantage === build.opponent ? input.opponentName : build.laneAdvantage))}</b>`);
+  if (build.playStyle) tips.push(`Style conseillé : <b>${esc({ aggressive: 'agressif', even: 'équilibré', passive: 'prudent', defensive: 'prudent' }[build.playStyle] || build.playStyle)}</b>`);
+  if (build.tip) tips.push(`💡 ${esc(build.tip)} <span class="muted small">(conseil OP.GG, en anglais)</span>`);
+  $('build-tip').classList.toggle('hidden', !tips.length);
+  $('build-tip').innerHTML = tips.join('<br>');
+
+  const spells = (build.spells || []).slice(0, 2).map((sp, k) => `<span class="b-spells${k === 0 ? ' main' : ''}">${sp.ids.map((id) => `<span title="${esc(DDragon.spellName(id))}">${imgTag(DDragon.spellIcon(id), 'spell-icon', '')}</span>`).join('')}<small>${pctTxt(sp.pickRate)}</small></span>`).join('');
+  const skills = build.skills && build.skills.order ? `<div class="b-row"><span class="b-label">Compétences</span><span class="b-skills">${build.skills.order.slice(0, 15).map((k) => `<i class="sk sk-${k}">${k}</i>`).join('')}</span></div>` : '';
+  $('build-body').innerHTML = `
+    <div class="b-section-title">Pages de runes <span class="muted small">(clique pour choisir celle à appliquer)</span></div>
+    <div class="rune-pages">${(build.runePages || []).map((p, i) => runePageHtml(p, i, i === (b.pageIndex || 0))).join('')}</div>
+    <div class="b-row"><span class="b-label">Sorts</span>${spells}</div>
+    ${itemsRow('Départ', build.starter)}
+    ${itemsRow('Principaux', build.core)}
+    ${itemsRow('Bottes', build.boots)}
+    ${build.situational && build.situational.length ? `<div class="b-row"><span class="b-label">Selon la partie</span><span class="b-items">${build.situational.map((x) => x.ids.map((id) => `<span class="item lg" title="${esc((x.names || [])[0] || DDragon.itemName(id))}">${imgTag(DDragon.itemIcon(id), '', '')}</span>`).join('')).join('')}</span></div>` : ''}
+    ${skills}`;
+
+  const a = b.applied;
+  $('build-result').innerHTML = a ? (a.errors.length
+    ? `<span class="bad">⚠️ ${esc(a.errors.join(' · '))}</span>${a.done.length ? ` <span class="good">(appliqué : ${esc(a.done.join(', '))})</span>` : ''}`
+    : `<span class="good">✓ Appliqué dans le client : ${esc(a.done.join(', '))}</span>`) : '';
+}
+
+$('build-body').addEventListener('click', async (e) => {
+  const page = e.target.closest('[data-page]');
+  if (page) { state.builds = await api.builds.selectPage(Number(page.dataset.page)); renderBuild(); }
+});
+$('build-position').addEventListener('change', (e) => api.builds.override({ position: e.target.value }));
+$('build-opponent').addEventListener('change', (e) => {
+  const v = e.target.value;
+  state.buildOverride = v === '' ? null : Number(v);
+  api.builds.override({ opponentId: v === '' ? null : Number(v) });
+});
+$('build-apply').addEventListener('click', async () => {
+  $('build-apply').disabled = true;
+  const res = await api.builds.apply();
+  if (res.ok) state.builds = res.state;
+  else $('build-result').innerHTML = `<span class="bad">⚠️ ${esc(res.error)}</span>`;
+  renderBuild();
+});
+$('build-auto').addEventListener('change', (e) => api.setSettings({ autoApplyBuild: e.target.checked }));
+api.builds.onState((st) => { state.builds = st; if (!st || st.status === 'idle') state.buildOverride = null; renderBuild(); });
 
 // ===================== EN PARTIE =====================
 const itemsGold = (p) => (p.items || []).reduce((sum, it) => sum + DDragon.itemGold(it.itemID) * (it.count || 1), 0);
@@ -300,7 +409,7 @@ function renderTeams(data, me) {
 }
 
 function renderObjectives(data, me) {
-  const list = Objectives.computeObjectives(data, me.team);
+  const list = Objectives.computeObjectives(data, me.team, Objectives.effectiveRules(state.settings));
   $('objectives').innerHTML = list.map((o) => {
     let extra = '';
     if (o.key === 'dragon') {
@@ -354,7 +463,13 @@ function describeEvent(e, teamOf) {
     case 'BaronKill': return `👑 Baron Nashor pour ${who(e.KillerName)}${e.Stolen === 'True' ? ' (VOLÉ !)' : ''}`;
     case 'AtakhanKill': return `🌑 Atakhan pour ${who(e.KillerName)}`;
     case 'GameEnd': return e.Result === 'Win' ? '🏆 VICTOIRE' : '❌ Défaite';
-    default: return null;
+    default:
+      // Nouvel objectif ajouté par Riot (inconnu de cette version) : on l'affiche quand même
+      if (/Kill$/.test(e.EventName || '') && !Objectives.KNOWN_EVENTS.has(e.EventName)) {
+        const label = e.EventName.replace(/Kill$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+        return `⭐ ${esc(label)}${e.KillerName ? ` pour ${who(e.KillerName)}` : ''}`;
+      }
+      return null;
   }
 }
 
@@ -618,13 +733,33 @@ function renderDisplayBanner() {
   $('btn-borderless').classList.toggle('hidden', !bad);
 }
 
+function renderObjectiveSettings() {
+  const rules = Objectives.effectiveRules(state.settings);
+  const mm = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+  $('set-patch').textContent = state.settings.currentPatch ? `saison ${state.settings.currentPatch}` : 'version inconnue (ouvre le client League)';
+  $('set-objectives').innerHTML = Objectives.OBJECTIVES.map((o) => {
+    const r = rules[o.key];
+    return `<tr>
+      <td>${o.icon} ${esc(o.label)}</td>
+      <td><span class="${r.enabled ? 'good' : 'muted'}">${r.enabled ? 'affiché' : 'masqué'}</span> <small class="muted">— ${esc(r.reason)}</small></td>
+      <td><select class="select" data-obj-mode="${o.key}">
+        <option value="auto"${r.mode === 'auto' ? ' selected' : ''}>Auto</option>
+        <option value="on"${r.mode === 'on' ? ' selected' : ''}>Toujours</option>
+        <option value="off"${r.mode === 'off' ? ' selected' : ''}>Jamais</option></select></td>
+      <td><input class="time-input" data-obj-first="${o.key}" value="${mm(r.first)}" title="Première apparition (min:s)"></td>
+    </tr>`;
+  }).join('');
+}
+
 function renderSettings() {
   const s = state.settings;
+  renderObjectiveSettings();
   const d = state.display || {};
   $('display-mode').textContent = d.mode != null ? d.label : (state.client.connected ? 'inconnu' : 'inconnu (client non connecté)');
   $('display-mode').className = d.mode == null ? '' : d.mode === 2 ? 'good' : 'bad';
   $('set-auto-borderless').checked = s.autoBorderless !== false;
   $('set-autostart').checked = Boolean(state.autoStart);
+  $('set-autobuild').checked = Boolean(s.autoApplyBuild);
   $('set-bench').value = s.benchmark || 'AUTO';
   $('set-overlay').checked = s.overlayEnabled !== false;
   for (const cb of document.querySelectorAll('#tab-settings [data-section]')) cb.checked = (s.overlaySections || {})[cb.dataset.section] !== false;
@@ -636,6 +771,7 @@ function renderSettings() {
     $('hotkeys').innerHTML = [
       ['Afficher / masquer l\'overlay', hk.toggleOverlay],
       ['Déverrouiller l\'overlay (déplacer, changer le niveau)', hk.unlockOverlay],
+      ['Appliquer la build recommandée (sélection des champions)', hk.applyBuild],
       ...hk.camps.map((c) => [`Timer : ${c.label}`, c.key]),
     ].map(([l, k]) => `<tr><td>${esc(l)}</td><td>${pretty(k)}</td></tr>`).join('');
   }
@@ -658,6 +794,19 @@ const goBorderless = async () => { state.display = await api.setBorderless(); re
 $('btn-borderless').addEventListener('click', goBorderless);
 $('btn-borderless-2').addEventListener('click', goBorderless);
 $('set-auto-borderless').addEventListener('change', async (e) => { state.display = await api.setAutoBorderless(e.target.checked); render(); });
+$('set-objectives').addEventListener('change', (e) => {
+  const mode = e.target.closest('[data-obj-mode]');
+  if (mode) api.setSettings({ objectiveModes: { ...(state.settings.objectiveModes || {}), [mode.dataset.objMode]: mode.value } });
+  const first = e.target.closest('[data-obj-first]');
+  if (first) {
+    const m = String(first.value).match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+    if (!m) { renderSettings(); return; }
+    const sec = Number(m[1]) * 60 + Number(m[2] || 0);
+    api.setSettings({ objectiveFirst: { ...(state.settings.objectiveFirst || {}), [first.dataset.objFirst]: sec } });
+  }
+});
+$('set-objectives-reset').addEventListener('click', () => api.setSettings({ objectiveModes: {}, objectiveFirst: {}, objectiveStats: {} }));
+$('set-autobuild').addEventListener('change', (e) => api.setSettings({ autoApplyBuild: e.target.checked }));
 $('set-overlay').addEventListener('change', (e) => api.setSettings({ overlayEnabled: e.target.checked }));
 for (const cb of document.querySelectorAll('#tab-settings [data-section]')) {
   cb.addEventListener('change', () => api.setSettings({ overlaySections: { ...(state.settings.overlaySections || {}), [cb.dataset.section]: cb.checked } }));
@@ -712,7 +861,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';

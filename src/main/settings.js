@@ -12,6 +12,14 @@ const DEFAULTS = {
   autoStartConfigured: false,
   autoBorderless: true, // passe le jeu en « Fenêtré sans bordure » pour que l'overlay soit visible
   previousWindowMode: null,
+  autoApplyBuild: false, // applique la build dès que le champion est verrouillé
+  lastBuildPosition: null,
+  // Objectifs : 'auto' | 'on' | 'off' par objectif, temps d'apparition personnalisés,
+  // et ce qui a été observé par saison (voir src/shared/objectives.js)
+  objectiveModes: {},
+  objectiveFirst: {},
+  objectiveStats: {},
+  currentPatch: null,
 };
 
 class Settings extends EventEmitter {

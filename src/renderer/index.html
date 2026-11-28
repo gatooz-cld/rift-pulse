@@ -74,6 +74,29 @@
               </div>
             </div>
           </div>
+
+          <div id="build-card" class="card build-card hidden">
+            <div class="row-between">
+              <div class="section-title">⚡ Build recommandée <span id="build-source" class="build-badge"></span></div>
+              <div id="build-stats" class="small muted"></div>
+            </div>
+            <div class="build-controls">
+              <label>Poste <select id="build-position" class="select">
+                <option value="top">Top</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="adc">ADC</option><option value="support">Support</option>
+              </select></label>
+              <label>Adversaire de lane <select id="build-opponent" class="select"></select></label>
+            </div>
+            <div id="build-status" class="muted small"></div>
+            <div id="build-tip" class="build-tip hidden"></div>
+            <div id="build-body"></div>
+            <div class="build-actions">
+              <button id="build-apply" class="btn primary">⚡ Appliquer runes + sorts + objets</button>
+              <span class="small muted">ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> depuis le client</span>
+              <label class="check small"><input type="checkbox" id="build-auto"> Appliquer automatiquement dès que je verrouille</label>
+            </div>
+            <div id="build-result" class="small"></div>
+            <div class="muted small">Statistiques du patch actuel : <a href="#" data-external="https://op.gg/lol/champions">OP.GG</a>. Le set d'objets apparaît dans la boutique en jeu (onglet « Sets d'objets »).</div>
+          </div>
         </div>
       </section>
 
@@ -242,6 +265,16 @@
           <h3>Démarrage</h3>
           <label class="check"><input type="checkbox" id="set-autostart"> Lancer Rift Pulse au démarrage de Windows</label>
           <p class="muted small">Rift Pulse démarre alors discrètement dans la zone de notification (près de l'horloge) et s'ouvre tout seul quand tu lances League of Legends. Tu n'as plus rien à faire.</p>
+        </div>
+        <div class="card">
+          <h3>Builds en sélection des champions</h3>
+          <label class="check"><input type="checkbox" id="set-autobuild"> Appliquer automatiquement runes, sorts et objets dès que je verrouille mon champion</label>
+          <p class="muted small">Sinon : bouton « Appliquer » dans l'onglet Live, ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd> depuis le client. Rift Pulse crée sa propre page de runes (« Rift Pulse … ») et ne touche pas à tes autres pages, sauf s'il n'y a plus de place : il réécrit alors la page sélectionnée.</p>
+        </div>
+        <div class="card">
+          <div class="row-between"><h3>Objectifs affichés</h3><button class="btn" id="set-objectives-reset">Réinitialiser</button></div>
+          <p class="muted small">Les objectifs changent selon les saisons. En mode <b>Auto</b>, Rift Pulse retient à chaque fin de partie ceux qui ont vraiment existé (<span id="set-patch"></span>) : un objectif jamais vu en 3 parties est masqué, et il revient dès qu'il est tué. Tu peux aussi forcer l'affichage et corriger le temps de première apparition.</p>
+          <table class="objectives-table"><thead><tr><th>Objectif</th><th>État</th><th>Mode</th><th>Apparition</th></tr></thead><tbody id="set-objectives"></tbody></table>
         </div>
         <div class="card">
           <h3>Niveau de comparaison</h3>

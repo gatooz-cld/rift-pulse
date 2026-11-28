@@ -352,3 +352,42 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .cf-open { flex: 1; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: 12px; padding: 6px 10px; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
 .cf-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-open small { color: var(--muted); font-size: 10px; }
+
+/* Build recommandée */
+.build-card { border-color: rgba(200, 155, 60, .45); }
+.build-badge { margin-left: 8px; font-size: 11px; padding: 2px 8px; border-radius: 99px; text-transform: none; letter-spacing: 0; background: var(--panel-2); color: var(--muted); }
+.build-badge.matchup { color: var(--red); border: 1px solid rgba(255, 90, 95, .4); }
+.build-badge.meta { color: var(--teal); border: 1px solid rgba(10, 200, 185, .4); }
+.build-controls { display: flex; gap: 16px; margin: 6px 0 8px; flex-wrap: wrap; }
+.build-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.build-tip { background: rgba(74, 158, 255, .08); border: 1px solid rgba(74, 158, 255, .3); border-radius: 8px; padding: 8px 12px; margin: 6px 0 10px; line-height: 1.6; font-size: 13px; }
+.b-section-title { font-size: 12px; color: var(--muted); margin: 6px 0; }
+.rune-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.rune-page { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; color: var(--text); font: inherit; cursor: pointer; }
+.rune-page:hover { border-color: var(--gold); }
+.rune-page.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.rune-ks, .rune-page .ph.rune-ks { width: 44px; height: 44px; border-radius: 50%; background: #0b121c; display: block; }
+.rp-runes { display: flex; flex-direction: column; gap: 3px; }
+.rp-row { display: flex; gap: 3px; align-items: center; }
+.rune-sm, .rune-style { width: 22px; height: 22px; border-radius: 50%; background: #0b121c; display: inline-block; }
+.rune-style { opacity: .75; width: 16px; height: 16px; }
+.rp-info { display: flex; flex-direction: column; min-width: 0; }
+.rp-info small { color: var(--muted); font-size: 10px; }
+.b-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+.b-label { width: 110px; font-size: 12px; color: var(--muted); flex: none; }
+.b-items { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.b-items .arrow { color: var(--muted); font-style: normal; }
+.b-spells { display: inline-flex; align-items: center; gap: 3px; margin-right: 12px; opacity: .65; }
+.b-spells.main { opacity: 1; }
+.b-spells small { color: var(--muted); font-size: 10px; margin-left: 3px; }
+.spell-icon { width: 28px; height: 28px; border-radius: 5px; background: #0b121c; display: inline-block; }
+.b-skills { display: flex; gap: 2px; }
+.sk { font-style: normal; width: 20px; height: 20px; display: inline-grid; place-items: center; border-radius: 4px; font-size: 11px; font-weight: 700; background: var(--panel-2); }
+.sk-Q { color: #6fb6ff; } .sk-W { color: #9be1c9; } .sk-E { color: #f0c04b; } .sk-R { color: #ff7d6b; background: rgba(255, 125, 107, .15); }
+.build-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 10px 0 4px; }
+.build-actions .btn.primary { padding: 8px 14px; font-weight: 700; }
+/* Réglages des objectifs */
+.objectives-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.objectives-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--line); }
+.objectives-table td { padding: 5px 4px; border-bottom: 1px solid #172334; }
+.time-input { width: 58px; background: #0b121c; border: 1px solid var(--line); border-radius: 4px; color: var(--text); padding: 3px 6px; font: inherit; text-align: center; }

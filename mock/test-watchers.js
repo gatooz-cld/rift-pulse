@@ -76,7 +76,19 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   o = at(1600);
   assert.strictEqual(get(o, 'baron').spawnAt, 1560 + 360);
   assert.strictEqual(get(o, 'baron').buffSide, 'ally');
-  assert.strictEqual(get(o, 'atakhan').takenBy, 'enemy');
+  assert.strictEqual(get(o, 'atakhan'), undefined, 'Atakhan masqué par défaut');
+  const forced = Objectives.effectiveRules({ objectiveModes: { atakhan: 'on' } });
+  assert.strictEqual(get(Objectives.computeObjectives(buildGame(1600), 'ORDER', forced), 'atakhan').takenBy, 'enemy');
+  // Apprentissage par saison
+  const learned = (stats) => Objectives.effectiveRules({ currentPatch: '16', objectiveStats: { 16: stats } });
+  assert.strictEqual(learned({ grubs: { games: 2, kills: 0 } }).grubs.enabled, true);
+  assert.strictEqual(learned({ grubs: { games: 3, kills: 0 } }).grubs.enabled, false, 'larves jamais vues en 3 parties -> masquées');
+  assert.strictEqual(learned({ atakhan: { games: 1, kills: 1 } }).atakhan.enabled, true, 'Atakhan revu -> réaffiché');
+  assert.strictEqual(learned({ baron: { games: 9, kills: 0 } }).baron.enabled, true, 'le Baron reste affiché');
+  assert.strictEqual(Objectives.effectiveRules({ objectiveFirst: { baron: 1500 } }).baron.first, 1500);
+  const seen = Objectives.observeGame(buildGame(1700), Objectives.effectiveRules({}));
+  assert.deepStrictEqual([seen.dragon.killed, seen.herald.killed, seen.atakhan.killed, seen.baron.killed], [true, true, true, true]);
+  assert.strictEqual(Objectives.observeGame(buildGame(400), Objectives.effectiveRules({})).herald, undefined, 'partie trop courte pour juger le Héraut');
   // Âme du dragon -> ancestral
   const soulGame = buildGame(2000);
   soulGame.events.Events = [300, 700, 1100, 1500].map((t, i) => ({ EventID: 100 + i, EventName: 'DragonKill', EventTime: t, DragonType: 'Fire', KillerName: 'JungleDiff' }));
@@ -200,6 +212,60 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.strictEqual(cmpGame.opponent.championName, 'Zed');
   assert.ok(cmpGame.avg.cs > 0 && cmpGame.avg.kills >= 0);
   console.log('✓ Comparaison avec la moyenne de la partie et l\'adversaire direct');
+
+  // Builds OP.GG : décodage des vraies réponses enregistrées
+  const fsy = require('fs');
+  const opggMod = require('../src/main/opgg');
+  const fx = (f) => fsy.readFileSync(require('path').join(__dirname, 'fixtures', f), 'utf8');
+  const meta = opggMod.normalizeAnalysis(opggMod.parseRepr(fx('opgg-analysis-ahri-mid.txt')), { alias: 'Ahri', position: 'mid' });
+  assert.strictEqual(meta.runePages[0].perkIds.length, 9);
+  assert.deepStrictEqual(meta.spells[0].ids, [4, 14]);
+  assert.ok(meta.core.ids.length === 3 && meta.boots.ids.length === 1 && meta.skills.order.length === 15);
+  const mu = opggMod.normalizeMatchup(JSON.parse(fx('opgg-matchup-ahri-zed-mid.json')), { alias: 'Ahri', position: 'mid', opponent: 'Zed' });
+  assert.ok(mu.runePages.length >= 2 && mu.tip && mu.winRate > 0.3 && mu.winRate < 0.7);
+  assert.ok(mu.situational.every((x) => !x.ids.every((id) => mu.core.ids.includes(id))), 'objets situationnels hors build principale');
+  assert.strictEqual(opggMod.toOpggName('MonkeyKing'), 'MONKEY_KING');
+  assert.strictEqual(opggMod.toOpggName('JarvanIV'), 'JARVAN_IV');
+  console.log(`✓ OP.GG : méta (${meta.runePages[0].perkIds[0]}, ${meta.core.names.join(' > ')}) et match-up vs Zed (${(mu.winRate * 100).toFixed(1)} %)`);
+
+  // Build appliquée dans le faux client : runes, sorts, set d'objets
+  const mock2 = require('./mock-live-server');
+  await new Promise((r) => mock2.opggServer.listen(0, '127.0.0.1', r));
+  await new Promise((r) => mock2.lcuServer.listen(0, '127.0.0.1', r));
+  const opggClient = new opggMod.OpggClient({ url: `http://127.0.0.1:${mock2.opggServer.address().port}/mcp` });
+  const w2 = new ClientWatcher({ mockUrl: `http://127.0.0.1:${mock2.lcuServer.address().port}`, interval: 50 });
+  await new Promise((resolve) => { w2.once('connected', resolve); w2.start(); });
+  mock2.lcuState.forceChampSelect = true;
+  const store = { autoApplyBuild: false };
+  const fakeSettings = { get: () => store, set: (p) => Object.assign(store, p) };
+  const { BuildAdvisor, skillPriority } = require('../src/main/builds');
+  const adv = new BuildAdvisor({ watcher: w2, opgg: opggClient, settings: fakeSettings });
+  const cs = {
+    myTeam: [{ cellId: 0, isMe: true, position: 'MIDDLE', championId: 103, locked: true }, { cellId: 1, position: 'JUNGLE', championId: 64 }],
+    theirTeam: [{ cellId: 5, position: '', championId: 86 }, { cellId: 6, position: '', championId: 238 }, { cellId: 7, position: '', championId: 412 }],
+  };
+  let st = await adv.update(cs);
+  assert.strictEqual(st.status, 'ready');
+  assert.strictEqual(st.input.opponentName, 'Zed', 'adversaire de lane deviné avec la méta');
+  assert.ok(st.input.opponentGuessed);
+  assert.strictEqual(st.build.source, 'matchup');
+  st = await adv.apply();
+  assert.deepStrictEqual(st.applied.errors, []);
+  assert.deepStrictEqual(st.applied.done, ['runes', 'sorts', 'objets']);
+  const ours = mock2.lcuState.perkPages.find((p) => p.name.startsWith('Rift Pulse'));
+  assert.ok(ours && ours.current && ours.selectedPerkIds.length === 9 && ours.primaryStyleId === st.build.runePages[0].primaryStyleId);
+  assert.deepStrictEqual(mock2.lcuState.mySpells, { spell1Id: 14, spell2Id: 4 }, 'Saut éclair reste sur F');
+  assert.ok(mock2.lcuState.itemSets.itemSets[0].title.startsWith('Rift Pulse Ahri vs Zed'));
+  assert.ok(mock2.lcuState.itemSets.itemSets.some((x) => x.title === 'Mon set perso'), 'les sets perso sont conservés');
+  // Deuxième application : la page Rift Pulse est remplacée, pas dupliquée
+  await adv.apply();
+  assert.strictEqual(mock2.lcuState.perkPages.filter((p) => p.name.startsWith('Rift Pulse')).length, 1);
+  // Choix manuel : pas d'adversaire -> build méta
+  st = await adv.setOverride({ opponentId: 0 });
+  assert.strictEqual(st.build.source, 'meta');
+  assert.strictEqual(skillPriority(['Q', 'W', 'E', 'Q', 'Q', 'R', 'Q', 'W', 'Q', 'W', 'R', 'W', 'W', 'E', 'E']), 'Q > W > E');
+  w2.stop(); mock2.opggServer.close(); mock2.lcuServer.close();
+  console.log('✓ Build en sélection : adversaire deviné (Zed), runes + sorts + set d\'objets appliqués, page remplacée sans doublon');
 
   console.log('Tous les tests passent.');
   process.exit(0);

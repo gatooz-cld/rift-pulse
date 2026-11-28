@@ -1,0 +1,11 @@
+class LolGetChampionAnalysis: data
+class Data: summary,strong_counters,core_items,boots,starter_items,fourth_items,fifth_items,sixth_items,summoner_spells,runes,skills
+class Summary: average_stats
+class AverageStats: play,win_rate,pick_rate,ban_rate,tier,rank
+class StrongCounter: champion_id,champion_name,play,win_rate
+class CoreItems: ids,ids_names,play,win,pick_rate
+class Runes: id,primary_page_id,primary_page_name,primary_rune_ids,primary_rune_names,secondary_page_id,secondary_page_name,secondary_rune_ids,secondary_rune_names,stat_mod_ids,play,win,pick_rate
+class Skills: order,play,win,pick_rate
+
+LolGetChampionAnalysis(Data(Summary(AverageStats(233003,0.51,0.12,0.04,1,1)),[StrongCounter(901,"Smolder",275,0.61),StrongCounter(54,"Malphite",359,0.6),StrongCounter(80,"Pantheon",499,0.58)],CoreItems([3118,4645,3157],["Malfaisance","Flamme-ombre","Sablier de Zhonya"],17059,8936,0.13),CoreItems([3020],["Chaussures de sorcier"],118767,61673,0.58),CoreItems([1056,2003,2003],["Anneau de Doran","Potion de soin","Potion de soin"],208444,107066,0.99),[CoreItems([3089],["Coiffe de Rabadon"],16676,9698,0.33),CoreItems([3157],["Sablier de Zhonya"],12767,7630,0.25),CoreItems([3041],["Voleur d'âmes de Mejai"],4192,3280,0.08)],[CoreItems([3089],["Coiffe de Rabadon"],2705,1666,0.21),CoreItems([3135],["Bâton du vide"],2098,1186,0.16),CoreItems([3157],["Sablier de Zhonya"],1996,1217,0.15)],[CoreItems([4629],["Volonté cosmique"],40,17,0.17),CoreItems([4646],["Onde orageuse"],31,19,0.13),CoreItems([3135],["Bâton du vide"],31,9,0.13)],CoreItems([4,14],[4,14],145091,75038,0.7),Runes(8112,8100,"Domination",[8112,8139,8140,8106],["Électrocution","Goût du sang","Souvenirs épouvantables","Chasseur ultime"],8200,"Sorcellerie",[8210,8226],["Transcendance","Ruban de mana"],[5005,5008,5001],103060,52052,0.48),Skills(["W","Q","E","Q","Q","R","Q","W","Q","W","R","W","W","E","E"],87002,50400,0.6)))
+OP.GG page: https://op.gg/lol/champions/ahri/build/mid?utm_source=opgg_mcp&utm_medium=mcp&utm_campaign=7d17771e2214

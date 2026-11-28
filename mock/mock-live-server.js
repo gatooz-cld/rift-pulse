@@ -170,15 +170,55 @@ function matchHistory() {
   return { games: { games } };
 }
 
+// État modifiable du faux client (pages de runes, sorts, sets d'objets)
+const lcuState = {
+  perkPages: [
+    { id: 1, name: 'Ma page perso', isEditable: true, isActive: false, current: false, primaryStyleId: 8200, subStyleId: 8000, selectedPerkIds: [] },
+    { id: 2, name: 'Page 2', isEditable: true, isActive: true, current: true, primaryStyleId: 8100, subStyleId: 8300, selectedPerkIds: [] },
+    { id: 50, name: 'Page Riot', isEditable: false, isActive: false, current: false },
+  ],
+  nextPageId: 100,
+  maxEditablePages: 3,
+  mySpells: { spell1Id: 14, spell2Id: 4 }, // Saut éclair sur F
+  itemSets: { accountId: 1234, timestamp: 0, itemSets: [{ title: 'Mon set perso', associatedChampions: [], blocks: [] }] },
+  calls: [],
+};
+const CHAMP_ALIASES = { 103: 'Ahri', 64: 'LeeSin', 86: 'Garen', 222: 'Jinx', 412: 'Thresh', 238: 'Zed', 121: 'Khazix', 516: 'Ornn', 81: 'Ezreal', 267: 'Nami', 4: 'TwistedFate', 61: 'Orianna', 7: 'Leblanc', 157: 'Yasuo', 777: 'Yone', 555: 'Pyke', 91: 'Talon' };
+const CHAMP_NAMES = { 64: 'Lee Sin', 121: 'Kha\'Zix', 4: 'Twisted Fate', 7: 'LeBlanc' };
+
+function lcuWrite(method, path, body) {
+  lcuState.calls.push({ method, path, body });
+  if (path === '/lol-perks/v1/pages' && method === 'POST') {
+    if (lcuState.perkPages.filter((p) => p.isEditable).length >= lcuState.maxEditablePages) return [400, { message: 'Max pages reached' }];
+    lcuState.perkPages.forEach((p) => { p.current = false; });
+    const page = { ...body, id: lcuState.nextPageId++, isEditable: true, current: true };
+    lcuState.perkPages.push(page);
+    return [200, page];
+  }
+  let m = path.match(/^\/lol-perks\/v1\/pages\/(\d+)$/);
+  if (m && method === 'DELETE') { lcuState.perkPages = lcuState.perkPages.filter((p) => p.id !== Number(m[1])); return [204, null]; }
+  if (m && method === 'PUT') {
+    const page = lcuState.perkPages.find((p) => p.id === Number(m[1]));
+    if (!page) return [404, null];
+    Object.assign(page, body, { id: page.id });
+    return [200, page];
+  }
+  if (path === '/lol-champ-select/v1/session/my-selection' && method === 'PATCH') { Object.assign(lcuState.mySpells, body); return [204, null]; }
+  m = path.match(/^\/lol-item-sets\/v1\/item-sets\/(\d+)\/sets$/);
+  if (m && method === 'PUT') { lcuState.itemSets = body; return [201, body]; }
+  return [404, null];
+}
+
 function champSelectSession(elapsed) {
   const step = Math.floor(elapsed / 2); // un pick toutes les 2 s
   const posOf = { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'utility' };
   const team = (side) => ROSTER.map((p, i) => ({ p, i })).filter(({ p }) => p[0] === side).map(({ p, i }, k) => ({
     cellId: side === 'ORDER' ? k : k + 5,
-    assignedPosition: posOf[p[4]],
+    assignedPosition: side === 'ORDER' ? posOf[p[4]] : '', // Riot masque les postes adverses en classée
     championId: step > k + (side === 'ORDER' ? 0 : 1) ? CHAMP_IDS[p[3]] : 0,
     championPickIntent: CHAMP_IDS[p[3]],
     puuid: side === 'ORDER' ? puuid(i) : '',
+    ...(side === 'ORDER' && i === ME ? lcuState.mySpells : {}),
   }));
   return {
     localPlayerCellId: 0,
@@ -250,14 +290,19 @@ function gameTimeline(gameId) {
 function lcuRoute(path, elapsed) {
   const me = ROSTER[ME];
   if (path === '/lol-gameflow/v1/gameflow-phase') return phaseAt(elapsed);
-  if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME) };
+  if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME), summonerId: 98765, accountId: 1234 };
+  if (path === '/lol-patch/v1/game-version') return '16.23.712.4321';
+  if (path === '/lol-game-data/assets/v1/champion-summary.json') return [{ id: -1, alias: 'None', name: 'Aucun' }, ...Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias }))];
+  if (path === '/lol-perks/v1/pages') return lcuState.perkPages;
+  if (path === '/lol-perks/v1/currentpage') return lcuState.perkPages.find((p) => p.current) || null;
+  if (/^\/lol-item-sets\/v1\/item-sets\/\d+\/sets$/.test(path)) return lcuState.itemSets;
   if (path === '/lol-ranked/v1/current-ranked-stats') return rankedStats(ME);
   if (path.startsWith('/lol-match-history/v1/products/lol/current-summoner/matches')) return matchHistory();
-  if (path === '/lol-champ-select/v1/session') return phaseAt(elapsed) === 'ChampSelect' ? champSelectSession(elapsed) : undefined;
+  if (path === '/lol-champ-select/v1/session') return phaseAt(elapsed) === 'ChampSelect' || lcuState.forceChampSelect ? champSelectSession(elapsed) : undefined;
   if (path === '/lol-gameflow/v1/session') {
     const toTeam = (side) => ROSTER.map((p, i) => ({ p, i })).filter(({ p }) => p[0] === side)
       .map(({ p, i }) => ({ puuid: puuid(i), championId: CHAMP_IDS[p[3]], selectedPosition: p[4] }));
-    return { phase: phaseAt(elapsed), gameData: { gameId: 6999999999, teamOne: toTeam('ORDER'), teamTwo: toTeam('CHAOS') } };
+    return { phase: phaseAt(elapsed), gameData: { gameId: 6999999999, queue: { id: 420 }, teamOne: toTeam('ORDER'), teamTwo: toTeam('CHAOS') } };
   }
   let g = path.match(/^\/lol-match-history\/v1\/games\/(\d+)/);
   if (g) return gameDetails(g[1]);
@@ -289,10 +334,44 @@ const lcuServer = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(gameSettings));
   }
+  if (req.method !== 'GET') {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      const [status, out] = lcuWrite(req.method, req.url, raw ? JSON.parse(raw) : null);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(out == null ? '' : JSON.stringify(out));
+    });
+    return;
+  }
   const body = lcuRoute(req.url, elapsed);
   if (body === undefined) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
+});
+
+// ---------- Faux serveur OP.GG (rejoue de vraies réponses enregistrées) ----------
+const fs = require('fs');
+const pathMod = require('path');
+const fixture = (f) => fs.readFileSync(pathMod.join(__dirname, 'fixtures', f), 'utf8');
+const opggCalls = [];
+const opggServer = http.createServer((req, res) => {
+  let raw = '';
+  req.on('data', (c) => { raw += c; });
+  req.on('end', () => {
+    const msg = raw ? JSON.parse(raw) : {};
+    const reply = (result) => { res.writeHead(200, { 'Content-Type': 'application/json', 'mcp-session-id': 'demo-session' }); res.end(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })); };
+    if (msg.method === 'initialize') return reply({ protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'OP.GG MCP (démo)', version: '1.0.0' } });
+    if (!('id' in msg)) { res.writeHead(202); return res.end(); }
+    if (msg.method === 'tools/call') {
+      const { name, arguments: args } = msg.params;
+      opggCalls.push({ name, args });
+      const files = { lol_get_champion_analysis: 'opgg-analysis-ahri-mid.txt', lol_get_lane_matchup_guide: 'opgg-matchup-ahri-zed-mid.json', lol_list_lane_meta_champions: 'opgg-meta-mid.txt' };
+      if (!files[name]) return reply({ isError: true, content: [{ type: 'text', text: 'outil inconnu' }] });
+      return reply({ content: [{ type: 'text', text: fixture(files[name]) }] });
+    }
+    return reply({});
+  });
 });
 
 // ---------- Faux jeu (Live Client Data API) ----------
@@ -316,5 +395,6 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => console.log(`Partie simulée sur http://127.0.0.1:${PORT} (x${SPEED})`));
   lcuServer.listen(LCU_PORT, '127.0.0.1', () => console.log(`Client League simulé sur http://127.0.0.1:${LCU_PORT}`));
+  opggServer.listen(2996, '127.0.0.1', () => console.log('OP.GG simulé sur http://127.0.0.1:2996/mcp'));
 }
-module.exports = { server, lcuServer, gameDetails, gameTimeline, gameSettings, buildGame, lcuRoute, matchHistory };
+module.exports = { server, lcuServer, opggServer, opggCalls, lcuState, gameDetails, gameTimeline, gameSettings, buildGame, lcuRoute, matchHistory };

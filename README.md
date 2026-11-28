@@ -11,6 +11,17 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - Profil, rang Solo/Duo et Flex (LP, % de victoires) et forme récente (10 dernières parties).
 - **Sélection des champions** : rang et % de victoires de tes alliés, picks et intentions de pick des deux équipes.
 
+### Sélection des champions : build en un clic
+- Dès que tu survoles ou verrouilles ton champion, Rift Pulse affiche la **build populaire du patch actuel** (statistiques OP.GG) : plusieurs **pages de runes** (taux de victoire et de présence), **sorts d'invocateur**, **objets de départ, principaux, bottes et situationnels**, **ordre des compétences**.
+- Elle s'**adapte à ton adversaire de lane** : en classée Riot masque les postes adverses, donc Rift Pulse devine ton vis-à-vis parmi les picks ennemis (champion le plus joué à ton poste), avec le taux de victoire du match-up, l'avantage en lane et un conseil. Tu peux choisir un autre adversaire, ou « Aucun » pour la build méta générale.
+- **Un clic** (ou `Ctrl + Maj + B` depuis le client) : la page de runes « Rift Pulse … » est créée et activée, les sorts sont choisis (Saut éclair reste sur ta touche habituelle) et un **set d'objets** apparaît dans la boutique en jeu. Tes autres pages et sets ne sont pas touchés.
+- Option : appliquer automatiquement dès que tu verrouilles ton champion (Réglages).
+
+### Toujours à jour avec le jeu
+- Champions, objets, runes et sorts viennent de **Data Dragon** (dernière version publiée par Riot) et de la **liste des champions du client** : un nouveau champion ou un nouvel objet apparaît sans mise à jour de l'app.
+- Les builds sont **recalculées par OP.GG à chaque patch**.
+- **Objectifs adaptatifs** : à chaque fin de partie, Rift Pulse note quels objectifs ont vraiment existé pendant la saison en cours. Un objectif jamais vu en 3 parties (ex. Atakhan) est masqué, et il revient dès qu'il est tué. Les nouveaux objectifs inconnus apparaissent quand même dans le fil des événements. Réglages → Objectifs affichés : forcer l'affichage, masquer, ou corriger un temps d'apparition.
+
 ### En partie (onglet Live)
 - KDA, CS et CS/min, or, participation aux kills, vision, PV et ressource, objets, stats du champion, courbe des CS.
 - **Comparaison au niveau choisi** : tes CS, ton or, tes kills et ta vision comparés à la moyenne d'un rang au même moment de la partie.
@@ -42,6 +53,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 | Raccourci | Action |
 |---|---|
 | `Ctrl + Maj + H` | Afficher / masquer l'overlay |
+| `Ctrl + Maj + B` | Appliquer la build recommandée (sélection des champions) |
 | `Ctrl + Maj + L` | Déverrouiller l'overlay (le déplacer, changer le niveau, cliquer les camps) |
 | `Ctrl + Maj + 1` / `2` | Buff bleu / rouge **ennemi** tué → lance le timer (5:00) |
 | `Ctrl + Maj + 3` / `4` | Buff bleu / rouge **allié** tué |
@@ -99,7 +111,8 @@ npm run dist
 ## Limites à connaître
 
 - **Moyennes par rang** : ce sont des estimations (dans `src/shared/benchmarks.js`), utiles comme repère. « Ma moyenne » se base sur ton vrai historique.
-- **Timers des objectifs** : les temps d'apparition dépendent du patch. Ils sont réunis en haut de `src/shared/objectives.js`, pour les ajuster facilement.
+- **Timers des objectifs** : Riot ne publie pas les temps d'apparition. Les valeurs par défaut sont dans `src/shared/objectives.js` et se corrigent dans Réglages → Objectifs affichés si un patch les change.
+- **Builds** : elles viennent d'OP.GG (connexion Internet nécessaire). Le conseil de match-up est fourni en anglais.
 - **Camps de jungle** : le jeu ne dit pas quand un camp est tué, il faut donc lancer les timers à la main (raccourci ou clic).
 - **Sélection des champions en classée** : Riot masque les noms des adversaires. Leurs rangs apparaissent au chargement de la partie.
 
@@ -113,6 +126,7 @@ npm run dist
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
 | `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |
 | `src/main/csEstimator.js` | CS en temps réel à partir de l'or |
+| `src/main/opgg.js`, `src/main/builds.js` | Builds méta et match-ups (OP.GG), application des runes, sorts et sets d'objets dans le client |
 | `src/main/settings.js` | Réglages sauvegardés (niveau de comparaison, overlay) |
 | `src/main/main.js` | Fenêtres, zone de notification, raccourcis, IPC |
 | `src/shared/` | Logique commune : timers des objectifs, niveaux de référence, utilitaires |

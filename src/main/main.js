@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, shell, clipboard } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, shell, clipboard, net, Notification } = require('electron');
 const path = require('path');
 const { ClientWatcher } = require('./clientWatcher');
 const { LiveGameWatcher } = require('./liveGame');
@@ -6,7 +6,9 @@ const { LcuData } = require('./lcuData');
 const { Settings } = require('./settings');
 const { OverlayWindow } = require('./overlayWindow');
 const { DisplayMode, BORDERLESS, MODE_LABELS } = require('./displayMode');
-const { JUNGLE_CAMPS } = require('../shared/objectives');
+const { JUNGLE_CAMPS, effectiveRules, observeGame } = require('../shared/objectives');
+const { OpggClient } = require('./opgg');
+const { BuildAdvisor } = require('./builds');
 const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
@@ -39,6 +41,7 @@ const HOTKEYS = {
   toggleOverlay: 'CommandOrControl+Shift+H',
   unlockOverlay: 'CommandOrControl+Shift+L',
   camp: (n) => `CommandOrControl+Shift+${n}`,
+  applyBuild: 'CommandOrControl+Shift+B',
 };
 
 let win = null;
@@ -55,6 +58,12 @@ const liveWatcher = new LiveGameWatcher({
   baseUrl: process.env.LIVE_CLIENT_URL || (MOCK ? 'http://127.0.0.1:2999' : 'https://127.0.0.1:2999'),
 });
 const lcu = new LcuData(clientWatcher);
+// Builds méta : OP.GG via la pile réseau de Chromium (respecte le proxy système)
+const opgg = new OpggClient({
+  fetchImpl: (url, opts) => net.fetch(url, opts),
+  url: process.env.RIFT_PULSE_OPGG_URL || (MOCK ? 'http://127.0.0.1:2996/mcp' : undefined),
+});
+const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings });
 const display = new DisplayMode(clientWatcher);
 
 // État partagé entre les fenêtres
@@ -172,6 +181,7 @@ function startChampSelectPolling() {
     try {
       shared.champSelect = await lcu.champSelect();
       broadcast('champselect', shared.champSelect);
+      advisor.update(shared.champSelect).catch(() => {});
     } catch (_) { /* session pas encore prête */ }
     champSelectTimer = setTimeout(poll, 2000);
   };
@@ -184,6 +194,47 @@ function stopChampSelectPolling() {
     shared.champSelect = null;
     broadcast('champselect', null);
   }
+  advisor.reset();
+  broadcast('builds', advisor.getState());
+}
+
+// Raccourci Ctrl+Maj+B : applique la build proposée (le joueur est dans le client, pas dans l'app)
+async function applyBuildFromHotkey() {
+  if (!shared.champSelect) return;
+  let title = 'Build appliquée ✓';
+  let body = '';
+  try {
+    const st = await advisor.apply();
+    const a = st.applied || { done: [], errors: [] };
+    body = `${st.input.name}${st.build.opponent ? ` vs ${st.input.opponentName}` : ''} : ${a.done.join(', ') || 'rien'}`;
+    if (a.errors.length) { title = 'Build appliquée en partie'; body += `\n${a.errors.join('\n')}`; }
+  } catch (e) { title = 'Build non appliquée'; body = e.message; }
+  if (Notification.isSupported()) new Notification({ title, body, icon: ICON_PATH, silent: true }).show();
+}
+
+// ---------- Version du jeu et objectifs qui existent vraiment ----------
+async function refreshPatch() {
+  try {
+    const v = await clientWatcher.request('/lol-patch/v1/game-version');
+    const major = String(v || '').split('.')[0];
+    if (major && settings.get().currentPatch !== major) settings.set({ currentPatch: major });
+  } catch (_) { /* version inconnue */ }
+}
+
+// Fin de partie : on note quels objectifs ont existé (pour masquer ceux qui ont disparu du jeu)
+function learnObjectives(data) {
+  if (!data || !data.gameData || data.gameData.gameMode !== 'CLASSIC') return;
+  const s = settings.get();
+  const patch = s.currentPatch || 'inconnu';
+  const seen = observeGame(data, effectiveRules(s));
+  const all = { ...(s.objectiveStats || {}) };
+  const cur = { ...(all[patch] || {}) };
+  for (const [key, v] of Object.entries(seen)) {
+    const st = cur[key] || { games: 0, kills: 0 };
+    cur[key] = { games: st.games + 1, kills: st.kills + (v.killed ? 1 : 0) };
+  }
+  all[patch] = cur;
+  settings.set({ objectiveStats: all });
 }
 
 let loadingPlayers = false;
@@ -220,6 +271,7 @@ function registerHotkeys() {
   reg(HOTKEYS.toggleOverlay, () => settings.set({ overlayEnabled: !settings.get().overlayEnabled }));
   reg(HOTKEYS.unlockOverlay, () => overlay.setInteractive(!overlay.interactive));
   for (const c of JUNGLE_CAMPS) reg(HOTKEYS.camp(c.hotkey), () => toggleCamp(c.id));
+  reg(HOTKEYS.applyBuild, applyBuildFromHotkey);
 }
 
 // ---------- Mode d'affichage du jeu (nécessaire pour voir l'overlay) ----------
@@ -269,6 +321,7 @@ function coachContext() {
   return { puuid: st.summoner && st.summoner.puuid, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates };
 }
 
+let lastGameData = null;
 // ---------- Branchements ----------
 function wireWatchers() {
   clientWatcher.on('connected', (state) => {
@@ -278,6 +331,8 @@ function wireWatchers() {
     refreshTray();
     refreshHistory();
     checkDisplayMode();
+    advisor.champions = null; // liste des champions relue (nouveau patch, nouveau champion)
+    refreshPatch();
   });
   clientWatcher.on('phase', ({ phase, previous }) => {
     broadcast('client:state', clientWatcher.getState());
@@ -297,7 +352,9 @@ function wireWatchers() {
     if (liveWatcher.status === 'none' && !FORCE_SHOW && win) win.hide();
   });
 
-  liveWatcher.on('status', ({ status }) => {
+  liveWatcher.on('status', ({ status, previous }) => {
+    if (status === 'none' && previous === 'ingame') learnObjectives(lastGameData);
+    if (status === 'none') lastGameData = null;
     broadcast('game:status', status);
     refreshTray();
     overlay.update(status === 'ingame');
@@ -315,6 +372,7 @@ function wireWatchers() {
     }
   });
   liveWatcher.on('data', (data) => {
+    lastGameData = data;
     const me = findMe(data);
     if (me && me.scores) csEstimator.onOfficial(me.scores.creepScore);
     csEstimator.onGold(data.activePlayer && data.activePlayer.currentGold, data.gameData.gameTime);
@@ -356,13 +414,17 @@ ipcMain.handle('app:get-state', () => ({
   autoStart: getAutoStart(),
   display: shared.display,
   packaged: app.isPackaged,
-  hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
+  builds: advisor.getState(),
+  hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, applyBuild: HOTKEYS.applyBuild, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
 }));
 ipcMain.handle('app:set-always-on-top', (_e, value) => {
   if (win) win.setAlwaysOnTop(Boolean(value), 'screen-saver');
   return win ? win.isAlwaysOnTop() : false;
 });
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
+ipcMain.handle('builds:apply', async (_e, opts) => { try { return { ok: true, state: await advisor.apply(opts || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('builds:select-page', (_e, i) => advisor.selectPage(Number(i) || 0));
+ipcMain.handle('builds:override', (_e, o) => advisor.setOverride(o || {}));
 ipcMain.handle('coach:list', () => ({ dir: coachExport.dir, files: coachExport.list(), chatMessage: CHAT_MESSAGE }));
 ipcMain.handle('coach:export-game', async (_e, gameId) => {
   try {
@@ -413,6 +475,7 @@ app.on('window-all-closed', (e) => e.preventDefault());
 
 app.whenReady().then(() => {
   // Exports pour Claude : Documents\Rift Pulse\Analyses
+  advisor.on('state', (st) => broadcast('builds', st));
   coachExport = new CoachExport(path.join(app.getPath('documents'), 'Rift Pulse', 'Analyses'));
   // L'ancienne version stockait une clé API Anthropic : on la supprime, elle ne sert plus
   try { fs.unlinkSync(path.join(app.getPath('userData'), 'coach-key.bin')); } catch (_) { /* pas de clé */ }

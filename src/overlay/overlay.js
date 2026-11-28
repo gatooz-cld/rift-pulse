@@ -82,7 +82,7 @@ function renderBenchmarks(data, me) {
 }
 
 function renderObjectives(data, me) {
-  const list = Objectives.computeObjectives(data, me.team);
+  const list = Objectives.computeObjectives(data, me.team, Objectives.effectiveRules(state.settings));
   $('ov-objectives').innerHTML = list.map((o) => {
     let extra = '';
     if (o.key === 'dragon') {
