@@ -11,7 +11,7 @@ const CLIENT_APP = 'RiftPulse/0.6';
 //            LolGetChampionAnalysis(Data([...],Runes(8112,8100,"Domination",[...]),...))
 function parseRepr(text) {
   const classes = {};
-  const lines = String(text).split('\n');
+  const lines = String(text).split(/\r?\n/);
   let body = '';
   for (const line of lines) {
     const m = line.match(/^class (\w+): (.*)$/);

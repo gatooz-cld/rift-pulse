@@ -218,6 +218,8 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   const opggMod = require('../src/main/opgg');
   const fx = (f) => fsy.readFileSync(require('path').join(__dirname, 'fixtures', f), 'utf8');
   const meta = opggMod.normalizeAnalysis(opggMod.parseRepr(fx('opgg-analysis-ahri-mid.txt')), { alias: 'Ahri', position: 'mid' });
+  const metaCrlf = opggMod.normalizeAnalysis(opggMod.parseRepr(fx('opgg-analysis-ahri-mid.txt').replace(/\r?\n/g, '\r\n')), { alias: 'Ahri', position: 'mid' });
+  assert.deepStrictEqual(metaCrlf.runePages, meta.runePages, 'fins de ligne Windows');
   assert.strictEqual(meta.runePages[0].perkIds.length, 9);
   assert.deepStrictEqual(meta.spells[0].ids, [4, 14]);
   assert.ok(meta.core.ids.length === 3 && meta.boots.ids.length === 1 && meta.skills.order.length === 15);
