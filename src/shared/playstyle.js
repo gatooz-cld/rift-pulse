@@ -247,5 +247,23 @@
     return out.sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
-  return { AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
+  // Moyennes par minute POUR CHAQUE POSTE (un support ne farme pas comme un ADC).
+  // Moyenne des valeurs par minute de chaque partie (une partie longue ne pèse pas plus).
+  function perPositionStats(allGames) {
+    const by = {};
+    for (const g of srGames(allGames)) {
+      const pos = positionOfGame(g);
+      if (!pos) continue;
+      const m = g.duration / 60;
+      const e = by[pos] || (by[pos] = { position: pos, label: POSITION_LABELS[pos], games: 0, wins: 0, cs: 0, gold: 0, vision: 0, kills: 0 });
+      e.games++; e.wins += g.win ? 1 : 0;
+      e.cs += g.cs / m; e.gold += g.gold / m; e.vision += g.vision / m; e.kills += g.kills / m;
+    }
+    return POSITIONS.filter((p) => by[p]).map((p) => {
+      const e = by[p];
+      return { position: p, label: e.label, games: e.games, winRate: e.wins / e.games, csPerMin: e.cs / e.games, goldPerMin: e.gold / e.games, visionPerMin: e.vision / e.games, killsPerMin: e.kills / e.games };
+    });
+  }
+
+  return { perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
 });

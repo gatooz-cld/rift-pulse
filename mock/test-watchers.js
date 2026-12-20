@@ -300,6 +300,13 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   const champsForScore = Object.fromEntries(Object.values(champMap).map((c) => [c.id, { name: c.name, roles: c.roles }]));
   const rec = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 238, tier: 1, winRate: 0.51, roleRate: 0.9, games: 50000 }, { championId: 91, tier: 2, roleRate: 0.9, games: 50000 }, { championId: 103, tier: 1, winRate: 0.51, roleRate: 0.96, games: 90000 }, { championId: 4, tier: 1, winRate: 0.51, roleRate: 0.89, games: 60000 }, { championId: 61, tier: 3, winRate: 0.5, roleRate: 0.9, games: 40000 }], excluded: new Set([4]) });
   assert.ok(rec.every((c) => Number.isFinite(c.score)), 'taux de victoire méta manquant toléré');
+  // Moyennes par poste : un support ne fait pas baisser les CS du mid
+  const mk = (pos, cs, n) => [...Array(n)].map((_, i) => ({ gameId: `${pos}${i}`, createdAt: i, duration: 1800, queueId: 420, championId: 1, win: i % 2 === 0, kills: 3, deaths: 3, assists: 9, cs, gold: 10000, vision: pos === 'UTILITY' ? 60 : 20, position: pos }));
+  const roleRows = Playstyle.perPositionStats([...mk('MIDDLE', 210, 6), ...mk('UTILITY', 30, 4)]);
+  assert.deepStrictEqual(roleRows.map((r) => [r.position, r.games, Number(r.csPerMin.toFixed(1))]), [['MIDDLE', 6, 7], ['UTILITY', 4, 1]]);
+  const supGold = Benchmarks.getRates('GOLD', { role: 'UTILITY' }).rates.cs;
+  const midGold = Benchmarks.getRates('GOLD', { role: 'MIDDLE' }).rates.cs;
+  assert.ok(supGold < 1.2 && midGold > 6, `repères Or : support ${supGold.toFixed(2)}, mid ${midGold.toFixed(2)}`);
   // Un champion hors poste n'est pas conseillé, même joué par toi (cas Aurelion Sol en jungle)
   const offRoleProfile = Playstyle.computeProfile(
     [...Array(8)].map((_, i) => ({ gameId: 9e9 + i, createdAt: i, duration: 1800, queueId: 420, championId: 136, win: true, kills: 5, deaths: 3, assists: 6, cs: 150, gold: 11000, vision: 20, position: 'JUNGLE' })),

@@ -19,6 +19,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 ### Statistiques (façon OP.GG)
 - Rangs Solo/Duo et Flex, **courbe d'évolution des LP**, filtre par type de partie (classées, Solo/Duo, Flex, Draft…) et par nombre de parties.
 - Victoires (anneau), KDA moyen, participation aux kills, **postes joués** avec leur taux de victoire, stats par minute.
+- **Par poste, comparé au rang** (aussi dans l'Historique) : tes CS, or et vision par minute pour chaque poste joué, face à la moyenne du rang que tu choisis (ton rang ou n'importe quel rang de Fer à Challenger). Un support n'est donc plus comparé à un ADC.
 - **Tableau des champions triable** : parties, victoires, KDA, CS/min, or/min, dégâts/min, vision/min, participation aux kills.
 - **Ton style de jeu** (radar à 6 axes) et **ton champion pool conseillé par poste** (valeurs sûres et champions à essayer).
 

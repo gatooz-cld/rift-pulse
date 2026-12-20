@@ -12,6 +12,7 @@ const DEFAULTS = {
   autoStartConfigured: false,
   autoBorderless: true, // passe le jeu en « Fenêtré sans bordure » pour que l'overlay soit visible
   previousWindowMode: null,
+  roleBenchmark: 'AUTO', // rang de comparaison des CS/or/vision par poste
   autoApplyBuild: false, // applique la build dès que le champion est verrouillé
   lastBuildPosition: null,
   // Objectifs : 'auto' | 'on' | 'off' par objectif, temps d'apparition personnalisés,

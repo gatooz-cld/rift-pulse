@@ -467,3 +467,12 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .wr-bar i { display: block; height: 100%; }
 .st-pool-tabs { display: flex; gap: 4px; }
 @media (max-width: 1100px) { .st-head { grid-template-columns: 1fr; } .st-grid { grid-template-columns: 1fr; } }
+
+/* Par poste, comparé au rang */
+.role-card h3 { margin: 0; font-size: 15px; }
+.role-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.role-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); }
+.role-table td { padding: 7px 6px; border-bottom: 1px solid #172334; vertical-align: top; font-variant-numeric: tabular-nums; }
+.role-bar { height: 4px; width: 110px; background: rgba(255, 255, 255, .07); border-radius: 99px; margin: 4px 0 2px; position: relative; }
+.role-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.role-bar::after { content: ""; position: absolute; left: 66.6%; top: -2px; bottom: -2px; width: 1px; background: var(--gold); }

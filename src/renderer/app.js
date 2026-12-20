@@ -268,6 +268,53 @@ $('pool-list').addEventListener('click', async (e) => {
 });
 api.pool.onState((st) => { state.pool = st; renderPool(); });
 
+
+// ===================== CS PAR POSTE vs RANG =====================
+// Tableau réutilisé dans Statistiques et Historique. Le rang de comparaison
+// est un réglage partagé (settings.roleBenchmark) : « Mon rang » ou un rang précis.
+function roleTierChoices() {
+  return Benchmarks.choices().filter((c) => c.value !== 'MINE');
+}
+
+function renderRoleTable(el, games, title) {
+  const rows = Playstyle.perPositionStats(games);
+  const choice = state.settings.roleBenchmark || 'AUTO';
+  const solo = state.client && state.client.ranked && state.client.ranked.solo;
+  const ownTier = solo && solo.tier && solo.tier !== 'NONE' ? solo.tier : null;
+  const tierLabel = Benchmarks.getRates(choice, { ownTier }).label;
+  const select = `<select class="select" data-role-bench>${roleTierChoices().map((c) => `<option value="${c.value}"${c.value === choice ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`;
+  if (!rows.length) {
+    el.innerHTML = `<div class="row-between"><h3>${title}</h3>${select}</div><div class="muted small">Aucune partie de la Faille avec un poste connu.</div>`;
+    return;
+  }
+  const line = (r) => {
+    const rates = Benchmarks.getRates(choice, { role: r.position, ownTier }).rates;
+    const cell = (mine, ref, digits, unit = '') => {
+      const ratio = ref ? mine / ref : 1;
+      const cls = ratio >= 1 ? 'good' : ratio >= 0.85 ? 'ok' : 'bad';
+      const diff = Number((mine - ref).toFixed(digits)); // arrondi d'abord : pas de « −0.0 »
+      return `<td><b>${mine.toFixed(digits)}</b>${unit} <span class="muted small">/ ${ref.toFixed(digits)}</span>
+        <div class="role-bar"><i class="bg-${cls}" style="width:${Math.min(ratio / 1.5, 1) * 100}%"></i></div>
+        <span class="small ${cls}">${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(digits)} (${Math.round(ratio * 100)} %)</span></td>`;
+    };
+    return `<tr>
+      <td><b>${esc(r.label)}</b><div class="muted small">${r.games} partie${r.games > 1 ? 's' : ''} · <span class="${r.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(r.winRate * 100)} %</span></div></td>
+      ${cell(r.csPerMin, rates.cs, 1)}
+      ${cell(r.goldPerMin, rates.gold, 0)}
+      ${cell(r.visionPerMin, rates.vision, 2)}
+    </tr>`;
+  };
+  el.innerHTML = `<div class="row-between"><h3>${title}</h3><label class="small muted">Comparé à ${select}</label></div>
+    <table class="role-table"><thead><tr><th>Poste</th><th>CS / min</th><th>Or / min</th><th>Vision / min</th></tr></thead>
+    <tbody>${rows.map(line).join('')}</tbody></table>
+    <div class="muted small">Toi / moyenne ${esc(tierLabel)} au même poste. Moyennes par rang et par poste estimées (un support farme environ 6 fois moins qu'un ADC) ; les CS comptent sbires et monstres.</div>`;
+}
+
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-role-bench]');
+  if (sel) api.setSettings({ roleBenchmark: sel.value });
+});
+
 // ===================== STATISTIQUES (façon OP.GG) =====================
 state.statsView = { group: 'ranked', count: '50', sort: { key: 'games', dir: -1 }, poolPos: null, pools: {} };
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
@@ -365,8 +412,8 @@ function renderStats() {
       <div class="small"><b>${((sumK + sumA) / Math.max(0.1, sumD)).toFixed(2)}</b> KDA${raw.kp != null ? ` · <b>${Math.round(raw.kp * 100)} %</b> part. kills` : ''}</div></div></div>
     <h4>Postes</h4>
     ${profile.positions.map((p) => `<div class="st-pos"><span>${esc(p.label)}</span><span class="st-pos-bar"><i style="width:${Math.round(p.share * 100)}%"></i></span><span class="small">${p.games} · <b class="${p.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(p.winRate * 100)} %</b></span></div>`).join('')}
-    <h4>Par minute</h4>
-    <div class="st-permin"><span>CS <b>${raw.csPm.toFixed(1)}</b></span><span>Vision <b>${raw.visionPm.toFixed(2)}</b></span>${raw.dmgShare != null ? `<span>Dégâts <b>${Math.round(raw.dmgShare * 100)} %</b> de l'équipe</span>` : ''}</div>`;
+    ${raw.dmgShare != null ? `<h4>Dégâts</h4><div class="st-permin"><span><b>${Math.round(raw.dmgShare * 100)} %</b> des dégâts de ton équipe</span></div>` : ''}
+    <div class="muted small">CS, or et vision par poste : voir « Par poste » à droite.</div>`;
 
   // Style de jeu
   const style = profile.style;
@@ -379,6 +426,8 @@ function renderStats() {
     ${style.weaknesses.length ? `<div class="small"><b class="bad">À travailler :</b> ${style.weaknesses.map(esc).join(', ')}</div>` : ''}
     ${profile.classes.length ? `<h4>Types de champions joués</h4>${profile.classes.slice(0, 5).map((c) => `<div class="st-pos"><span>${esc(c.label)}</span><span class="st-pos-bar"><i style="width:${Math.round(c.share * 100)}%"></i></span><span class="small">${Math.round(c.share * 100)} % · <b class="${c.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(c.winRate * 100)} %</b></span></div>`).join('')}` : ''}
     <div class="muted small">${profile.detailedGames < profile.games ? `Détail lu pour ${profile.detailedGames}/${profile.games} parties : les axes s'affinent au fil de l'analyse.` : `Basé sur ${profile.games} parties analysées en détail.`}</div>`;
+
+  renderRoleTable($('st-roles'), games, 'Par poste, comparé au rang');
 
   // Tableau des champions
   const cols = [
@@ -730,7 +779,7 @@ function renderHistory() {
   $('history-groups').classList.toggle('hidden', !any);
   if (!any) {
     $('history-empty').textContent = h.error ? `Impossible de charger l'historique : ${h.error}` : (state.client.connected ? 'Chargement de l\'historique…' : 'Connecte le client League pour charger ton historique.');
-    $('history-summary').innerHTML = $('history-list').innerHTML = $('history-champs').innerHTML = '';
+    $('history-summary').innerHTML = $('history-list').innerHTML = $('history-champs').innerHTML = $('history-roles').innerHTML = '';
     return;
   }
   renderHistoryGroups(all);
@@ -756,7 +805,7 @@ function renderHistory() {
   $('history-summary').innerHTML = [
     card('Victoires', `<span class="${wins / games.length >= 0.5 ? 'good' : 'bad'}">${Math.round((wins / games.length) * 100)}%</span>`, `${wins}V ${games.length - wins}D sur ${games.length} parties`),
     card('KDA moyen', ((k + a) / Math.max(1, d)).toFixed(2), `${(k / games.length).toFixed(1)} / ${(d / games.length).toFixed(1)} / ${(a / games.length).toFixed(1)}`),
-    card('CS / min', cs != null ? cs.toFixed(1) : '—', 'parties de plus de 10 min'),
+    card('CS / min', cs != null ? cs.toFixed(1) : '—', 'tous postes confondus · détail par poste ci-dessous'),
     card('Or / min', gold != null ? Math.round(gold) : '—', 'parties de plus de 10 min'),
     card('Vision / min', vision != null ? vision.toFixed(2) : '—', 'parties de plus de 10 min'),
   ].join('');
@@ -766,6 +815,9 @@ function renderHistory() {
     const c = pool[g.championId] || (pool[g.championId] = { id: g.championId, n: 0, w: 0, k: 0, d: 0, a: 0 });
     c.n++; c.w += g.win ? 1 : 0; c.k += g.kills; c.d += g.deaths; c.a += g.assists;
   }
+  // Les postes viennent de la mémoire des statistiques (plus précise que l'historique seul)
+  const det = (state.stats && state.stats.details) || {};
+  renderRoleTable($('history-roles'), games.map((g) => (det[g.gameId] && det[g.gameId].position ? { ...g, position: det[g.gameId].position } : g)), 'Par poste, comparé au rang');
   $('history-champs').innerHTML = Object.values(pool).sort((x, y) => y.n - x.n).slice(0, 5).map((c) => `
     <div class="pool-item">
       ${imgTag(DDragon.championIconById(c.id), 'pool-icon', '')}
