@@ -30,7 +30,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 
 ### Après la partie : récap et objectifs
 - **Récap automatique** dès la fin de la partie (notification + carte dans l'onglet Live), et bouton « 📋 Récap » sur chaque partie de l'historique : CS et vision comparés aux joueurs de ton niveau, CS et or à 10 min contre ton adversaire, participation aux kills, chacune de tes morts (heure, tueur, nombre d'ennemis, côté de la carte), objectifs de la partie, et envoi à Claude en un clic.
-- **Tes objectifs de progression** (onglet Statistiques) : CS à 10 min, CS/min, écart de CS à 10 min, morts, morts avant 14 min, vision/min, wards, participation aux kills. Vérifiés après chaque partie, avec ta réussite sur les 10 dernières.
+- **Tes objectifs de progression, par poste** (onglet Statistiques) : CS à 10 min, CS/min, écart de CS à 10 min, morts, morts avant 14 min, vision/min, wards, participation aux kills. Chaque objectif vise un poste (ou tous) : un objectif « Mid » n'est vérifié que sur tes parties mid, jamais en support. Ta réussite est calculée sur tes 10 dernières parties à ce poste.
 - **Tes match-ups** : tes meilleurs et pires adversaires de lane, avec ton écart moyen à 10 min. Ton bilan contre un adversaire compte aussi dans les champions conseillés.
 
 ### Sélection des champions : build en un clic

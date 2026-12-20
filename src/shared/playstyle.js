@@ -333,10 +333,20 @@
   ];
   const GOAL_BY_KEY = Object.fromEntries(GOAL_TYPES.map((t) => [t.key, t]));
 
-  // Résultat d'un objectif sur une partie : { value, hit } ou null (donnée absente)
+  // Un objectif peut viser un poste précis (ex. « CS à 10 min ≥ 60 » en mid
+  // seulement) : il n'est alors vérifié que sur les parties à ce poste.
+  // Sans poste (ou 'ALL'), il s'applique à toutes les parties.
+  function goalAppliesTo(goal, game, detail) {
+    if (!goal.position || goal.position === 'ALL') return true;
+    const pos = (detail && detail.position) || positionOfGame(game);
+    return pos === goal.position;
+  }
+
+  // Résultat d'un objectif sur une partie : { value, hit } ou null (donnée absente ou autre poste)
   function evaluateGoal(goal, game, detail) {
     const t = GOAL_BY_KEY[goal.type];
     if (!t || game.remake || game.duration < 600) return null;
+    if (!goalAppliesTo(goal, game, detail)) return null;
     const value = t.get(game, detail);
     if (value == null || Number.isNaN(value)) return null;
     return { value, hit: t.dir === 'max' ? value <= goal.target : value >= goal.target };
@@ -355,5 +365,5 @@
     return { results, hits, total: results.length, rate: results.length ? hits / results.length : null, avgValue };
   }
 
-  return { matchupStats, pairRecord, lobbyRates, GOAL_TYPES, evaluateGoal, goalProgress, perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
+  return { matchupStats, pairRecord, lobbyRates, GOAL_TYPES, goalAppliesTo, evaluateGoal, goalProgress, perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
 });

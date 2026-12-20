@@ -270,7 +270,7 @@ function recapHtml(r) {
       <div><h4>Tes morts</h4>${deaths ? `<ul class="rc-list">${deaths}</ul>` : '<div class="muted small">Aucune 👏</div>'}</div>
       <div><h4>Objectifs de la partie</h4>${objs ? `<ul class="rc-list">${objs}</ul>` : '<div class="muted small">—</div>'}</div>
     </div>
-    ${goals ? `<h4>Tes objectifs</h4>${goals}` : '<div class="muted small">Ajoute tes objectifs de progression dans l\'onglet Statistiques pour les voir vérifiés ici.</div>'}
+    ${goals ? `<h4>Tes objectifs${pos ? ` en ${esc(Playstyle.POSITION_LABELS[pos])}` : ''}</h4>${goals}` : `<div class="muted small">${r.otherRoleGoals ? `Aucun objectif pour ce poste (${r.otherRoleGoals} pour d'autres postes).` : 'Ajoute tes objectifs de progression dans l\'onglet Statistiques pour les voir vérifiés ici.'}</div>`}
     <div class="rc-actions"><button class="btn primary" data-recap-claude="${r.gameId}">🤖 Faire analyser par Claude</button></div>
   </div>`;
 }
@@ -456,28 +456,40 @@ function goalText(goal) {
   if (!t) return goal.type;
   return `${t.label.replace(' (au plus)', '')} ${t.dir === 'max' ? '≤' : '≥'} ${goal.target}${t.unit}`;
 }
+const GOAL_ROLES = [['ALL', 'Tous les postes'], ...Playstyle.POSITIONS.map((p) => [p, Playstyle.POSITION_LABELS[p]])];
+const roleOptions = (sel) => GOAL_ROLES.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+
+function goalItemHtml(goal, games, details) {
+  const t = Playstyle.GOAL_TYPES.find((x) => x.key === goal.type) || { digits: 0, unit: '' };
+  const p = Playstyle.goalProgress(goal, games, details, 10);
+  const dots = p.results.slice().reverse().map((r) => `<i class="goal-dot ${r.hit ? 'hit' : 'miss'}" title="${esc(DDragon.championName(r.championId))} : ${r.value.toFixed(t.digits)}${t.unit}"></i>`).join('');
+  const last = p.results[0];
+  const where = goal.position && goal.position !== 'ALL' ? `en ${Playstyle.POSITION_LABELS[goal.position]}` : '';
+  return `<div class="goal-item">
+    <div class="goal-main"><b>${esc(goalText(goal))}</b>
+      <div class="small muted">${p.total ? `atteint <b class="${p.rate >= 0.6 ? 'good' : p.rate >= 0.3 ? 'ok' : 'bad'}">${p.hits}/${p.total}</b> sur tes dernières parties ${where} · moyenne ${p.avgValue.toFixed(t.digits)}${t.unit}${last ? ` · dernière : <span class="${last.hit ? 'good' : 'bad'}">${last.hit ? '✓' : '✗'} ${last.value.toFixed(t.digits)}${t.unit}</span>` : ''}` : `pas encore de partie ${where || ''} avec cette donnée`}</div>
+      <div class="goal-dots">${dots}</div></div>
+    <select class="select goal-role" data-goal-role="${esc(goal.id)}" title="Poste concerné">${roleOptions(goal.position || 'ALL')}</select>
+    <button class="cc-del" data-goal-del="${esc(goal.id)}" title="Supprimer">✕</button>
+  </div>`;
+}
 
 function renderGoals(el, games, details) {
   const goals = state.settings.goals || [];
-  const items = goals.map((goal) => {
-    const t = Playstyle.GOAL_TYPES.find((x) => x.key === goal.type) || { digits: 0, unit: '' };
-    const p = Playstyle.goalProgress(goal, games, details, 10);
-    const dots = p.results.slice().reverse().map((r) => `<i class="goal-dot ${r.hit ? 'hit' : 'miss'}" title="${esc(DDragon.championName(r.championId))} : ${r.value.toFixed(t.digits)}${t.unit}"></i>`).join('');
-    const last = p.results[0];
-    return `<div class="goal-item">
-      <div class="goal-main"><b>${esc(goalText(goal))}</b>
-        <div class="small muted">${p.total ? `atteint <b class="${p.rate >= 0.6 ? 'good' : p.rate >= 0.3 ? 'ok' : 'bad'}">${p.hits}/${p.total}</b> sur tes dernières parties · moyenne ${p.avgValue.toFixed(t.digits)}${t.unit}${last ? ` · dernière : <span class="${last.hit ? 'good' : 'bad'}">${last.hit ? '✓' : '✗'} ${last.value.toFixed(t.digits)}${t.unit}</span>` : ''}` : 'pas encore de donnée (joue une partie, ou attends la fin de l\'analyse détaillée)'}</div>
-        <div class="goal-dots">${dots}</div></div>
-      <button class="cc-del" data-goal-del="${esc(goal.id)}" title="Supprimer">✕</button>
-    </div>`;
-  }).join('');
-  el.innerHTML = `<div class="row-between"><h3>🎯 Mes objectifs</h3><span class="small muted">vérifiés après chaque partie</span></div>
-    <div class="goals">${items || '<div class="muted small">Aucun objectif. Ajoute par exemple ceux que Claude t\'a donnés après une analyse.</div>'}</div>
+  // Regroupés par poste : chaque poste a ses propres objectifs
+  const groups = GOAL_ROLES.map(([pos, label]) => ({ pos, label, list: goals.filter((g) => (g.position || 'ALL') === pos) })).filter((g) => g.list.length);
+  const body = groups.map((g) => `<div class="goal-group"><div class="goal-group-title">${esc(g.label)}</div>${g.list.map((goal) => goalItemHtml(goal, games, details)).join('')}</div>`).join('');
+  const profile = state.stats ? Playstyle.computeProfile(games, { details, roles: state.stats.roles }) : null;
+  const defaultRole = state.goalFormRole || (profile && profile.mainRole) || 'ALL';
+  el.innerHTML = `<div class="row-between"><h3>🎯 Mes objectifs</h3><span class="small muted">par poste, vérifiés après chaque partie</span></div>
+    <div class="goals">${body || '<div class="muted small">Aucun objectif. Ajoute par exemple ceux que Claude t\'a donnés après une analyse, pour le poste concerné.</div>'}</div>
     <form class="goal-form" data-goal-form>
+      <select class="select" name="position" title="Poste concerné">${roleOptions(defaultRole)}</select>
       <select class="select" name="type">${Playstyle.GOAL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('')}</select>
       <input name="target" type="number" step="any" placeholder="valeur" required class="goal-input">
       <button class="btn primary" type="submit">Ajouter</button>
-    </form>`;
+    </form>
+    <div class="muted small">Un objectif lié à un poste n'est vérifié que sur tes parties à ce poste (un support n'est pas jugé sur ses CS du mid).</div>`;
 }
 
 document.addEventListener('submit', (e) => {
@@ -485,10 +497,16 @@ document.addEventListener('submit', (e) => {
   if (!form) return;
   e.preventDefault();
   const type = form.elements.type.value;
+  const position = form.elements.position.value;
   const target = Number(form.elements.target.value);
   if (!Number.isFinite(target)) return;
-  const goals = [...(state.settings.goals || []), { id: `g${Date.now().toString(36)}`, type, target }];
+  state.goalFormRole = position;
+  const goals = [...(state.settings.goals || []), { id: `g${Date.now().toString(36)}`, type, target, position }];
   api.setSettings({ goals });
+});
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-goal-role]');
+  if (sel) api.setSettings({ goals: (state.settings.goals || []).map((g) => (g.id === sel.dataset.goalRole ? { ...g, position: sel.value } : g)) });
 });
 document.addEventListener('click', (e) => {
   const del = e.target.closest('[data-goal-del]');

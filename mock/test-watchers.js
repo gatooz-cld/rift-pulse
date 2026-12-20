@@ -381,6 +381,14 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   const g10 = Playstyle.goalProgress({ id: 'g2', type: 'cs10', target: 50 }, allG, allD, 10);
   assert.ok(g10.total === 10 && g10.avgValue > 0);
   assert.strictEqual(Playstyle.evaluateGoal({ type: 'cs10', target: 50 }, { duration: 1800, cs: 1 }, {}), null, 'donnée absente -> pas de verdict');
+  // Objectifs par poste : un objectif « mid » n'est jamais vérifié sur une partie support
+  const midGoal = { id: 'm', type: 'csPerMin', target: 7, position: 'MIDDLE' };
+  const supGame = { duration: 1800, cs: 30, deaths: 2, vision: 60, position: 'UTILITY' };
+  const midGame = { duration: 1800, cs: 230, deaths: 2, vision: 20, position: 'MIDDLE' };
+  assert.strictEqual(Playstyle.evaluateGoal(midGoal, supGame, {}), null);
+  assert.deepStrictEqual(Playstyle.evaluateGoal(midGoal, midGame, {}).hit, true);
+  assert.strictEqual(Playstyle.goalAppliesTo({ type: 'deaths', target: 4 }, supGame, {}), true, 'sans poste : toutes les parties');
+  assert.strictEqual(Playstyle.goalAppliesTo(midGoal, { duration: 1800, cs: 1 }, { position: 'MIDDLE' }), true, 'poste lu dans le détail');
   // Classement : ton bilan contre l'adversaire et le bonus de duo comptent
   const recPairs = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 103, tier: 2, winRate: 0.5, roleRate: 0.9, games: 9e4 }, { championId: 61, tier: 2, winRate: 0.5, roleRate: 0.9, games: 9e4 }], vsOpponent: { 103: { winRate: 0.5, games: 3000 }, 61: { winRate: 0.5, games: 3000 } }, opponentName: 'Zed', pairs: { 103: { games: 6, wins: 6 }, 61: { games: 6, wins: 0 } } });
   assert.ok(recPairs.find((c) => c.championId === 103).reasons.some((r) => r.text === 'toi : 6/6 contre Zed'));

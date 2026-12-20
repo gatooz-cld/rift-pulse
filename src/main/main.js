@@ -129,8 +129,12 @@ async function buildRecap(gameId) {
     store.setDetails(gameId, det);
   }
   const game = store.games().find((g) => String(g.gameId) === String(gameId)) || null;
-  const goals = (settings.get().goals || []).map((goal) => ({ goal, result: game ? Playstyle.evaluateGoal(goal, game, det) : null }));
-  return { gameId, title, payload, details: det, game, goals, at: Date.now() };
+  // Seulement les objectifs qui concernent le poste joué dans cette partie
+  const allGoals = settings.get().goals || [];
+  const goals = allGoals.filter((goal) => !game || Playstyle.goalAppliesTo(goal, game, det))
+    .map((goal) => ({ goal, result: game ? Playstyle.evaluateGoal(goal, game, det) : null }));
+  const otherRoleGoals = allGoals.length - goals.length;
+  return { gameId, title, payload, details: det, game, goals, otherRoleGoals, at: Date.now() };
 }
 
 // Appelé après la mise à jour de l'historique : récap de la partie qui vient de finir
