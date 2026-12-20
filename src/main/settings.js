@@ -8,11 +8,14 @@ const DEFAULTS = {
   overlayEnabled: true,
   overlayBounds: null,
   overlayOpacity: 0.92,
+  overlayScale: 1, // taille de l'overlay (0,8 à 1,5)
+  hotkeys: {}, // raccourcis personnalisés (sinon valeurs par défaut)
   overlaySections: { benchmarks: true, objectives: true, jungle: true },
   autoStartConfigured: false,
   autoBorderless: true, // passe le jeu en « Fenêtré sans bordure » pour que l'overlay soit visible
   previousWindowMode: null,
-  roleBenchmark: 'AUTO', // rang de comparaison des CS/or/vision par poste
+  roleBenchmark: 'LOBBY', // comparaison par poste : LOBBY (joueurs de tes parties), AUTO (ton rang) ou un rang
+  goals: [], // objectifs de progression : [{ id, type, target }]
   autoApplyBuild: false, // applique la build dès que le champion est verrouillé
   lastBuildPosition: null,
   // Objectifs : 'auto' | 'on' | 'off' par objectif, temps d'apparition personnalisés,

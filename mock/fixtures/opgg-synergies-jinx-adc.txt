@@ -1,0 +1,6 @@
+class LolGetChampionSynergies: data
+class Data: synergies
+class Synergie: synergy_champion_id,synergy_champion_name,score_rank,play,win,win_rate,synergy_tier_data
+class SynergyTierData: tier
+
+LolGetChampionSynergies(Data([Synergie(412,"Thresh",1,5775,3114,0.54,SynergyTierData(1)),Synergie(117,"Lulu",2,5295,2639,0.5,SynergyTierData(2)),Synergie(111,"Nautilus",3,1690,877,0.52,SynergyTierData(1)),Synergie(53,"Blitzcrank",4,1428,785,0.55,SynergyTierData(1)),Synergie(12,"Alistar",5,1014,507,0.5,SynergyTierData(1)),Synergie(89,"Leona",6,958,489,0.51,SynergyTierData(1)),Synergie(201,"Braum",7,752,400,0.53,SynergyTierData(1)),Synergie(43,"Karma",8,570,284,0.5,SynergyTierData(3)),Synergie(902,"Milio",9,568,276,0.49,SynergyTierData(4)),Synergie(555,"Pyke",10,536,280,0.52,SynergyTierData(2))]))

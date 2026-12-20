@@ -6,7 +6,12 @@ function subscribe(channel, cb) {
   return () => ipcRenderer.removeListener(channel, listener);
 }
 
+// Erreurs des fenêtres -> journal de l'app
+window.addEventListener('error', (e) => ipcRenderer.send('log:renderer', 'error', `${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+window.addEventListener('unhandledrejection', (e) => ipcRenderer.send('log:renderer', 'error', `Promesse : ${e.reason && e.reason.message ? e.reason.message : e.reason}`));
+
 contextBridge.exposeInMainWorld('riftPulse', {
+  exportLog: () => ipcRenderer.invoke('log:export'),
   getState: () => ipcRenderer.invoke('app:get-state'),
   setAlwaysOnTop: (v) => ipcRenderer.invoke('app:set-always-on-top', v),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
@@ -31,6 +36,7 @@ contextBridge.exposeInMainWorld('riftPulse', {
   },
   pool: {
     hover: (id) => ipcRenderer.invoke('pool:hover', id),
+    hoverBan: (id) => ipcRenderer.invoke('pool:hover-ban', id),
     onState: (cb) => subscribe('pool', cb),
   },
   builds: {
@@ -52,6 +58,14 @@ contextBridge.exposeInMainWorld('riftPulse', {
     openClaude: () => ipcRenderer.invoke('coach:open-claude'),
   },
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
+  onOpggPlayers: (cb) => subscribe('players:opgg', cb),
+  onHotkeys: (cb) => subscribe('hotkeys', cb),
+  recap: {
+    forGame: (id) => ipcRenderer.invoke('recap:for-game', id),
+    dismiss: () => ipcRenderer.invoke('recap:dismiss'),
+    onNew: (cb) => subscribe('recap', cb),
+    onOpen: (cb) => subscribe('recap:open', cb),
+  },
   onClientState: (cb) => subscribe('client:state', cb),
   onGameStatus: (cb) => subscribe('game:status', cb),
   onGameData: (cb) => subscribe('game:data', cb),

@@ -85,7 +85,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
   const me = {
     ...line(mine),
     victoire: Boolean(st.win),
-    participation_kills_pct: pct((st.kills || 0) + (st.assists || 0), teamKills),
+    participation_kills_pct: Math.min(100, pct((st.kills || 0) + (st.assists || 0), teamKills)),
     part_degats_equipe_pct: pct(st.totalDamageDealtToChampions || 0, teamDmg),
     degats_subis: st.totalDamageTaken,
     degats_objectifs: st.damageDealtToObjectives,

@@ -100,6 +100,14 @@ function renderObjectives(data, me) {
   }).join('');
 }
 
+// Raccourcis (modifiables dans les Réglages)
+const prettyKey = (k) => String(k || '').replace('CommandOrControl', 'Ctrl').replace('Shift', 'Maj');
+const campMod = () => (state.hotkeys && state.hotkeys.campModifier) || 'CommandOrControl+Shift';
+function renderHotkeyHints() {
+  $('ov-camp-hint').textContent = `${prettyKey(campMod())}+1…6 : camp tué → timer`;
+  if (state.hotkeys) $('ov-lock').title = `${prettyKey(state.hotkeys.unlockOverlay)} pour déverrouiller`;
+}
+
 function renderJungle(data, me) {
   const enemyTeam = me.team === 'ORDER' ? 'CHAOS' : 'ORDER';
   const ally = Objectives.findJungler(data.allPlayers, me.team);
@@ -121,13 +129,14 @@ function renderJungle(data, me) {
 
   const camps = Objectives.computeCamps(state.jungleTimers, data.gameData.gameTime);
   $('ov-camps').innerHTML = camps.map((c) => `
-    <div class="camp ${c.kind} ${c.side}${c.running ? ' running' : ''}" data-camp="${c.id}" title="${esc(c.label)} (Ctrl+Maj+${c.hotkey})">
+    <div class="camp ${c.kind} ${c.side}${c.running ? ' running' : ''}" data-camp="${c.id}" title="${esc(c.label)} (${esc(prettyKey(campMod()))}+${c.hotkey})">
       <div class="c-name">${c.short}</div>
       <div class="c-time">${c.running ? fmtTime(c.remaining) : '✓'}</div>
     </div>`).join('');
 }
 
 function render() {
+  renderHotkeyHints();
   const s = state.settings;
   const sections = s.overlaySections || {};
   const inGame = state.gameStatus === 'ingame' && state.data;
@@ -182,13 +191,14 @@ api.onSettings((s) => { state.settings = s; render(); });
 api.onHistory((h) => { state.history = h; render(); });
 api.onClientState((c) => { state.client = c; render(); });
 api.onJungleTimers((t) => { state.jungleTimers = t; render(); });
+api.onHotkeys((h) => { state.hotkeys = h; renderHotkeyHints(); render(); });
 api.onOverlayInteractive((v) => { state.interactive = v; render(); });
 
 (async () => {
   const init = await api.getState();
   Object.assign(state, {
     data: init.gameData, gameStatus: init.gameStatus, settings: init.settings, history: init.history,
-    client: init.client, jungleTimers: init.jungleTimers, interactive: init.overlayInteractive,
+    client: init.client, jungleTimers: init.jungleTimers, interactive: init.overlayInteractive, hotkeys: init.hotkeys,
   });
   render();
   await DDragon.ready;

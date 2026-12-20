@@ -209,6 +209,8 @@ function lcuWrite(method, path, body) {
     return [200, page];
   }
   if (path === '/lol-champ-select/v1/session/my-selection' && method === 'PATCH') { Object.assign(lcuState.mySpells, body); return [204, null]; }
+  if (/^\/lol-champ-select\/v1\/session\/actions\/1$/.test(path) && method === 'PATCH') { lcuState.banHover = body.championId; return [204, null]; }
+  if (/^\/lol-champ-select\/v1\/session\/actions\/2$/.test(path) && method === 'PATCH') { lcuState.pickHover = body.championId; return [204, null]; }
   m = path.match(/^\/lol-item-sets\/v1\/item-sets\/(\d+)\/sets$/);
   if (m && method === 'PUT') { lcuState.itemSets = body; return [201, body]; }
   return [404, null];
@@ -228,6 +230,10 @@ function champSelectSession(elapsed) {
   }));
   return {
     localPlayerCellId: 0,
+    actions: [
+      [{ id: 1, actorCellId: 0, type: 'ban', championId: lcuState.banHover || 0, completed: step > 3, isInProgress: step <= 3 }],
+      [{ id: 2, actorCellId: 0, type: 'pick', championId: 0, completed: step > 6, isInProgress: step > 3 && step <= 6 }],
+    ],
     myTeam: team('ORDER'),
     theirTeam: team('CHAOS'),
     bans: { myTeamBans: [157, 777], theirTeamBans: [555, 91] },
@@ -298,6 +304,7 @@ function lcuRoute(path, elapsed) {
   if (path === '/lol-gameflow/v1/gameflow-phase') return phaseAt(elapsed);
   if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME), summonerId: 98765, accountId: 1234 };
   if (path === '/lol-patch/v1/game-version') return '16.23.712.4321';
+  if (path === '/riotclient/region-locale') return { region: 'EUW', locale: 'fr_FR', webRegion: 'euw' };
   if (path === '/lol-game-data/assets/v1/champion-summary.json') return [{ id: -1, alias: 'None', name: 'Aucun' }, ...Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias, roles: CHAMP_ROLES[id] || [] }))];
   if (path === '/lol-perks/v1/pages') return lcuState.perkPages;
   if (path === '/lol-perks/v1/currentpage') return lcuState.perkPages.find((p) => p.current) || null;
@@ -372,7 +379,10 @@ const opggServer = http.createServer((req, res) => {
     if (msg.method === 'tools/call') {
       const { name, arguments: args } = msg.params;
       opggCalls.push({ name, args });
-      const files = { lol_get_champion_analysis: 'opgg-analysis-ahri-mid.txt', lol_get_lane_matchup_guide: 'opgg-matchup-ahri-zed-mid.json', lol_list_lane_meta_champions: 'opgg-meta-mid.txt' };
+      const files = {
+        lol_get_champion_analysis: 'opgg-analysis-ahri-mid.txt', lol_get_lane_matchup_guide: 'opgg-matchup-ahri-zed-mid.json', lol_list_lane_meta_champions: 'opgg-meta-mid.txt',
+        lol_get_summoner_profile: 'opgg-profile-demo.txt', lol_get_champion_synergies: 'opgg-synergies-jinx-adc.txt',
+      };
       if (!files[name]) return reply({ isError: true, content: [{ type: 'text', text: 'outil inconnu' }] });
       return reply({ content: [{ type: 'text', text: fixture(files[name]) }] });
     }

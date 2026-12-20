@@ -192,7 +192,7 @@
   //           meta: [{championId, tier, winRate, roleRate, games}], vsOpponent: {championId: winRate du candidat},
   //           opponentName, excluded: Set d'ids }
   function recommendPool(input) {
-    const { position, profile, champions = {}, meta = [], vsOpponent = null, excluded = new Set(), limit = 6 } = input;
+    const { position, profile, champions = {}, meta = [], vsOpponent = null, excluded = new Set(), limit = 6, pairs = {}, bonus = {} } = input;
     const mine = (profile && profile.champions) || [];
     const metaById = Object.fromEntries(meta.map((m) => [m.championId, m]));
     // Seulement des champions FAITS pour ce poste :
@@ -223,17 +223,23 @@
       const metaScore = m ? clamp(1.1 - (m.tier || 4) * 0.18 + (metaWr - 0.5) * 3, 0, 1) : (me ? 0.4 : 0.2);
       const style = styleFit(champions[id].roles, profile);
       const vs = vsOpponent && vsOpponent[id];
-      const matchup = vs && Number.isFinite(vs.winRate) ? clamp((vs.winRate - 0.45) / 0.1, 0, 1) : 0.5;
+      let matchup = vs && Number.isFinite(vs.winRate) ? clamp((vs.winRate - 0.45) / 0.1, 0, 1) : 0.5;
+      // Ton propre bilan avec ce champion contre cet adversaire (3 parties ou plus)
+      const pair = pairs[id];
+      if (pair && pair.games >= 3) matchup = 0.5 * matchup + 0.5 * clamp(((pair.wins + 1) / (pair.games + 2) - 0.3) / 0.4, 0, 1);
       const weights = vsOpponent ? { p: 0.35, m: 0.2, s: 0.2, x: 0.25 } : { p: 0.4, m: 0.3, s: 0.3, x: 0 };
       // Champion surtout joué ailleurs : léger malus (0,85 à 25 % de parties au poste, 1 à 50 %+)
       const roleFit = m && Number.isFinite(m.roleRate) ? clamp(0.7 + m.roleRate * 0.6, 0, 1) : 1;
-      const score = roleFit * (weights.p * personal + weights.m * metaScore + weights.s * style + weights.x * matchup);
+      const extra = bonus[id] ? bonus[id].value : 0; // ex. bon duo avec ton support
+      const score = roleFit * (weights.p * personal + weights.m * metaScore + weights.s * style + weights.x * matchup) + extra;
 
       const reasons = [];
       if (me && me.games >= 3) reasons.push({ kind: me.winRate >= 0.5 ? 'good' : 'bad', text: `${me.games} parties · ${Math.round(me.winRate * 100)} % de victoires` });
       else if (me) reasons.push({ kind: 'neutral', text: `${me.games} partie${me.games > 1 ? 's' : ''} jouée${me.games > 1 ? 's' : ''}` });
       else reasons.push({ kind: 'neutral', text: 'jamais joué : à essayer' });
       if (vs) reasons.push({ kind: vs.winRate >= 0.5 ? 'good' : 'bad', text: `${Math.round(vs.winRate * 1000) / 10} % contre ${input.opponentName || 'l\'adversaire'}` });
+      if (pair && pair.games >= 1) reasons.push({ kind: pair.wins / pair.games >= 0.5 ? 'good' : 'bad', text: `toi : ${pair.wins}/${pair.games} contre ${input.opponentName || 'lui'}` });
+      if (bonus[id] && bonus[id].text) reasons.push({ kind: 'good', text: bonus[id].text });
       if (m && m.tier) reasons.push({ kind: m.tier <= 2 ? 'good' : 'neutral', text: `tier ${m.tier} ce patch${Number.isFinite(m.winRate) ? ` (${Math.round(m.winRate * 1000) / 10} %)` : ''}` });
       if (style >= 0.7) reasons.push({ kind: 'good', text: 'colle à ton style' });
       if (m && m.roleRate < 0.5) reasons.push({ kind: 'neutral', text: `poste secondaire (${Math.round(m.roleRate * 100)} % de ses parties)` });
@@ -265,5 +271,89 @@
     });
   }
 
-  return { perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
+  // ---------- Tes match-ups (adversaire direct de lane) ----------
+  function matchupStats(allGames, details = {}) {
+    const by = {};
+    for (const g of srGames(allGames)) {
+      const d = details[g.gameId];
+      if (!d || !d.opponentChampionId) continue;
+      const e = by[d.opponentChampionId] || (by[d.opponentChampionId] = { opponentId: d.opponentChampionId, games: 0, wins: 0, csd: [], gd: [], mine: {} });
+      e.games++; e.wins += g.win ? 1 : 0;
+      if (d.csDiff10 != null) e.csd.push(d.csDiff10);
+      if (d.goldDiff10 != null) e.gd.push(d.goldDiff10);
+      const m = e.mine[g.championId] || (e.mine[g.championId] = { championId: g.championId, games: 0, wins: 0 });
+      m.games++; m.wins += g.win ? 1 : 0;
+    }
+    const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
+    return Object.values(by).map((e) => ({
+      opponentId: e.opponentId, games: e.games, wins: e.wins, losses: e.games - e.wins, winRate: e.wins / e.games,
+      csDiff10: mean(e.csd), goldDiff10: mean(e.gd),
+      champions: Object.values(e.mine).sort((a, b) => b.games - a.games),
+    })).sort((a, b) => b.games - a.games);
+  }
+
+  // Ton bilan avec un champion précis contre un adversaire précis
+  function pairRecord(allGames, details, championId, opponentId) {
+    let games = 0; let wins = 0;
+    for (const g of srGames(allGames)) {
+      const d = details[g.gameId];
+      if (g.championId === championId && d && d.opponentChampionId === opponentId) { games++; wins += g.win ? 1 : 0; }
+    }
+    return { games, wins };
+  }
+
+  // ---------- Moyennes réelles : les autres joueurs de tes parties ----------
+  // Pour chaque poste, moyenne par minute des joueurs à ce poste dans tes
+  // parties (alliés et ennemis, toi exclu) : des joueurs de ton niveau.
+  function lobbyRates(allGames, details = {}) {
+    const by = {};
+    for (const g of srGames(allGames)) {
+      const d = details[g.gameId];
+      if (!d || !d.lobby) continue;
+      for (const [pos, v] of Object.entries(d.lobby)) {
+        const e = by[pos] || (by[pos] = { cs: 0, gold: 0, vision: 0, players: 0, games: 0 });
+        e.cs += v.cs * v.n; e.gold += v.gold * v.n; e.vision += v.vision * v.n; e.players += v.n; e.games++;
+      }
+    }
+    const out = {};
+    for (const [pos, e] of Object.entries(by)) out[pos] = { cs: e.cs / e.players, gold: e.gold / e.players, vision: e.vision / e.players, players: e.players, games: e.games };
+    return out;
+  }
+
+  // ---------- Objectifs de progression ----------
+  const GOAL_TYPES = [
+    { key: 'cs10', label: 'CS à 10 min', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.cs10 != null ? d.cs10 : null) },
+    { key: 'csPerMin', label: 'CS par minute', dir: 'min', unit: '', digits: 1, get: (g) => g.cs / (g.duration / 60) },
+    { key: 'csd10', label: 'Écart de CS à 10 min', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.csDiff10 != null ? d.csDiff10 : null) },
+    { key: 'deaths', label: 'Morts (au plus)', dir: 'max', unit: '', digits: 0, get: (g) => g.deaths },
+    { key: 'earlyDeaths', label: 'Morts avant 14 min (au plus)', dir: 'max', unit: '', digits: 0, get: (g, d) => (d && d.earlyDeaths != null ? d.earlyDeaths : null) },
+    { key: 'visionPerMin', label: 'Vision par minute', dir: 'min', unit: '', digits: 2, get: (g) => g.vision / (g.duration / 60) },
+    { key: 'wardsPlaced', label: 'Wards posées', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.v >= 2 ? d.wardsPlaced : null) },
+    { key: 'kp', label: 'Participation aux kills (%)', dir: 'min', unit: ' %', digits: 0, get: (g, d) => (d && d.kp != null ? d.kp * 100 : null) },
+  ];
+  const GOAL_BY_KEY = Object.fromEntries(GOAL_TYPES.map((t) => [t.key, t]));
+
+  // Résultat d'un objectif sur une partie : { value, hit } ou null (donnée absente)
+  function evaluateGoal(goal, game, detail) {
+    const t = GOAL_BY_KEY[goal.type];
+    if (!t || game.remake || game.duration < 600) return null;
+    const value = t.get(game, detail);
+    if (value == null || Number.isNaN(value)) return null;
+    return { value, hit: t.dir === 'max' ? value <= goal.target : value >= goal.target };
+  }
+
+  // Progression sur les N dernières parties de la Faille
+  function goalProgress(goal, allGames, details = {}, n = 10) {
+    const results = [];
+    for (const g of srGames(allGames)) {
+      const r = evaluateGoal(goal, g, details[g.gameId]);
+      if (r) results.push({ gameId: g.gameId, championId: g.championId, createdAt: g.createdAt, ...r });
+      if (results.length >= n) break;
+    }
+    const hits = results.filter((r) => r.hit).length;
+    const avgValue = results.length ? results.reduce((a, r) => a + r.value, 0) / results.length : null;
+    return { results, hits, total: results.length, rate: results.length ? hits / results.length : null, avgValue };
+  }
+
+  return { matchupStats, pairRecord, lobbyRates, GOAL_TYPES, evaluateGoal, goalProgress, perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
 });

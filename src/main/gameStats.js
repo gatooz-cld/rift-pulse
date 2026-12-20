@@ -1,5 +1,9 @@
 // Résumé chiffré d'UNE partie à partir du détail et de la chronologie du
-// client League. Sert au profil de style de jeu (src/shared/playstyle.js).
+// client League. Sert au profil de style de jeu, aux match-ups, aux objectifs
+// et aux « moyennes des joueurs de tes parties » (src/shared/playstyle.js).
+// DETAILS_VERSION augmente quand on calcule de nouvelles valeurs : les parties
+// déjà lues sont alors relues automatiquement.
+const DETAILS_VERSION = 2;
 const { positionOf } = require('./coachData');
 
 async function gameDetailsSummary(watcher, gameId, puuid) {
@@ -18,7 +22,27 @@ async function gameDetailsSummary(watcher, gameId, puuid) {
   const position = positionOf(me);
   const opp = position ? parts.find((p) => p.teamId !== me.teamId && positionOf(p) === position) : null;
 
+  // Moyennes par minute des AUTRES joueurs à chaque poste (joueurs de ton niveau)
+  const minutes = game.gameDuration / 60;
+  const lobby = {};
+  for (const p of parts) {
+    if (p === me) continue;
+    const pos = positionOf(p);
+    if (!pos || minutes < 10) continue;
+    const ps = p.stats || {};
+    const e = lobby[pos] || (lobby[pos] = { cs: 0, gold: 0, vision: 0, n: 0 });
+    e.cs += ((ps.totalMinionsKilled || 0) + (ps.neutralMinionsKilled || 0)) / minutes;
+    e.gold += (ps.goldEarned || 0) / minutes;
+    e.vision += (ps.visionScore || 0) / minutes;
+    e.n++;
+  }
+  for (const e of Object.values(lobby)) { e.cs /= e.n; e.gold /= e.n; e.vision /= e.n; }
+
   const out = {
+    v: DETAILS_VERSION,
+    lobby,
+    wardsPlaced: st.wardsPlaced || 0,
+    cs10: null,
     position,
     opponentChampionId: opp ? opp.championId : null,
     kp: teamKills ? Math.min(1, ((st.kills || 0) + (st.assists || 0)) / teamKills) : null,
@@ -36,6 +60,8 @@ async function gameDetailsSummary(watcher, gameId, puuid) {
       const cs = (x) => (x.minionsKilled || 0) + (x.jungleMinionsKilled || 0);
       if (a && b) { out.csDiff10 = cs(a) - cs(b); out.goldDiff10 = a.totalGold - b.totalGold; out.xpDiff10 = (a.xp || 0) - (b.xp || 0); }
     }
+    const mine10 = f10 && f10.participantFrames && f10.participantFrames[String(me.participantId)];
+    if (mine10) out.cs10 = (mine10.minionsKilled || 0) + (mine10.jungleMinionsKilled || 0);
     for (const e of timeline.frames.flatMap((f) => f.events || [])) {
       if (e.type === 'CHAMPION_KILL' && e.killerId === me.participantId && !(e.assistingParticipantIds || []).length) out.soloKills++;
       if (e.type === 'CHAMPION_KILL' && e.victimId === me.participantId && e.timestamp < 14 * 60000) out.earlyDeaths++;
@@ -45,4 +71,4 @@ async function gameDetailsSummary(watcher, gameId, puuid) {
   return out;
 }
 
-module.exports = { gameDetailsSummary };
+module.exports = { gameDetailsSummary, DETAILS_VERSION };

@@ -476,3 +476,65 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .role-bar { height: 4px; width: 110px; background: rgba(255, 255, 255, .07); border-radius: 99px; margin: 4px 0 2px; position: relative; }
 .role-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
 .role-bar::after { content: ""; position: absolute; left: 66.6%; top: -2px; bottom: -2px; width: 1px; background: var(--gold); }
+
+/* Objectifs */
+.goals { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.goal-item { display: flex; align-items: flex-start; gap: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.goal-main { flex: 1; }
+.goal-dots { display: flex; gap: 3px; margin-top: 5px; }
+.goal-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.goal-dot.hit { background: var(--good); } .goal-dot.miss { background: var(--bad); opacity: .75; }
+.goal-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.goal-input { width: 90px; background: #0b121c; border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 5px 8px; font: inherit; }
+/* Match-ups */
+.mu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0; }
+.mu-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.mu-item { display: grid; grid-template-columns: 32px 1fr auto auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid #172334; }
+.mu-main { display: flex; flex-direction: column; min-width: 0; }
+.mu-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.mu-stats { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.mu-all summary { cursor: pointer; color: var(--teal); margin: 6px 0; font-size: 12px; }
+@media (max-width: 1100px) { .mu-grid { grid-template-columns: 1fr; } }
+
+/* Bans conseillés, duo bot, infos OP.GG des joueurs */
+.bans-card { border-color: rgba(255, 90, 95, .45); }
+.duo-card { border-color: rgba(74, 158, 255, .45); }
+.bans-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; margin: 8px 0; }
+.ban-item { display: flex; gap: 8px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.ban-item .pool-icon { filter: grayscale(.2); }
+.duo-list { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.duo-item { display: flex; gap: 8px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.duo-item.active { border-color: var(--blue); }
+.duo-item small { display: block; font-size: 10px; }
+.opgg-line { color: var(--muted); font-size: 10px; margin-top: 2px; white-space: normal; }
+
+/* Récap de fin de partie */
+.modal { position: fixed; inset: 0; background: rgba(4, 8, 14, .72); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; z-index: 50; overflow: auto; }
+.modal-box { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: min(860px, 100%); padding: 18px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.modal-close { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; }
+.recap h4 { margin: 14px 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.rc-head { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--muted); background: var(--panel-2); }
+.rc-head.win { border-left-color: var(--good); } .rc-head.loss { border-left-color: var(--bad); }
+.rc-icon { width: 52px; height: 52px; border-radius: 10px; background: #0b121c; display: inline-block; }
+.rc-result { font-size: 18px; font-weight: 800; }
+.rc-kda { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 18px; }
+.rc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.rc-tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.rc-val { font-size: 18px; font-weight: 800; }
+.rc-val small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.rc-vs { margin: 8px 0; font-size: 13px; }
+.rc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rc-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.rc-goal { font-size: 13px; margin: 3px 0; }
+.rc-actions { margin-top: 14px; display: flex; gap: 8px; }
+.recap-card { border-color: rgba(200, 155, 60, .45); }
+.recap-mini { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.recap-mini .btn { margin-left: auto; }
+.m-btns { display: flex; gap: 4px; }
+@media (max-width: 900px) { .rc-tiles { grid-template-columns: repeat(2, 1fr); } .rc-cols { grid-template-columns: 1fr; } }
+
+/* Raccourcis modifiables */
+.hk-btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 3px 8px; font: inherit; cursor: pointer; }
+.hk-btn:hover { border-color: var(--gold); }
+.hk-btn.capturing { border-color: var(--teal); color: var(--teal); }
+.hk-btn.failed { border-color: var(--bad); }

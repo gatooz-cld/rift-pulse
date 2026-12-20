@@ -280,6 +280,46 @@ class OpggClient {
     });
   }
 
+  // Profil OP.GG d'un joueur : rang, série en cours, champions les plus joués
+  summonerProfile({ gameName, tagLine, region }) {
+    return this._cached(`profile|${region}|${gameName}#${tagLine}`.toLowerCase(), 30 * 60e3, async () => {
+      const text = await this.callTool('lol_get_summoner_profile', {
+        game_name: gameName, tag_line: tagLine, region, lang: this.lang,
+        desired_output_fields: [
+          'data.summoner.{game_name,tagline,level}',
+          'data.summoner.league_stats[].{game_type,win,lose,is_hot_streak}',
+          'data.summoner.league_stats[].tier_info.{tier,division,lp}',
+          'data.summoner.most_champions.champion_stats[].{champion_name,id,play,win,kill,death,assist}',
+        ],
+      });
+      const sm = (parseRepr(text).data || {}).summoner || {};
+      const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+      const solo = asList(sm.league_stats).find((l) => l.game_type === 'SOLORANKED');
+      const ti = (solo && solo.tier_info) || {};
+      return {
+        level: sm.level,
+        solo: ti.tier ? { tier: String(ti.tier).toUpperCase(), division: ROMAN[ti.division] || ti.division, lp: ti.lp, wins: solo.win, losses: solo.lose, hotStreak: Boolean(solo.is_hot_streak) } : null,
+        champions: asList(sm.most_champions && sm.most_champions.champion_stats).map((c) => ({
+          id: c.id, name: c.champion_name, games: c.play, wins: c.win, kda: (c.kill + c.assist) / Math.max(1, c.death),
+        })),
+      };
+    });
+  }
+
+  // Synergies : meilleurs partenaires à un poste pour un champion
+  synergies({ alias, myPosition, partnerPosition }) {
+    return this._cached(`syn|${alias}|${myPosition}|${partnerPosition}`, 3600e3, async () => {
+      const text = await this.callTool('lol_get_champion_synergies', {
+        champion: toOpggName(alias), my_position: myPosition, synergy_position: partnerPosition, lang: this.lang,
+        desired_output_fields: ['data.synergies[].{synergy_champion_id,synergy_champion_name,play,win,win_rate,score_rank}', 'data.synergies[].synergy_tier_data.{tier}'],
+      });
+      return asList((parseRepr(text).data || {}).synergies).map((x) => ({
+        championId: x.synergy_champion_id, name: x.synergy_champion_name, games: x.play, winRate: x.play ? x.win / x.play : x.win_rate,
+        rank: x.score_rank, tier: x.synergy_tier_data ? x.synergy_tier_data.tier : null,
+      }));
+    });
+  }
+
   // Champions joués à un poste (pour deviner l'adversaire de lane en sélection)
   laneMeta(position) {
     return this._cached(`meta|${position}`, 6 * 3600e3, async () => {

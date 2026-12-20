@@ -91,12 +91,14 @@ function renderLobby(client) {
   } else $('recent-form').innerHTML = '<div class="muted small">Forme récente</div><div class="rank-tier">—</div>';
 
   renderChampSelect();
+  renderRecapCard();
 }
 
 function renderChampSelect() {
   const cs = state.champSelect;
   $('champselect').classList.toggle('hidden', !cs);
   renderPool();
+  renderBansAndDuo();
   renderBuild();
   if (!cs) return;
   $('cs-timer').textContent = cs.timer && cs.timer.left ? `· ${Math.ceil(cs.timer.left / 1000)} s` : '';
@@ -108,7 +110,7 @@ function renderChampSelect() {
       <span class="cs-pos">${esc(POSITIONS[p.position] || '')}</span>
       <span class="cs-champ">${champ(p)}</span>
       <span class="cs-name">${esc(p.isMe ? 'Toi' : (p.name || 'Joueur masqué'))}</span>
-      <span class="cs-rank">${p.info ? rankBadge(p.info.solo) : ''}</span>
+      <span class="cs-rank">${p.info ? rankBadge(p.info.solo) : ''}${p.isMe ? '' : opggChampLine(p.name, p.championId)}</span>
     </div>`).join('');
   $('cs-their').innerHTML = cs.theirTeam.map((p) => `
     <div class="cs-row">
@@ -226,6 +228,132 @@ $('build-auto').addEventListener('change', (e) => api.setSettings({ autoApplyBui
 api.builds.onState((st) => { state.builds = st; if (!st || st.status === 'idle') state.buildOverride = null; renderBuild(); });
 
 
+
+
+// ===================== RÉCAP DE FIN DE PARTIE =====================
+function openModal(html) { $('modal-body').innerHTML = html; $('modal').classList.remove('hidden'); }
+function closeModal() { $('modal').classList.add('hidden'); }
+$('modal-close').addEventListener('click', closeModal);
+$('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+function recapHtml(r) {
+  const p = r.payload; const j = p.joueur; const d = r.details || {}; const g = r.game || {};
+  const pos = d.position || null;
+  const lobby = state.stats ? Playstyle.lobbyRates(state.stats.games, state.stats.details) : {};
+  const ref = pos && lobby[pos] && lobby[pos].players >= 5 ? { rates: lobby[pos], label: 'joueurs de tes parties' } : { rates: Benchmarks.getRates('AUTO', { role: pos, ownTier: state.client.ranked && state.client.ranked.solo && state.client.ranked.solo.tier }).rates, label: 'ton rang (estimation)' };
+  const vsRef = (mine, refv, digits) => { const ratio = refv ? mine / refv : 1; const cls = ratio >= 1 ? 'good' : ratio >= 0.85 ? 'ok' : 'bad'; return `<span class="${cls}">${Math.round(ratio * 100)} %</span> de la moyenne (${refv.toFixed(digits)})`; };
+  const minutes = g.duration ? g.duration / 60 : null;
+  const tile = (label, value, sub) => `<div class="rc-tile"><div class="muted small">${label}</div><div class="rc-val">${value}</div><div class="small">${sub || ''}</div></div>`;
+  const signed = (v, unit = '') => (v == null ? '—' : `<span class="${v >= 0 ? 'good' : 'bad'}">${v >= 0 ? '+' : ''}${Math.round(v)}${unit}</span>`);
+  const goals = (r.goals || []).map((x) => `<div class="rc-goal">${x.result ? (x.result.hit ? '<b class="good">✓</b>' : '<b class="bad">✗</b>') : '<span class="muted">—</span>'} ${esc(goalText(x.goal))}${x.result ? ` <span class="muted small">(${Math.round(x.result.value * 100) / 100})</span>` : ' <span class="muted small">(donnée indisponible)</span>'}</div>`).join('');
+  const deaths = (p.morts || []).map((m) => `<li><b>${esc(m.temps)}</b> — tué par ${esc(m.tue_par)}, ${m.ennemis_impliques} ennemi${m.ennemis_impliques > 1 ? 's' : ''}${m.endroit ? `, <span class="${/ennemie/.test(m.endroit) ? 'bad' : ''}">${esc(m.endroit)}</span>` : ''}</li>`).join('');
+  const objs = (p.objectifs_chronologie || []).filter((o) => o.objectif !== 'TOWER_BUILDING').map((o) => `<li>${esc(o.temps)} — ${esc(o.objectif.replace(/_/g, ' ').toLowerCase())} <span class="${o.pris_par_equipe === 'alliée' ? 'good' : 'bad'}">(${esc(o.pris_par_equipe)})</span></li>`).join('');
+  return `<div class="recap">
+    <div class="rc-head ${j.victoire ? 'win' : 'loss'}">
+      ${imgTag(DDragon.championIconById(g.championId), 'rc-icon', '')}
+      <div><div class="rc-result">${esc(p.partie.resultat)} · ${esc(j.champion)}${j.poste ? ` <span class="muted">(${esc(j.poste)})</span>` : ''}</div>
+      <div class="muted small">${esc(p.partie.file)} · ${esc(p.partie.duree)} · ${esc(p.partie.date)}</div></div>
+      <div class="rc-kda"><b>${esc(j.kda)}</b><small class="muted">KDA</small></div>
+    </div>
+    <div class="rc-tiles">
+      ${tile('CS', `${j.cs} <small>(${j.cs_min}/min)</small>`, minutes ? vsRef(j.cs_min, ref.rates.cs, 1) : '')}
+      ${tile('CS à 10 min', d.cs10 != null ? d.cs10 : '—', d.csDiff10 != null ? `${signed(d.csDiff10)} vs ton adversaire` : '')}
+      ${tile('Or à 10 min', d.goldDiff10 != null ? signed(d.goldDiff10, ' or') : '—', 'écart avec ton adversaire')}
+      ${tile('Participation aux kills', `${j.participation_kills_pct} %`, `${j.part_degats_equipe_pct} % des dégâts de l'équipe`)}
+      ${tile('Vision', `${j.vision} <small>(${minutes ? (j.vision / minutes).toFixed(2) : '—'}/min)</small>`, minutes ? vsRef(j.vision / minutes, ref.rates.vision, 2) : '')}
+      ${tile('Morts', (p.morts || []).length, d.earlyDeaths != null ? `${d.earlyDeaths} avant 14 min` : '')}
+    </div>
+    <div class="muted small">Comparaison : ${esc(ref.label)} au même poste.</div>
+    ${p.adversaire_direct ? `<div class="rc-vs">Face à <b>${esc(p.adversaire_direct.champion)}</b> : ${esc(p.adversaire_direct.kda)} KDA, ${p.adversaire_direct.cs} CS (${p.adversaire_direct.cs_min}/min), ${p.adversaire_direct.or} or</div>` : ''}
+    <div class="rc-cols">
+      <div><h4>Tes morts</h4>${deaths ? `<ul class="rc-list">${deaths}</ul>` : '<div class="muted small">Aucune 👏</div>'}</div>
+      <div><h4>Objectifs de la partie</h4>${objs ? `<ul class="rc-list">${objs}</ul>` : '<div class="muted small">—</div>'}</div>
+    </div>
+    ${goals ? `<h4>Tes objectifs</h4>${goals}` : '<div class="muted small">Ajoute tes objectifs de progression dans l\'onglet Statistiques pour les voir vérifiés ici.</div>'}
+    <div class="rc-actions"><button class="btn primary" data-recap-claude="${r.gameId}">🤖 Faire analyser par Claude</button></div>
+  </div>`;
+}
+
+function renderRecapCard() {
+  const r = state.recap;
+  $('recap-card').classList.toggle('hidden', !r);
+  if (!r) return;
+  const j = r.payload.joueur;
+  $('recap-card').innerHTML = `<div class="row-between"><div class="section-title">📋 Ta dernière partie</div><button class="cc-del" id="recap-dismiss" title="Masquer">✕</button></div>
+    <div class="recap-mini"><span class="${j.victoire ? 'good' : 'bad'}"><b>${esc(r.payload.partie.resultat)}</b></span> avec <b>${esc(j.champion)}</b> · ${esc(j.kda)} · ${j.cs} CS (${j.cs_min}/min)${r.details && r.details.csDiff10 != null ? ` · ${r.details.csDiff10 >= 0 ? '+' : ''}${r.details.csDiff10} CS à 10 min` : ''}
+    ${(r.goals || []).length ? ` · objectifs : <b>${r.goals.filter((x) => x.result && x.result.hit).length}/${r.goals.length}</b>` : ''}
+    <button class="btn small-btn" id="recap-open">Voir le récap</button></div>`;
+}
+
+document.addEventListener('click', async (e) => {
+  if (e.target.id === 'recap-open' && state.recap) { openModal(recapHtml(state.recap)); return; }
+  if (e.target.id === 'recap-dismiss') { state.recap = null; api.recap.dismiss(); renderRecapCard(); return; }
+  const btn = e.target.closest('[data-recap-game]');
+  if (btn) {
+    btn.disabled = true;
+    const res = await api.recap.forGame(Number(btn.dataset.recapGame));
+    btn.disabled = false;
+    openModal(res.ok ? recapHtml(res.recap) : `<div class="msg error">⚠️ ${esc(res.error)}</div>`);
+    return;
+  }
+  const cl = e.target.closest('[data-recap-claude]');
+  if (cl) { closeModal(); prepareExport(api.coach.exportGame(Number(cl.dataset.recapClaude))); }
+});
+api.recap.onNew((r) => { state.recap = r; renderRecapCard(); });
+api.recap.onOpen((r) => { state.recap = r; state.tab = 'live'; render(); openModal(recapHtml(r)); });
+
+// ===================== INFOS OP.GG DES AUTRES JOUEURS =====================
+// « 34 parties · 56 % » sur le champion qu'il joue, série de victoires 🔥
+function opggChampLine(riotId, championId) {
+  const pr = riotId && state.opggPlayers && state.opggPlayers[String(riotId).toLowerCase()];
+  if (!pr || pr.error) return '';
+  const parts = [];
+  const c = championId ? (pr.champions || []).find((x) => String(x.id) === String(championId)) : null;
+  if (c) parts.push(`<span class="${c.wins / c.games >= 0.5 ? 'good' : 'bad'}">${c.games} parties · ${Math.round((c.wins / c.games) * 100)} %</span> sur ce champion`);
+  else if (championId && (pr.champions || []).length) parts.push('<span class="ok">peu joué cette saison</span>');
+  if (pr.solo && pr.solo.hotStreak) parts.push('🔥 série de victoires');
+  return parts.length ? `<div class="opgg-line small">${parts.join(' · ')}</div>` : '';
+}
+api.onOpggPlayers((d) => { state.opggPlayers = d || {}; if (state.champSelect || state.gameStatus === 'ingame') render(); });
+
+// ===================== BANS CONSEILLÉS ET DUO BOT =====================
+function renderBansAndDuo() {
+  const p = state.pool || {};
+  const inCs = Boolean(state.champSelect);
+  const bans = p.bans;
+  const showBans = inCs && bans && !bans.done && bans.list && bans.list.length;
+  $('bans-card').classList.toggle('hidden', !showBans);
+  if (showBans) {
+    $('bans-ctx').textContent = bans.basedOn.length ? `contre tes champions : ${bans.basedOn.join(', ')}` : 'champions forts ce patch à ton poste';
+    $('bans-list').innerHTML = bans.list.map((b) => `<div class="ban-item">
+      ${imgTag(DDragon.championIconById(b.championId), 'pool-icon', b.name)}
+      <div class="pool-main"><b>${esc(b.name)}</b><div class="pool-reasons">${b.reasons.map((r) => `<span class="reason ${r.kind}">${esc(r.text)}</span>`).join('')}</div></div>
+      <button class="btn small-btn" data-ban-hover="${b.championId}">Survoler</button>
+    </div>`).join('');
+  }
+  const duo = p.duo;
+  const showDuo = inCs && duo && duo.mode && duo.mode !== 'waiting' && duo.list && duo.list.length;
+  $('duo-card').classList.toggle('hidden', !showDuo);
+  if (showDuo) {
+    const pct = (x) => (x == null ? '—' : `${(x * 100).toFixed(1).replace('.', ',')} %`);
+    $('duo-title').textContent = duo.mode === 'partners' ? `Meilleurs ${duo.partnerRole}s avec ${duo.myChampion}` : `Ce qui va bien avec ${duo.partnerChampion}`;
+    $('duo-pair').innerHTML = duo.pair ? `Votre duo <b>${esc(duo.myChampion)} + ${esc(duo.pair.name || duo.partnerChampion)}</b> : ${duo.pair.winRate != null ? `<b class="${duo.pair.winRate >= 0.5 ? 'good' : 'bad'}">${pct(duo.pair.winRate)}</b> de victoires sur ${(duo.pair.games || 0).toLocaleString('fr-FR')} parties` : 'pas assez de parties ensemble pour juger'}` : '';
+    $('duo-list').innerHTML = duo.list.map((x) => `<div class="duo-item${duo.pair && duo.pair.championId === x.championId ? ' active' : ''}">
+      ${imgTag(DDragon.championIconById(x.championId), 'pool-icon', x.name)}
+      <div><b>${esc(DDragon.championName(x.championId) || x.name)}</b><small class="muted">${x.games.toLocaleString('fr-FR')} parties</small></div>
+      <b class="${x.winRate >= 0.5 ? 'good' : 'bad'}">${pct(x.winRate)}</b></div>`).join('');
+  }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ban-hover]');
+  if (!b) return;
+  b.disabled = true;
+  const r = await api.pool.hoverBan(Number(b.dataset.banHover));
+  if (!r.ok) $('bans-ctx').textContent = `⚠️ ${r.error}`;
+  else b.textContent = 'Survolé ✓';
+});
+
 // ===================== CHAMPIONS CONSEILLÉS (sélection) =====================
 function poolItemHtml(c, { hover = false } = {}) {
   const pct = (x) => `${Math.round(x * 100)} %`;
@@ -266,29 +394,35 @@ $('pool-list').addEventListener('click', async (e) => {
   else $('pool-status').textContent = `⚠️ ${r.error}`;
   renderPool();
 });
-api.pool.onState((st) => { state.pool = st; renderPool(); });
+api.pool.onState((st) => { state.pool = st; renderPool(); renderBansAndDuo(); });
 
 
 // ===================== CS PAR POSTE vs RANG =====================
 // Tableau réutilisé dans Statistiques et Historique. Le rang de comparaison
 // est un réglage partagé (settings.roleBenchmark) : « Mon rang » ou un rang précis.
 function roleTierChoices() {
-  return Benchmarks.choices().filter((c) => c.value !== 'MINE');
+  return [{ value: 'LOBBY', label: 'Joueurs de mes parties' }, ...Benchmarks.choices().filter((c) => c.value !== 'MINE')];
 }
 
 function renderRoleTable(el, games, title) {
   const rows = Playstyle.perPositionStats(games);
-  const choice = state.settings.roleBenchmark || 'AUTO';
+  const choice = state.settings.roleBenchmark || 'LOBBY';
   const solo = state.client && state.client.ranked && state.client.ranked.solo;
   const ownTier = solo && solo.tier && solo.tier !== 'NONE' ? solo.tier : null;
-  const tierLabel = Benchmarks.getRates(choice, { ownTier }).label;
+  // Moyennes réelles : autres joueurs de toutes tes parties mémorisées, poste par poste
+  const lobby = choice === 'LOBBY' && state.stats ? Playstyle.lobbyRates(state.stats.games, state.stats.details) : null;
+  const tierLabel = choice === 'LOBBY' ? 'des joueurs de tes parties' : Benchmarks.getRates(choice, { ownTier }).label;
+  const ratesFor = (pos) => {
+    if (lobby && lobby[pos] && lobby[pos].players >= 5) return { rates: lobby[pos], note: `${lobby[pos].players} joueurs` };
+    return { rates: Benchmarks.getRates(choice === 'LOBBY' ? 'AUTO' : choice, { role: pos, ownTier }).rates, note: choice === 'LOBBY' ? 'estimation (pas encore assez de parties)' : '' };
+  };
   const select = `<select class="select" data-role-bench>${roleTierChoices().map((c) => `<option value="${c.value}"${c.value === choice ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`;
   if (!rows.length) {
     el.innerHTML = `<div class="row-between"><h3>${title}</h3>${select}</div><div class="muted small">Aucune partie de la Faille avec un poste connu.</div>`;
     return;
   }
   const line = (r) => {
-    const rates = Benchmarks.getRates(choice, { role: r.position, ownTier }).rates;
+    const { rates, note } = ratesFor(r.position);
     const cell = (mine, ref, digits, unit = '') => {
       const ratio = ref ? mine / ref : 1;
       const cls = ratio >= 1 ? 'good' : ratio >= 0.85 ? 'ok' : 'bad';
@@ -298,7 +432,7 @@ function renderRoleTable(el, games, title) {
         <span class="small ${cls}">${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(digits)} (${Math.round(ratio * 100)} %)</span></td>`;
     };
     return `<tr>
-      <td><b>${esc(r.label)}</b><div class="muted small">${r.games} partie${r.games > 1 ? 's' : ''} · <span class="${r.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(r.winRate * 100)} %</span></div></td>
+      <td><b>${esc(r.label)}</b><div class="muted small">${r.games} partie${r.games > 1 ? 's' : ''} · <span class="${r.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(r.winRate * 100)} %</span></div>${note ? `<div class="muted small">réf. : ${esc(note)}</div>` : ''}</td>
       ${cell(r.csPerMin, rates.cs, 1)}
       ${cell(r.goldPerMin, rates.gold, 0)}
       ${cell(r.visionPerMin, rates.vision, 2)}
@@ -307,13 +441,81 @@ function renderRoleTable(el, games, title) {
   el.innerHTML = `<div class="row-between"><h3>${title}</h3><label class="small muted">Comparé à ${select}</label></div>
     <table class="role-table"><thead><tr><th>Poste</th><th>CS / min</th><th>Or / min</th><th>Vision / min</th></tr></thead>
     <tbody>${rows.map(line).join('')}</tbody></table>
-    <div class="muted small">Toi / moyenne ${esc(tierLabel)} au même poste. Moyennes par rang et par poste estimées (un support farme environ 6 fois moins qu'un ADC) ; les CS comptent sbires et monstres.</div>`;
+    <div class="muted small">Toi / moyenne ${esc(tierLabel)} au même poste. ${choice === 'LOBBY' ? 'Moyennes réelles : les autres joueurs (alliés et ennemis) de tes parties, donc des joueurs de ton niveau.' : 'Moyennes par rang estimées (un support farme environ 6 fois moins qu\'un ADC).'} Les CS comptent sbires et monstres.</div>`;
 }
 
 document.addEventListener('change', (e) => {
   const sel = e.target.closest('[data-role-bench]');
   if (sel) api.setSettings({ roleBenchmark: sel.value });
 });
+
+
+// ===================== OBJECTIFS DE PROGRESSION =====================
+function goalText(goal) {
+  const t = Playstyle.GOAL_TYPES.find((x) => x.key === goal.type);
+  if (!t) return goal.type;
+  return `${t.label.replace(' (au plus)', '')} ${t.dir === 'max' ? '≤' : '≥'} ${goal.target}${t.unit}`;
+}
+
+function renderGoals(el, games, details) {
+  const goals = state.settings.goals || [];
+  const items = goals.map((goal) => {
+    const t = Playstyle.GOAL_TYPES.find((x) => x.key === goal.type) || { digits: 0, unit: '' };
+    const p = Playstyle.goalProgress(goal, games, details, 10);
+    const dots = p.results.slice().reverse().map((r) => `<i class="goal-dot ${r.hit ? 'hit' : 'miss'}" title="${esc(DDragon.championName(r.championId))} : ${r.value.toFixed(t.digits)}${t.unit}"></i>`).join('');
+    const last = p.results[0];
+    return `<div class="goal-item">
+      <div class="goal-main"><b>${esc(goalText(goal))}</b>
+        <div class="small muted">${p.total ? `atteint <b class="${p.rate >= 0.6 ? 'good' : p.rate >= 0.3 ? 'ok' : 'bad'}">${p.hits}/${p.total}</b> sur tes dernières parties · moyenne ${p.avgValue.toFixed(t.digits)}${t.unit}${last ? ` · dernière : <span class="${last.hit ? 'good' : 'bad'}">${last.hit ? '✓' : '✗'} ${last.value.toFixed(t.digits)}${t.unit}</span>` : ''}` : 'pas encore de donnée (joue une partie, ou attends la fin de l\'analyse détaillée)'}</div>
+        <div class="goal-dots">${dots}</div></div>
+      <button class="cc-del" data-goal-del="${esc(goal.id)}" title="Supprimer">✕</button>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div class="row-between"><h3>🎯 Mes objectifs</h3><span class="small muted">vérifiés après chaque partie</span></div>
+    <div class="goals">${items || '<div class="muted small">Aucun objectif. Ajoute par exemple ceux que Claude t\'a donnés après une analyse.</div>'}</div>
+    <form class="goal-form" data-goal-form>
+      <select class="select" name="type">${Playstyle.GOAL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('')}</select>
+      <input name="target" type="number" step="any" placeholder="valeur" required class="goal-input">
+      <button class="btn primary" type="submit">Ajouter</button>
+    </form>`;
+}
+
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-goal-form]');
+  if (!form) return;
+  e.preventDefault();
+  const type = form.elements.type.value;
+  const target = Number(form.elements.target.value);
+  if (!Number.isFinite(target)) return;
+  const goals = [...(state.settings.goals || []), { id: `g${Date.now().toString(36)}`, type, target }];
+  api.setSettings({ goals });
+});
+document.addEventListener('click', (e) => {
+  const del = e.target.closest('[data-goal-del]');
+  if (del) api.setSettings({ goals: (state.settings.goals || []).filter((g) => g.id !== del.dataset.goalDel) });
+});
+
+// ===================== TES MATCH-UPS =====================
+function renderMatchups(el, games, details) {
+  const list = Playstyle.matchupStats(games, details);
+  const enough = list.filter((m) => m.games >= 2);
+  const row = (m) => `<div class="mu-item">
+    ${imgTag(DDragon.championIconById(m.opponentId), 'st-champ-icon', '')}
+    <div class="mu-main"><b>${esc(DDragon.championName(m.opponentId))}</b>
+      <small class="muted">avec ${m.champions.slice(0, 3).map((c) => `${esc(DDragon.championName(c.championId))} ${c.wins}/${c.games}`).join(', ')}</small></div>
+    <div class="mu-stats"><b class="${m.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(m.winRate * 100)} %</b><small class="muted">${m.wins}V ${m.losses}D</small></div>
+    <div class="mu-stats"><small class="muted">à 10 min</small><small>${m.csDiff10 != null ? `<span class="${m.csDiff10 >= 0 ? 'good' : 'bad'}">${m.csDiff10 >= 0 ? '+' : ''}${m.csDiff10.toFixed(0)} CS</span>` : '—'} · ${m.goldDiff10 != null ? `<span class="${m.goldDiff10 >= 0 ? 'good' : 'bad'}">${m.goldDiff10 >= 0 ? '+' : ''}${Math.round(m.goldDiff10)} or</span>` : '—'}</small></div>
+  </div>`;
+  const best = enough.filter((m) => m.winRate >= 0.5).sort((a, b) => b.winRate - a.winRate || b.games - a.games).slice(0, 5);
+  const worst = enough.filter((m) => m.winRate < 0.5).sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, 5);
+  el.innerHTML = `<div class="row-between"><h3>⚔️ Tes match-ups</h3><span class="small muted">ton adversaire direct de lane, ${list.length} champions rencontrés</span></div>
+    ${list.length ? `<div class="mu-grid">
+      <div><div class="mu-title good">Tes meilleurs</div>${best.map(row).join('') || '<div class="muted small">Pas encore (2 parties minimum contre un champion).</div>'}</div>
+      <div><div class="mu-title bad">Tes plus difficiles</div>${worst.map(row).join('') || '<div class="muted small">Pas encore (2 parties minimum contre un champion).</div>'}</div>
+    </div>
+    <details class="mu-all"><summary>Tous les adversaires (${list.length})</summary>${list.map(row).join('')}</details>` : '<div class="muted small">Les match-ups apparaissent au fil de l\'analyse détaillée de tes parties.</div>'}
+    <div class="muted small">Ces résultats comptent aussi dans les champions conseillés en sélection (à partir de 3 parties).</div>`;
+}
 
 // ===================== STATISTIQUES (façon OP.GG) =====================
 state.statsView = { group: 'ranked', count: '50', sort: { key: 'games', dir: -1 }, poolPos: null, pools: {} };
@@ -428,6 +630,8 @@ function renderStats() {
     <div class="muted small">${profile.detailedGames < profile.games ? `Détail lu pour ${profile.detailedGames}/${profile.games} parties : les axes s'affinent au fil de l'analyse.` : `Basé sur ${profile.games} parties analysées en détail.`}</div>`;
 
   renderRoleTable($('st-roles'), games, 'Par poste, comparé au rang');
+  renderGoals($('st-goals'), all, st.details);
+  renderMatchups($('st-matchups'), games, st.details);
 
   // Tableau des champions
   const cols = [
@@ -652,7 +856,7 @@ function renderTeams(data, me) {
         <span class="mini-portrait">${imgTag(DDragon.championIcon(p), '', p.championName)}<i>${p.level}</i></span>
         <span class="pname"><b>${esc(playerName(p))}</b><small>${esc(p.championName)}${p.position ? ' · ' + esc(POSITIONS[p.position] || '') : ''}${p.isDead ? ` · ☠ ${Math.ceil(p.respawnTimer)}s` : ''}</small></span>
       </td>
-      <td class="rank-cell">${p.isBot ? '<span class="muted small">IA</span>' : info ? rankBadge(info.solo) : '<span class="muted small">…</span>'}</td>
+      <td class="rank-cell">${p.isBot ? '<span class="muted small">IA</span>' : info ? rankBadge(info.solo) : '<span class="muted small">…</span>'}${p === me ? '' : opggChampLine(p.riotId, DDragon.championNumericId(p))}</td>
       <td class="kda">${s.kills}/${s.deaths}/${s.assists}</td>
       <td class="cs">${s.creepScore}</td>
       <td class="items-cell">${itemsHtml(p)}</td>
@@ -835,7 +1039,7 @@ function renderHistory() {
       <div class="m-stat"><b>${fmtGold(g.gold)}</b><small>or</small></div>
       <div class="m-stat"><b>${g.vision}</b><small>vision</small></div>
       <div class="m-items">${g.items.map((id, i) => `<span class="item sm${i === 6 ? ' trinket' : ''}${id ? '' : ' slot-empty'}">${id ? imgTag(DDragon.itemIcon(id), '', '') : ''}</span>`).join('')}</div>
-      ${g.remake ? '<span></span>' : `<button class="btn m-coach" data-coach-game="${g.gameId}" title="Préparer un fichier pour faire analyser cette partie par Claude">🤖 Analyser</button>`}
+      ${g.remake ? '<span></span>' : `<span class="m-btns"><button class="btn m-coach" data-recap-game="${g.gameId}" title="Récap détaillé de la partie">📋 Récap</button><button class="btn m-coach" data-coach-game="${g.gameId}" title="Préparer un fichier pour faire analyser cette partie par Claude">🤖 Claude</button></span>`}
     </div>`;
   }).join('');
 }
@@ -1046,17 +1250,62 @@ function renderSettings() {
   for (const cb of document.querySelectorAll('#tab-settings [data-section]')) cb.checked = (s.overlaySections || {})[cb.dataset.section] !== false;
   $('set-opacity').value = s.overlayOpacity || 0.92;
   $('set-opacity-val').textContent = `${Math.round((s.overlayOpacity || 0.92) * 100)}%`;
+  $('set-scale').value = s.overlayScale || 1;
+  $('set-scale-val').textContent = `${Math.round((s.overlayScale || 1) * 100)}%`;
   const hk = state.hotkeys;
   if (hk) {
+    const failed = new Set(hk.failed || []);
     const pretty = (k) => k.replace('CommandOrControl', 'Ctrl').replace('Shift', 'Maj').split('+').map((x) => `<kbd>${esc(x)}</kbd>`).join(' + ');
+    const editable = (label, key, value) => `<tr><td>${esc(label)}</td><td><button class="hk-btn${failed.has(value) ? ' failed' : ''}${state.hkCapture === key ? ' capturing' : ''}" data-hk="${key}">${state.hkCapture === key ? 'Appuie sur ta combinaison…' : pretty(value)}</button></td></tr>`;
     $('hotkeys').innerHTML = [
-      ['Afficher / masquer l\'overlay', hk.toggleOverlay],
-      ['Déverrouiller l\'overlay (déplacer, changer le niveau)', hk.unlockOverlay],
-      ['Appliquer la build recommandée (sélection des champions)', hk.applyBuild],
-      ...hk.camps.map((c) => [`Timer : ${c.label}`, c.key]),
-    ].map(([l, k]) => `<tr><td>${esc(l)}</td><td>${pretty(k)}</td></tr>`).join('');
+      editable('Afficher / masquer l\'overlay', 'toggleOverlay', hk.toggleOverlay),
+      editable('Déverrouiller l\'overlay (déplacer, changer le niveau)', 'unlockOverlay', hk.unlockOverlay),
+      editable('Appliquer la build recommandée (sélection des champions)', 'applyBuild', hk.applyBuild),
+      `<tr><td>Timers des camps de jungle (touches 1 à 6)</td><td><select class="select" id="hk-camp-mod">${[['CommandOrControl+Shift', 'Ctrl + Maj'], ['CommandOrControl+Alt', 'Ctrl + Alt'], ['Alt+Shift', 'Alt + Maj'], ['CommandOrControl+Alt+Shift', 'Ctrl + Alt + Maj']].map(([v, l]) => `<option value="${v}"${hk.campModifier === v ? ' selected' : ''}>${l} + 1…6</option>`).join('')}</select></td></tr>`,
+      ...hk.camps.map((c) => `<tr class="muted"><td>Timer : ${esc(c.label)}</td><td class="${failed.has(c.key) ? 'bad' : ''}">${pretty(c.key)}</td></tr>`),
+    ].join('');
+    $('hk-failed').textContent = failed.size ? `⚠️ Déjà utilisé par un autre logiciel (ou invalide) : ${[...failed].map((k) => k.replace('CommandOrControl', 'Ctrl').replace('Shift', 'Maj')).join(', ')}. Choisis une autre combinaison.` : '';
   }
 }
+
+// ---------- Raccourcis modifiables ----------
+function accelFromEvent(e) {
+  const keyMap = { ' ': 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' };
+  if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return null; // on attend la touche principale
+  let key = keyMap[e.key] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : /^F\d+$/.test(e.key) ? e.key : null);
+  if (!key) return null;
+  const mods = [];
+  if (e.ctrlKey) mods.push('CommandOrControl');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  if (!mods.length && !/^F\d+$/.test(key)) return null; // une lettre seule gênerait la saisie en jeu
+  return [...mods, key].join('+');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hk]');
+  if (b) { state.hkCapture = b.dataset.hk; renderSettings(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (!state.hkCapture) return;
+  e.preventDefault();
+  if (e.key === 'Escape') { state.hkCapture = null; renderSettings(); return; }
+  const acc = accelFromEvent(e);
+  if (!acc) return;
+  const key = state.hkCapture;
+  state.hkCapture = null;
+  api.setSettings({ hotkeys: { ...(state.settings.hotkeys || {}), [key]: acc } });
+}, true);
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'hk-camp-mod') api.setSettings({ hotkeys: { ...(state.settings.hotkeys || {}), campModifier: e.target.value } });
+});
+$('hk-reset').addEventListener('click', () => api.setSettings({ hotkeys: {} }));
+api.onHotkeys((h) => { state.hotkeys = h; if (state.tab === 'settings') renderSettings(); });
+$('set-scale').addEventListener('input', (e) => { $('set-scale-val').textContent = `${Math.round(Number(e.target.value) * 100)}%`; });
+$('set-scale').addEventListener('change', (e) => api.setSettings({ overlayScale: Number(e.target.value) }));
+$('log-export').addEventListener('click', async () => {
+  const file = await api.exportLog();
+  $('log-export-msg').textContent = `Enregistré : ${file}`;
+});
 
 // ===================== BRANCHEMENTS =====================
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
@@ -1152,7 +1401,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update, pool: init.pool,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update, pool: init.pool, opggPlayers: init.opggPlayers || {}, recap: init.recap,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';

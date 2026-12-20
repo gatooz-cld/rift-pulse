@@ -19,9 +19,19 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 ### Statistiques (façon OP.GG)
 - Rangs Solo/Duo et Flex, **courbe d'évolution des LP**, filtre par type de partie (classées, Solo/Duo, Flex, Draft…) et par nombre de parties.
 - Victoires (anneau), KDA moyen, participation aux kills, **postes joués** avec leur taux de victoire, stats par minute.
-- **Par poste, comparé au rang** (aussi dans l'Historique) : tes CS, or et vision par minute pour chaque poste joué, face à la moyenne du rang que tu choisis (ton rang ou n'importe quel rang de Fer à Challenger). Un support n'est donc plus comparé à un ADC.
+- **Par poste** (aussi dans l'Historique) : tes CS, or et vision par minute pour chaque poste joué, comparés par défaut aux **vrais joueurs de tes parties** au même poste (alliés et ennemis, donc des joueurs de ton niveau), ou à la moyenne estimée d'un rang de Fer à Challenger. Un support n'est donc plus comparé à un ADC.
 - **Tableau des champions triable** : parties, victoires, KDA, CS/min, or/min, dégâts/min, vision/min, participation aux kills.
 - **Ton style de jeu** (radar à 6 axes) et **ton champion pool conseillé par poste** (valeurs sûres et champions à essayer).
+
+### Sélection des champions : bans, joueurs, duo bot
+- **Bans conseillés** pendant ta phase de ban : les champions qui battent le mieux tes champions à ce poste (OP.GG), et les plus forts et bannis du patch. Jamais tes propres champions. Bouton « Survoler » (sans valider).
+- **Infos des autres joueurs** (profil OP.GG) : pour tes alliés en sélection, et pour les 10 joueurs en partie, leurs parties et leur taux de victoire sur le champion qu'ils jouent, « peu joué cette saison », et 🔥 en cas de série de victoires.
+- **Duo bot lane** : en ADC ou support, meilleurs partenaires pour ton champion et taux de victoire de ton duo ; si ton partenaire a choisi avant toi, les champions qui vont bien avec lui remontent dans tes champions conseillés.
+
+### Après la partie : récap et objectifs
+- **Récap automatique** dès la fin de la partie (notification + carte dans l'onglet Live), et bouton « 📋 Récap » sur chaque partie de l'historique : CS et vision comparés aux joueurs de ton niveau, CS et or à 10 min contre ton adversaire, participation aux kills, chacune de tes morts (heure, tueur, nombre d'ennemis, côté de la carte), objectifs de la partie, et envoi à Claude en un clic.
+- **Tes objectifs de progression** (onglet Statistiques) : CS à 10 min, CS/min, écart de CS à 10 min, morts, morts avant 14 min, vision/min, wards, participation aux kills. Vérifiés après chaque partie, avec ta réussite sur les 10 dernières.
+- **Tes match-ups** : tes meilleurs et pires adversaires de lane, avec ton écart moyen à 10 min. Ton bilan contre un adversaire compte aussi dans les champions conseillés.
 
 ### Sélection des champions : build en un clic
 - Dès que tu survoles ou verrouilles ton champion, Rift Pulse affiche la **build populaire du patch actuel** (statistiques OP.GG) : plusieurs **pages de runes** (taux de victoire et de présence), **sorts d'invocateur**, **objets de départ, principaux, bottes et situationnels**, **ordre des compétences**.
@@ -60,6 +70,11 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - 50 dernières parties, **classées par type de file** (toutes, classées, Solo/Duo, Flex, Normale Draft, autres modes) avec le bilan de chaque catégorie. Pour chaque partie : résultat, file, champion, KDA, CS/min, or, vision, objets.
 - Résumé (victoires, KDA, CS/min, or/min, vision/min) et champions les plus joués.
 
+## Plusieurs comptes, journal d'erreurs
+
+- **Plusieurs comptes** : les statistiques sont rangées par compte ; changer de compte ne mélange ni n'efface rien.
+- **Journal d'erreurs** (Réglages) : exporte les erreurs de l'app dans `Documents\Rift Pulse`, sans Riot ID ni identifiants de compte, pour signaler un problème.
+
 ## Raccourcis clavier
 
 | Raccourci | Action |
@@ -71,7 +86,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 | `Ctrl + Maj + 3` / `4` | Buff bleu / rouge **allié** tué |
 | `Ctrl + Maj + 5` / `6` | Carapateur haut / bas tué (2:30) |
 
-Appuyer une 2e fois sur un raccourci de camp annule son timer.
+Appuyer une 2e fois sur un raccourci de camp annule son timer. Tous les raccourcis se changent dans **Réglages → Raccourcis clavier**, tout comme la taille et l'opacité de l'overlay.
 
 > ℹ️ Windows n'affiche rien par-dessus un jeu en **Plein écran**. Rift Pulse règle donc automatiquement League en **Fenêtré sans bordure** (via le client, effectif à la partie suivante). Option désactivable dans **Réglages → Overlay en jeu**, qui restaure alors ton ancien mode. Pour une partie déjà en cours : `Échap` → **Vidéo** → **Mode de fenêtre** → **Sans bordure**.
 

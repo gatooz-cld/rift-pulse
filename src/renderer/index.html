@@ -55,6 +55,7 @@
               <div id="phase-label" class="phase-label">—</div>
             </div>
           </div>
+          <div id="recap-card" class="card recap-card hidden"></div>
           <div class="rank-row">
             <div class="rank-card" id="rank-solo"></div>
             <div class="rank-card" id="rank-flex"></div>
@@ -74,6 +75,19 @@
                 <div class="muted small cs-note">En classée, les noms adverses sont masqués par Riot pendant la sélection : leurs rangs apparaissent dès le chargement de la partie.</div>
               </div>
             </div>
+          </div>
+
+          <div id="bans-card" class="card bans-card hidden">
+            <div class="row-between"><div class="section-title">🚫 Bans conseillés <span id="bans-ctx" class="pool-ctx"></span></div></div>
+            <div id="bans-list" class="bans-list"></div>
+            <div class="muted small">Les champions qui battent le mieux tes champions à ce poste (OP.GG), et les plus forts et souvent bannis ce patch. « Survoler » le présélectionne sans valider le ban.</div>
+          </div>
+
+          <div id="duo-card" class="card duo-card hidden">
+            <div class="section-title">🤝 Duo bot lane <span id="duo-title" class="pool-ctx"></span></div>
+            <div id="duo-pair" class="small"></div>
+            <div id="duo-list" class="duo-list"></div>
+            <div class="muted small">Taux de victoire du duo sur ce patch (OP.GG). Les bons duos remontent aussi dans les champions conseillés.</div>
           </div>
 
           <div id="pool-card" class="card pool-card hidden">
@@ -249,6 +263,8 @@
           </aside>
           <section class="st-main">
             <div class="card role-card" id="st-roles"></div>
+            <div class="card" id="st-goals"></div>
+            <div class="card" id="st-matchups"></div>
             <div class="card">
               <div class="row-between"><h3>Champions</h3><span class="small muted">clique sur un en-tête pour trier</span></div>
               <table class="st-table" id="st-champs"></table>
@@ -357,6 +373,7 @@
             <label class="check"><input type="checkbox" data-section="jungle"> Jungle</label>
           </div>
           <label class="range">Opacité <input type="range" id="set-opacity" min="0.4" max="1" step="0.02"> <span id="set-opacity-val"></span></label>
+          <label class="range">Taille <input type="range" id="set-scale" min="0.8" max="1.5" step="0.05"> <span id="set-scale-val"></span></label>
           <div class="btn-row">
             <button id="btn-overlay-unlock" class="btn">Déverrouiller / déplacer l'overlay</button>
             <button id="btn-overlay-reset" class="btn">Remettre à sa place</button>
@@ -369,12 +386,26 @@
           <p class="muted small">Le changement s'applique à la <b>prochaine partie</b>. Pour une partie déjà en cours : <kbd>Échap</kbd> → <b>Vidéo</b> → <b>Mode de fenêtre</b> → <b>Sans bordure</b>.</p>
         </div>
         <div class="card">
-          <h3>Raccourcis clavier</h3>
+          <div class="row-between"><h3>Raccourcis clavier</h3><button class="btn" id="hk-reset">Valeurs par défaut</button></div>
+          <p class="muted small">Clique sur un raccourci puis appuie sur la nouvelle combinaison (avec <kbd>Ctrl</kbd>, <kbd>Alt</kbd> et/ou <kbd>Maj</kbd>). <kbd>Échap</kbd> annule.</p>
           <table id="hotkeys" class="hotkeys"></table>
+          <div id="hk-failed" class="small bad"></div>
+        </div>
+        <div class="card">
+          <h3>Journal d'erreurs</h3>
+          <p class="muted small">Si quelque chose ne marche pas, exporte le journal et envoie-le : il contient les erreurs de l'app (version, système), sans tes Riot ID ni identifiants de compte.</p>
+          <div class="btn-row"><button class="btn" id="log-export">📄 Exporter le journal</button><span id="log-export-msg" class="small muted"></span></div>
         </div>
       </div>
     </div>
   </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <button class="modal-close" id="modal-close" title="Fermer">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
 
   <footer id="footer" class="footer">
     Données : API locales du client et du jeu Riot · Rift Pulse n'est pas affilié à Riot Games.

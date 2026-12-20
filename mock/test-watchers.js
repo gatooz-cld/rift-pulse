@@ -286,6 +286,7 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(det.csDiff10 !== null && det.goldDiff10 !== null);
   for (const g of pstore.missingDetails(Playstyle.SR_QUEUES, 40)) pstore.setDetails(g.gameId, await gameDetailsSummary(w2, g.gameId, w2.summoner.puuid));
   const reloaded = new PlayerStore(tmpStore);
+  reloaded.setPlayer(w2.summoner.puuid); // la mémoire est rangée par compte
   assert.strictEqual(reloaded.games().length, 50, 'parties conservées sur disque');
   const champMap = await adv._championMap();
   const rolesMap = Object.fromEntries(Object.values(champMap).map((c) => [c.id, c.roles]));
@@ -339,6 +340,94 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(fp.length >= 3);
   await pool.hover(psel.list[0].championId).catch((e) => assert.ok(/moment/.test(e.message)));
   console.log(`✓ Style de jeu « ${prof.style.label} » (${prof.games} parties), champions conseillés : ${psel.list.slice(0, 3).map((c) => c.name).join(', ')}`);
+
+  // ---------- Lot 0.9 : comptes, détail v2, match-ups, objectifs, moyennes réelles ----------
+  const { DETAILS_VERSION } = require('../src/main/gameStats');
+  const det2 = await gameDetailsSummary(w2, hist2[0].gameId, w2.summoner.puuid);
+  assert.strictEqual(det2.v, DETAILS_VERSION);
+  assert.ok(det2.cs10 > 0, 'CS à 10 min');
+  assert.ok(det2.lobby.JUNGLE && det2.lobby.JUNGLE.n === 2 && det2.lobby.MIDDLE.n === 1, 'moyennes des autres joueurs par poste (toi exclu)');
+  // Un fichier par compte, et l'ancien fichier unique est repris
+  const accDir = fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-acc-'));
+  fsy.writeFileSync(require('path').join(accDir, 'player-store.json'), JSON.stringify({ puuid: 'compte-A', games: { 1: { gameId: 1, createdAt: 1 } }, details: {}, lp: [] }));
+  const acc = new PlayerStore(accDir);
+  acc.setPlayer('compte-A');
+  assert.strictEqual(acc.games().length, 1, 'ancien fichier repris');
+  acc.setPlayer('compte-B');
+  assert.strictEqual(acc.games().length, 0);
+  acc.mergeGames([{ gameId: 2, createdAt: 2 }]);
+  acc.setPlayer('compte-A');
+  assert.strictEqual(acc.games().length, 1, 'retour au compte A : rien de perdu');
+  assert.strictEqual(acc.accounts(), 2);
+  assert.ok(acc.missingDetails([420], 10, 2).length === 0);
+  // Relecture des parties lues avec l'ancienne version du calcul
+  const st2 = new PlayerStore(fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-v-')));
+  st2.setPlayer('x'); st2.mergeGames([{ gameId: 5, createdAt: 5, queueId: 420 }]); st2.setDetails(5, { kp: 0.5 });
+  assert.strictEqual(st2.missingDetails([420], 10, 2).length, 1, 'détail v1 relu en v2');
+
+  for (const g of reloaded.missingDetails(Playstyle.SR_QUEUES, 60, DETAILS_VERSION)) reloaded.setDetails(g.gameId, await gameDetailsSummary(w2, g.gameId, w2.summoner.puuid));
+  const allG = reloaded.games(); const allD = reloaded.details();
+  const mus = Playstyle.matchupStats(allG, allD);
+  assert.ok(mus.length >= 1 && mus[0].opponentId === 238 && mus[0].games >= 30, 'adversaire direct : Zed');
+  assert.ok(mus[0].csDiff10 !== null);
+  const pr = Playstyle.pairRecord(allG, allD, 103, 238);
+  assert.ok(pr.games > 0 && pr.wins <= pr.games);
+  const lobbyR = Playstyle.lobbyRates(allG, allD);
+  assert.ok(lobbyR.MIDDLE && lobbyR.MIDDLE.cs > 4 && lobbyR.UTILITY.cs < 3, `moyennes réelles : mid ${lobbyR.MIDDLE.cs.toFixed(1)}, support ${lobbyR.UTILITY.cs.toFixed(1)} CS/min`);
+  const goal = { id: 'g1', type: 'deaths', target: 4 };
+  const gp = Playstyle.goalProgress(goal, allG, allD, 10);
+  assert.strictEqual(gp.total, 10);
+  assert.strictEqual(gp.hits, gp.results.filter((r) => r.value <= 4).length);
+  const g10 = Playstyle.goalProgress({ id: 'g2', type: 'cs10', target: 50 }, allG, allD, 10);
+  assert.ok(g10.total === 10 && g10.avgValue > 0);
+  assert.strictEqual(Playstyle.evaluateGoal({ type: 'cs10', target: 50 }, { duration: 1800, cs: 1 }, {}), null, 'donnée absente -> pas de verdict');
+  // Classement : ton bilan contre l'adversaire et le bonus de duo comptent
+  const recPairs = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 103, tier: 2, winRate: 0.5, roleRate: 0.9, games: 9e4 }, { championId: 61, tier: 2, winRate: 0.5, roleRate: 0.9, games: 9e4 }], vsOpponent: { 103: { winRate: 0.5, games: 3000 }, 61: { winRate: 0.5, games: 3000 } }, opponentName: 'Zed', pairs: { 103: { games: 6, wins: 6 }, 61: { games: 6, wins: 0 } } });
+  assert.ok(recPairs.find((c) => c.championId === 103).reasons.some((r) => r.text === 'toi : 6/6 contre Zed'));
+  console.log(`✓ Multi-comptes, détail v2, match-ups (Zed ×${mus[0].games}), objectifs, moyennes réelles (mid ${lobbyR.MIDDLE.cs.toFixed(1)} CS/min)`);
+
+  // ---------- OP.GG : profils et synergies ; bans et duo en sélection ----------
+  const prof2 = await opggClient.summonerProfile({ gameName: 'Joueur Demo', tagLine: 'EUW', region: 'EUW' });
+  assert.deepStrictEqual([prof2.solo.tier, prof2.solo.division, prof2.solo.hotStreak], ['EMERALD', 'IV', true]);
+  assert.strictEqual(prof2.champions[0].name, 'Lee Sin');
+  const syn = await opggClient.synergies({ alias: 'Jinx', myPosition: 'adc', partnerPosition: 'support' });
+  assert.ok(syn[0].championId === 412 && syn[0].winRate > 0.5);
+  pool.lastKey = null;
+  const withBans = await pool.update({
+    myTeam: [{ cellId: 0, isMe: true, position: 'MIDDLE', championId: 0, locked: false }],
+    theirTeam: [], bans: [], myBan: { id: 1, completed: false, inProgress: true, championId: 0 },
+  });
+  assert.ok(withBans.bans && withBans.bans.list.length >= 3, 'bans conseillés');
+  assert.ok(withBans.bans.basedOn.includes('Ahri'));
+  assert.ok(withBans.bans.list.some((b) => b.reasons.some((r) => /Ahri ne gagne que/.test(r.text))));
+  const myPool3 = prof.champions.filter((c) => c.games >= 3).map((c) => c.championId);
+  assert.ok(withBans.bans.list.every((b) => !myPool3.includes(b.championId)), 'jamais tes propres champions');
+  const duoSt = await pool.update({
+    myTeam: [{ cellId: 0, isMe: true, position: 'BOTTOM', championId: 222, locked: true }, { cellId: 4, position: 'UTILITY', championId: 412, locked: true }],
+    theirTeam: [], bans: [],
+  });
+  assert.strictEqual(duoSt.duo.mode, 'partners');
+  assert.strictEqual(duoSt.duo.pair.name, 'Thresh');
+  assert.ok(duoSt.duo.pair.winRate > 0.5);
+  const forMe = await pool.update({
+    myTeam: [{ cellId: 0, isMe: true, position: 'UTILITY', championId: 0, locked: false }, { cellId: 3, position: 'BOTTOM', championId: 222, locked: true }],
+    theirTeam: [], bans: [],
+  });
+  assert.strictEqual(forMe.duo.mode, 'forMe');
+  assert.ok(forMe.duo.bonus[412] && /bon duo avec Jinx/.test(forMe.duo.bonus[412].text));
+  console.log(`✓ OP.GG : profils (${prof2.solo.tier} ${prof2.solo.division}, 🔥), synergies ; bans conseillés (${withBans.bans.list.slice(0, 3).map((b) => b.name).join(', ')}) ; duo Jinx + Thresh`);
+
+  // ---------- Journal d'erreurs ----------
+  const { Logger } = require('../src/main/logger');
+  const scrubbed = Logger.scrub('erreur : Faker Fan#EUW (puuid 12345678-1234-1234-1234-123456789abc)');
+  assert.ok(scrubbed.startsWith('erreur : <joueur>') && !/Faker|Fan|EUW|12345678/.test(scrubbed), scrubbed);
+  assert.strictEqual(Logger.scrub('LCU /lol-perks/v1/pages -> HTTP 400'), 'LCU /lol-perks/v1/pages -> HTTP 400', 'le reste intact');
+  const logDir = fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-log-'));
+  const lg = new Logger(logDir, '0.9.0');
+  lg.write('ERREUR', 'test', new Error('boum pour Joueur#EUW'));
+  const exported = fsy.readFileSync(lg.exportTo(require('path').join(logDir, 'export')), 'utf8');
+  assert.ok(exported.startsWith('Rift Pulse 0.9.0') && exported.includes('<joueur>') && !exported.includes('Joueur#EUW'));
+  console.log('✓ Journal d\'erreurs : écriture, Riot ID masqués, export');
 
   w2.stop(); mock2.opggServer.close(); mock2.lcuServer.close();
   console.log('✓ Build en sélection : adversaire deviné (Zed), runes + sorts + set d\'objets appliqués, page remplacée sans doublon');

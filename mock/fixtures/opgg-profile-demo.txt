@@ -1,0 +1,9 @@
+class LolGetSummonerProfile: data
+class Data: summoner
+class Summoner: game_name,tagline,level,league_stats,most_champions
+class LeagueStat: game_type,tier_info,win,lose,is_hot_streak
+class TierInfo: tier,division,lp
+class MostChampions: champion_stats
+class ChampionStat: id,play,win,kill,death,assist,champion_name
+
+LolGetSummonerProfile(Data(Summoner("Joueur Demo","EUW",212,[LeagueStat("SOLORANKED",TierInfo("EMERALD",4,12),88,80,true),LeagueStat("FLEXRANKED",TierInfo(null,null,null),null,null,false)],MostChampions([ChampionStat(64,41,24,280,190,330,"Lee Sin"),ChampionStat(86,30,17,150,120,160,"Garen"),ChampionStat(222,22,12,190,110,170,"Jinx"),ChampionStat(412,18,10,40,90,300,"Thresh"),ChampionStat(121,12,5,90,70,60,"Kha'Zix")]))))

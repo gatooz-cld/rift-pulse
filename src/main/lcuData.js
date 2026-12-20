@@ -110,8 +110,18 @@ class LcuData {
       championId: pickOf(p),
       locked: Boolean(p.championId),
     }));
-    const bans = ((s.bans && [...(s.bans.myTeamBans || []), ...(s.bans.theirTeamBans || [])]) || []).filter(Boolean);
-    return { myTeam, theirTeam, bans, timer: s.timer ? { phase: s.timer.phase, left: s.timer.adjustedTimeLeftInPhase } : null };
+    const actions = (s.actions || []).flat();
+    // Bans : liste officielle + bans déjà validés dans les actions (draft)
+    const bans = [...new Set([
+      ...((s.bans && [...(s.bans.myTeamBans || []), ...(s.bans.theirTeamBans || [])]) || []),
+      ...actions.filter((a) => a.type === 'ban' && a.completed).map((a) => a.championId),
+    ])].filter(Boolean);
+    const myBan = actions.find((a) => a.type === 'ban' && a.actorCellId === me) || null;
+    return {
+      myTeam, theirTeam, bans,
+      myBan: myBan ? { id: myBan.id, completed: Boolean(myBan.completed), inProgress: Boolean(myBan.isInProgress), championId: myBan.championId || 0 } : null,
+      timer: s.timer ? { phase: s.timer.phase, left: s.timer.adjustedTimeLeftInPhase } : null,
+    };
   }
 
   // ---------- Rang des 10 joueurs en partie ----------

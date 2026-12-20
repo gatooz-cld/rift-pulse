@@ -11,7 +11,10 @@ const { OpggClient } = require('./opgg');
 const { BuildAdvisor } = require('./builds');
 const { Updater } = require('./updater');
 const { PlayerStore } = require('./playerStore');
-const { gameDetailsSummary } = require('./gameStats');
+const { gameDetailsSummary, DETAILS_VERSION } = require('./gameStats');
+const { Logger } = require('./logger');
+const logger = new Logger(app.getPath('userData'), app.getVersion());
+logger.install();
 const { PoolAdvisor } = require('./poolAdvisor');
 const Playstyle = require('../shared/playstyle');
 const { historyRates } = require('../shared/benchmarks');
@@ -42,12 +45,23 @@ function setAutoStart(enabled) {
 }
 const ICON_PATH = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 
-const HOTKEYS = {
+// Raccourcis par défaut (modifiables dans Réglages -> settings.hotkeys)
+const DEFAULT_HOTKEYS = {
   toggleOverlay: 'CommandOrControl+Shift+H',
   unlockOverlay: 'CommandOrControl+Shift+L',
-  camp: (n) => `CommandOrControl+Shift+${n}`,
   applyBuild: 'CommandOrControl+Shift+B',
+  campModifier: 'CommandOrControl+Shift', // + 1 à 6 pour les camps de jungle
 };
+const HOTKEYS = {
+  get toggleOverlay() { return currentHotkeys().toggleOverlay; },
+  get unlockOverlay() { return currentHotkeys().unlockOverlay; },
+  get applyBuild() { return currentHotkeys().applyBuild; },
+  camp: (n) => `${currentHotkeys().campModifier}+${n}`,
+};
+function currentHotkeys() {
+  return { ...DEFAULT_HOTKEYS, ...((typeof settings !== 'undefined' && settings.get().hotkeys) || {}) };
+}
+let hotkeyFailures = [];
 
 let win = null;
 let tray = null;
@@ -69,7 +83,10 @@ const opgg = new OpggClient({
   url: process.env.RIFT_PULSE_OPGG_URL || (MOCK ? 'http://127.0.0.1:2996/mcp' : undefined),
 });
 const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings });
-const pool = new PoolAdvisor({ watcher: clientWatcher, opgg, builds: advisor, getProfile: () => currentProfile() });
+const pool = new PoolAdvisor({
+  watcher: clientWatcher, opgg, builds: advisor, getProfile: () => currentProfile(),
+  getHistory: () => ({ games: gamesWithPositions(), details: store.details() }),
+});
 const updater = new Updater({ app, enabled: app.isPackaged && !MOCK });
 const store = new PlayerStore(app.getPath('userData'));
 
@@ -101,6 +118,76 @@ function statsChanged() {
   broadcast('stats:updated', statsPayload());
 }
 
+// ---------- Récap de fin de partie ----------
+let pendingRecap = false;
+async function buildRecap(gameId) {
+  const puuid = clientWatcher.summoner && clientWatcher.summoner.puuid;
+  const { payload, title } = await buildGamePayload(lcu, gameId, coachContext());
+  let det = store.details()[gameId];
+  if (!det || (det.v || 1) < DETAILS_VERSION) {
+    det = (await gameDetailsSummary(clientWatcher, gameId, puuid)) || { v: DETAILS_VERSION };
+    store.setDetails(gameId, det);
+  }
+  const game = store.games().find((g) => String(g.gameId) === String(gameId)) || null;
+  const goals = (settings.get().goals || []).map((goal) => ({ goal, result: game ? Playstyle.evaluateGoal(goal, game, det) : null }));
+  return { gameId, title, payload, details: det, game, goals, at: Date.now() };
+}
+
+// Appelé après la mise à jour de l'historique : récap de la partie qui vient de finir
+async function maybeAutoRecap(games) {
+  if (!pendingRecap || !games.length) return;
+  const newest = games[0];
+  if (Date.now() - newest.createdAt - newest.duration * 1000 > 30 * 60e3) return; // pas la partie qui vient de finir
+  pendingRecap = false;
+  if (store.data.lastRecapGameId === newest.gameId || newest.remake) return;
+  try {
+    shared.recap = await buildRecap(newest.gameId);
+    store.data.lastRecapGameId = newest.gameId;
+    broadcast('recap', shared.recap);
+    statsChanged();
+    if (Notification.isSupported()) {
+      const p = shared.recap.payload;
+      const n = new Notification({ title: `Récap : ${p.partie.resultat} avec ${p.joueur.champion}`, body: `KDA ${p.joueur.kda} · ${p.joueur.cs} CS (${p.joueur.cs_min}/min). Clique pour voir le récap.`, icon: ICON_PATH, silent: true });
+      n.on('click', () => { showWindow(); broadcast('recap:open', shared.recap); });
+      n.show();
+    }
+  } catch (e) { console.warn('Récap impossible', e.message); }
+}
+
+// ---------- Profils OP.GG des autres joueurs ----------
+// Sélection : tes alliés (noms visibles) ; en partie : les 10 joueurs.
+const opggPlayers = { data: {}, region: null, running: false, queue: [] };
+async function opggRegion() {
+  if (opggPlayers.region) return opggPlayers.region;
+  try {
+    const r = await clientWatcher.request('/riotclient/region-locale');
+    opggPlayers.region = String((r && (r.region || r.webRegion)) || '').replace(/\d+$/, '').toUpperCase() || null;
+  } catch (_) { opggPlayers.region = null; }
+  return opggPlayers.region;
+}
+function loadOpggPlayers(riotIds) {
+  for (const id of riotIds) {
+    const k = String(id || '').toLowerCase();
+    if (k.includes('#') && !opggPlayers.data[k] && !opggPlayers.queue.includes(id)) opggPlayers.queue.push(id);
+  }
+  if (opggPlayers.running) return;
+  opggPlayers.running = true;
+  (async () => {
+    const region = await opggRegion();
+    while (opggPlayers.queue.length && region) {
+      const id = opggPlayers.queue.shift();
+      const [gameName, tagLine] = id.split('#');
+      try {
+        opggPlayers.data[id.toLowerCase()] = await opgg.summonerProfile({ gameName, tagLine, region });
+      } catch (e) {
+        opggPlayers.data[id.toLowerCase()] = { error: true };
+      }
+      broadcast('players:opgg', opggPlayers.data);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  })().finally(() => { opggPlayers.running = false; });
+}
+
 // Lit en arrière-plan le détail des parties pas encore analysées (KP, écarts à 10 min…)
 let detailsRunning = false;
 async function loadMissingDetails() {
@@ -108,11 +195,14 @@ async function loadMissingDetails() {
   if (detailsRunning || !clientWatcher.connected || !puuid) return;
   detailsRunning = true;
   try {
-    const todo = store.missingDetails(Playstyle.SR_QUEUES, 40);
+    const todo = store.missingDetails(Playstyle.SR_QUEUES, 40, DETAILS_VERSION);
     let n = 0;
     for (const g of todo) {
       if (!clientWatcher.connected || shared.champSelect || liveWatcher.status === 'ingame') break; // jamais pendant une sélection ou une partie
-      try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid)) || {}); } catch (_) { store.setDetails(g.gameId, {}); }
+      try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid)) || { v: DETAILS_VERSION }); } catch (e) {
+        console.warn('Détail de partie illisible', e.message);
+        store.setDetails(g.gameId, { v: DETAILS_VERSION });
+      }
       if (++n % 8 === 0) statsChanged();
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -238,6 +328,7 @@ async function refreshHistory() {
     const puuid = clientWatcher.summoner && clientWatcher.summoner.puuid;
     store.setPlayer(puuid);
     store.mergeGames(games);
+    maybeAutoRecap(games);
     advisor._championMap().catch(() => {}).finally(() => { statsChanged(); loadMissingDetails(); });
   } catch (e) {
     shared.history = { ...shared.history, error: e.message };
@@ -254,6 +345,7 @@ function startChampSelectPolling() {
       shared.champSelect = await lcu.champSelect();
       broadcast('champselect', shared.champSelect);
       advisor.update(shared.champSelect).catch(() => {});
+      loadOpggPlayers(shared.champSelect.myTeam.filter((p) => !p.isMe && p.name).map((p) => p.name));
       pool.update(shared.champSelect).catch(() => {});
     } catch (_) { /* session pas encore prête */ }
     champSelectTimer = setTimeout(poll, 2000);
@@ -342,11 +434,26 @@ function toggleCamp(id) {
 }
 
 function registerHotkeys() {
-  const reg = (acc, fn) => { try { if (!globalShortcut.register(acc, fn)) console.warn('Raccourci déjà pris :', acc); } catch (e) { console.warn(e.message); } };
+  globalShortcut.unregisterAll();
+  hotkeyFailures = [];
+  const reg = (acc, fn) => {
+    try {
+      if (!globalShortcut.register(acc, fn)) { hotkeyFailures.push(acc); console.warn('Raccourci déjà pris :', acc); }
+    } catch (e) { hotkeyFailures.push(acc); console.warn('Raccourci invalide :', acc, e.message); }
+  };
   reg(HOTKEYS.toggleOverlay, () => settings.set({ overlayEnabled: !settings.get().overlayEnabled }));
   reg(HOTKEYS.unlockOverlay, () => overlay.setInteractive(!overlay.interactive));
   for (const c of JUNGLE_CAMPS) reg(HOTKEYS.camp(c.hotkey), () => toggleCamp(c.id));
   reg(HOTKEYS.applyBuild, applyBuildFromHotkey);
+  broadcast('hotkeys', hotkeysState());
+}
+function hotkeysState() {
+  const h = currentHotkeys();
+  return {
+    toggleOverlay: h.toggleOverlay, unlockOverlay: h.unlockOverlay, applyBuild: h.applyBuild, campModifier: h.campModifier,
+    camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })),
+    failed: hotkeyFailures, defaults: DEFAULT_HOTKEYS,
+  };
 }
 
 // ---------- Mode d'affichage du jeu (nécessaire pour voir l'overlay) ----------
@@ -432,7 +539,7 @@ function wireWatchers() {
   });
 
   liveWatcher.on('status', ({ status, previous }) => {
-    if (status === 'none' && previous === 'ingame') learnObjectives(lastGameData);
+    if (status === 'none' && previous === 'ingame') { learnObjectives(lastGameData); pendingRecap = true; }
     if (status === 'none') lastGameData = null;
     broadcast('game:status', status);
     refreshTray();
@@ -440,6 +547,9 @@ function wireWatchers() {
     if (status === 'ingame') {
       if (!userHidden) showWindow();
       loadPlayersInfo();
+      const d = liveWatcher.lastData;
+      const meP = d && findMe(d);
+      if (d) loadOpggPlayers(d.allPlayers.filter((p) => p !== meP && !p.isBot && p.riotId).map((p) => p.riotId));
     }
     if (status === 'none') {
       shared.jungleTimers = {};
@@ -466,8 +576,12 @@ function wireWatchers() {
     broadcast('game:tick', { gold, gameTime, cs: csEstimator.value, csOfficial: csEstimator.official, csEstimated: csEstimator.estimated });
   });
 
+  let lastHotkeys = JSON.stringify(currentHotkeys());
   settings.on('change', (s) => {
     broadcast('settings', s);
+    const hk = JSON.stringify(currentHotkeys());
+    if (hk !== lastHotkeys) { lastHotkeys = hk; registerHotkeys(); }
+    overlay.setScale(s.overlayScale || 1);
     overlay.update(liveWatcher.status === 'ingame');
     refreshTray();
   });
@@ -495,8 +609,10 @@ ipcMain.handle('app:get-state', () => ({
   packaged: app.isPackaged,
   builds: advisor.getState(),
   pool: pool.getState(),
+  opggPlayers: opggPlayers.data,
+  recap: shared.recap || null,
   update: updater.getState(),
-  hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, applyBuild: HOTKEYS.applyBuild, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
+  hotkeys: hotkeysState(),
 }));
 ipcMain.handle('app:set-always-on-top', (_e, value) => {
   if (win) win.setAlwaysOnTop(Boolean(value), 'screen-saver');
@@ -506,9 +622,24 @@ ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
 ipcMain.handle('update:check', () => updater.check());
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('stats:get', () => statsPayload());
+ipcMain.handle('recap:for-game', async (_e, gameId) => {
+  try {
+    if (!clientWatcher.connected) throw new Error('Le client League doit être ouvert pour lire le détail de la partie.');
+    return { ok: true, recap: await buildRecap(gameId) };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('recap:dismiss', () => { shared.recap = null; return true; });
+// Journal d'erreurs : erreurs des fenêtres + export
+ipcMain.on('log:renderer', (e, level, msg) => logger.write(level === 'error' ? 'ERREUR' : 'AVERT', 'fenêtre', String(msg).slice(0, 2000)));
+ipcMain.handle('log:export', () => {
+  const file = logger.exportTo(path.join(app.getPath('documents'), 'Rift Pulse'));
+  shell.showItemInFolder(file);
+  return file;
+});
 ipcMain.handle('stats:pool-for-position', async (_e, position) => {
   try { return { ok: true, list: await pool.forPosition(position) }; } catch (e) { return { ok: false, error: e.message }; }
 });
+ipcMain.handle('pool:hover-ban', async (_e, id) => { try { return { ok: true, state: await pool.hoverBan(Number(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('pool:hover', async (_e, id) => { try { return { ok: true, state: await pool.hover(Number(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('builds:apply', async (_e, opts) => { try { return { ok: true, state: await advisor.apply(opts || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('builds:select-page', (_e, i) => advisor.selectPage(Number(i) || 0));

@@ -14,6 +14,7 @@ class OverlayWindow {
     this.interactive = false;
     this.wanted = false; // doit être visible (partie en cours + overlay activé)
     this.onInteractiveChange = () => {};
+    this.scale = Math.max(0.8, Math.min(1.5, settings.get().overlayScale || 1));
   }
 
   create() {
@@ -21,12 +22,12 @@ class OverlayWindow {
     const area = screen.getPrimaryDisplay().workArea;
     const bounds = saved && this._onScreen(saved)
       ? saved
-      : { x: area.x + area.width - WIDTH - 20, y: area.y + 140, width: WIDTH, height: HEIGHT };
+      : { x: area.x + area.width - Math.round(WIDTH * this.scale) - 20, y: area.y + 140 };
 
     this.win = new BrowserWindow({
       ...bounds,
-      width: WIDTH,
-      height: HEIGHT,
+      width: Math.round(WIDTH * this.scale),
+      height: Math.round(HEIGHT * this.scale),
       show: false,
       frame: false,
       transparent: true,
@@ -49,9 +50,10 @@ class OverlayWindow {
     this.win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     this.win.setIgnoreMouseEvents(true, { forward: true });
     this.win.loadFile(path.join(__dirname, '..', 'overlay', 'index.html'));
+    this.win.webContents.on('did-finish-load', () => this.win && this.win.webContents.setZoomFactor(this.scale));
     this.win.on('moved', () => {
       const [x, y] = this.win.getPosition();
-      this.settings.set({ overlayBounds: { x, y, width: WIDTH, height: HEIGHT } });
+      this.settings.set({ overlayBounds: { x, y } });
     });
     this.win.on('closed', () => { this.win = null; });
   }
@@ -104,9 +106,20 @@ class OverlayWindow {
     return this.interactive;
   }
 
+  // Taille de l'overlay : zoom du contenu + taille de la fenêtre
+  setScale(scale) {
+    const sc = Math.max(0.8, Math.min(1.5, Number(scale) || 1));
+    if (Math.abs(sc - this.scale) < 0.001 || !this.win) { this.scale = sc; return; }
+    this.scale = sc;
+    this.win.setResizable(true);
+    this.win.setSize(Math.round(WIDTH * sc), Math.round(HEIGHT * sc));
+    this.win.setResizable(false);
+    this.win.webContents.setZoomFactor(sc);
+  }
+
   resetPosition() {
     const area = screen.getPrimaryDisplay().workArea;
-    if (this.win) this.win.setPosition(area.x + area.width - WIDTH - 20, area.y + 140);
+    if (this.win) this.win.setPosition(area.x + area.width - Math.round(WIDTH * this.scale) - 20, area.y + 140);
   }
 }
 
