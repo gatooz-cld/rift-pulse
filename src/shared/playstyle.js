@@ -195,9 +195,19 @@
     const { position, profile, champions = {}, meta = [], vsOpponent = null, excluded = new Set(), limit = 6 } = input;
     const mine = (profile && profile.champions) || [];
     const metaById = Object.fromEntries(meta.map((m) => [m.championId, m]));
+    // Seulement des champions FAITS pour ce poste :
+    // - méta OP.GG : au moins 25 % des parties du champion se jouent à ce poste ;
+    // - tes champions : seulement s'ils figurent dans la méta du poste (même
+    //   comme choix secondaire, 10 %+) et que tu les y as joués 5 fois ou plus.
+    //   Sans méta (hors ligne), tes champions joués 3 fois ou plus à ce poste.
+    const MAIN_ROLE_RATE = 0.25;
     const ids = new Set();
-    for (const m of meta) if (m.roleRate >= 0.12 && m.games >= 1000) ids.add(m.championId);
-    for (const c of mine) if (!position || c.positions[position] || c.mainPosition === position) ids.add(c.championId);
+    for (const m of meta) if (m.roleRate >= MAIN_ROLE_RATE && m.games >= 1000) ids.add(m.championId);
+    for (const c of mine) {
+      const here = position ? c.positions[position] || 0 : c.games;
+      const m = metaById[c.championId];
+      if (meta.length ? (m && m.roleRate >= 0.1 && here >= 5) : here >= 3) ids.add(c.championId);
+    }
 
     const out = [];
     for (const id of ids) {
@@ -215,7 +225,9 @@
       const vs = vsOpponent && vsOpponent[id];
       const matchup = vs && Number.isFinite(vs.winRate) ? clamp((vs.winRate - 0.45) / 0.1, 0, 1) : 0.5;
       const weights = vsOpponent ? { p: 0.35, m: 0.2, s: 0.2, x: 0.25 } : { p: 0.4, m: 0.3, s: 0.3, x: 0 };
-      const score = weights.p * personal + weights.m * metaScore + weights.s * style + weights.x * matchup;
+      // Champion surtout joué ailleurs : léger malus (0,85 à 25 % de parties au poste, 1 à 50 %+)
+      const roleFit = m && Number.isFinite(m.roleRate) ? clamp(0.7 + m.roleRate * 0.6, 0, 1) : 1;
+      const score = roleFit * (weights.p * personal + weights.m * metaScore + weights.s * style + weights.x * matchup);
 
       const reasons = [];
       if (me && me.games >= 3) reasons.push({ kind: me.winRate >= 0.5 ? 'good' : 'bad', text: `${me.games} parties · ${Math.round(me.winRate * 100)} % de victoires` });
@@ -224,6 +236,7 @@
       if (vs) reasons.push({ kind: vs.winRate >= 0.5 ? 'good' : 'bad', text: `${Math.round(vs.winRate * 1000) / 10} % contre ${input.opponentName || 'l\'adversaire'}` });
       if (m && m.tier) reasons.push({ kind: m.tier <= 2 ? 'good' : 'neutral', text: `tier ${m.tier} ce patch${Number.isFinite(m.winRate) ? ` (${Math.round(m.winRate * 1000) / 10} %)` : ''}` });
       if (style >= 0.7) reasons.push({ kind: 'good', text: 'colle à ton style' });
+      if (m && m.roleRate < 0.5) reasons.push({ kind: 'neutral', text: `poste secondaire (${Math.round(m.roleRate * 100)} % de ses parties)` });
       out.push({
         championId: id, name: champions[id].name, roles: champions[id].roles, score, personalGames: me ? me.games : 0,
         personalWinRate: me ? me.winRate : null, vsWinRate: vs ? vs.winRate : null, vsGames: vs ? vs.games : null,

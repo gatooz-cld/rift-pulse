@@ -298,8 +298,19 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(prof.champions[0].championId === 103 && prof.champions[0].kp > 0);
   // Classement : un champion très joué et gagnant passe devant un inconnu ; l'exclusion marche
   const champsForScore = Object.fromEntries(Object.values(champMap).map((c) => [c.id, { name: c.name, roles: c.roles }]));
-  const rec = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 238, tier: 1, winRate: 0.51, roleRate: 0.9, games: 50000 }, { championId: 91, tier: 2, roleRate: 0.9, games: 50000 }], excluded: new Set([4]) });
+  const rec = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 238, tier: 1, winRate: 0.51, roleRate: 0.9, games: 50000 }, { championId: 91, tier: 2, roleRate: 0.9, games: 50000 }, { championId: 103, tier: 1, winRate: 0.51, roleRate: 0.96, games: 90000 }, { championId: 4, tier: 1, winRate: 0.51, roleRate: 0.89, games: 60000 }, { championId: 61, tier: 3, winRate: 0.5, roleRate: 0.9, games: 40000 }], excluded: new Set([4]) });
   assert.ok(rec.every((c) => Number.isFinite(c.score)), 'taux de victoire méta manquant toléré');
+  // Un champion hors poste n'est pas conseillé, même joué par toi (cas Aurelion Sol en jungle)
+  const offRoleProfile = Playstyle.computeProfile(
+    [...Array(8)].map((_, i) => ({ gameId: 9e9 + i, createdAt: i, duration: 1800, queueId: 420, championId: 136, win: true, kills: 5, deaths: 3, assists: 6, cs: 150, gold: 11000, vision: 20, position: 'JUNGLE' })),
+    { roles: { 136: ['mage'] } },
+  );
+  const jgl = Playstyle.recommendPool({
+    position: 'JUNGLE', profile: offRoleProfile,
+    champions: { 136: { name: 'Aurelion Sol', roles: ['mage'] }, 64: { name: 'Lee Sin', roles: ['fighter'] }, 141: { name: 'Kayn', roles: ['fighter'] }, 238: { name: 'Zed', roles: ['assassin'] } },
+    meta: [{ championId: 64, tier: 2, winRate: 0.49, roleRate: 0.95, games: 90000 }, { championId: 141, tier: 1, winRate: 0.51, roleRate: 0.97, games: 80000 }, { championId: 238, tier: 2, winRate: 0.5, roleRate: 0.22, games: 20000 }],
+  });
+  assert.deepStrictEqual(jgl.map((c) => c.name).sort(), ['Kayn', 'Lee Sin'], 'ni Aurelion Sol (hors méta jungle) ni Zed (22 % en jungle)');
   assert.ok(rec.length >= 3 && rec.every((c) => c.championId !== 4));
   assert.ok(rec.find((c) => c.championId === 103).score > 0.4);
   const withVs = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [], vsOpponent: { 103: { winRate: 0.56, games: 3000 }, 238: { winRate: 0.42, games: 3000 } }, opponentName: 'Zed' });
