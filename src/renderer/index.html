@@ -263,7 +263,19 @@
           </aside>
           <section class="st-main">
             <div class="card role-card" id="st-roles"></div>
-            <div class="card" id="st-goals"></div>
+            <div class="card" id="st-goals">
+              <div class="row-between"><h3>🎯 Mes objectifs</h3><span class="small muted">par poste, vérifiés après chaque partie</span></div>
+              <div class="goals" id="st-goals-list"></div>
+              <!-- Formulaire statique : jamais redessiné, pour ne pas effacer la saisie -->
+              <form class="goal-form" id="goal-form" autocomplete="off">
+                <select class="select" name="position" title="Poste concerné"></select>
+                <select class="select" name="type"></select>
+                <input name="target" type="text" inputmode="decimal" placeholder="valeur" class="goal-input" required>
+                <button class="btn primary" type="submit">Ajouter</button>
+                <span id="goal-form-msg" class="small bad"></span>
+              </form>
+              <div class="muted small">Un objectif lié à un poste n'est vérifié que sur tes parties à ce poste (un support n'est pas jugé sur ses CS du mid).</div>
+            </div>
             <div class="card" id="st-matchups"></div>
             <div class="card">
               <div class="row-between"><h3>Champions</h3><span class="small muted">clique sur un en-tête pour trier</span></div>

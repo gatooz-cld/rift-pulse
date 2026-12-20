@@ -405,6 +405,8 @@ function roleTierChoices() {
 }
 
 function renderRoleTable(el, games, title) {
+  // Menu « Comparé à » ouvert : on ne redessine pas (il se refermerait)
+  if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
   const rows = Playstyle.perPositionStats(games);
   const choice = state.settings.roleBenchmark || 'LOBBY';
   const solo = state.client && state.client.ranked && state.client.ranked.solo;
@@ -474,39 +476,58 @@ function goalItemHtml(goal, games, details) {
   </div>`;
 }
 
-function renderGoals(el, games, details) {
+// Exemples de valeurs selon le type d'objectif
+const GOAL_PLACEHOLDER = { cs10: 'ex. 70', csPerMin: 'ex. 7,5', csd10: 'ex. 5', deaths: 'ex. 4', earlyDeaths: 'ex. 1', visionPerMin: 'ex. 1,2', wardsPlaced: 'ex. 15', kp: 'ex. 55' };
+
+// Formulaire construit une seule fois (jamais redessiné : la saisie n'est pas effacée)
+(function initGoalForm() {
+  const f = $('goal-form');
+  f.elements.position.innerHTML = roleOptions('ALL');
+  f.elements.type.innerHTML = Playstyle.GOAL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('');
+  const setPh = () => { f.elements.target.placeholder = GOAL_PLACEHOLDER[f.elements.type.value] || 'valeur'; };
+  setPh();
+  f.elements.type.addEventListener('change', setPh);
+  f.elements.position.addEventListener('change', () => { state.goalFormTouched = true; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = String(f.elements.target.value).trim().replace(',', '.');
+    const target = Number(raw);
+    if (!raw || !Number.isFinite(target)) { $('goal-form-msg').textContent = 'Entre un nombre (ex. 70 ou 1,5).'; return; }
+    $('goal-form-msg').textContent = '';
+    state.goalFormTouched = true;
+    const goal = { id: `g${Date.now().toString(36)}`, type: f.elements.type.value, target, position: f.elements.position.value };
+    f.elements.target.value = '';
+    api.setSettings({ goals: [...(state.settings.goals || []), goal] });
+  });
+}());
+
+// Ne pas redessiner la liste pendant qu'un menu est ouvert ou qu'un champ est en saisie
+let goalsPending = null;
+function goalsBusy() {
+  const a = document.activeElement;
+  return Boolean(a && $('st-goals').contains(a) && a.tagName !== 'BUTTON');
+}
+$('st-goals').addEventListener('focusout', () => {
+  setTimeout(() => { if (goalsPending && !goalsBusy()) { const [g, d] = goalsPending; goalsPending = null; renderGoals(null, g, d); } }, 0);
+});
+
+function renderGoals(_el, games, details) {
+  if (goalsBusy()) { goalsPending = [games, details]; return; }
   const goals = state.settings.goals || [];
   // Regroupés par poste : chaque poste a ses propres objectifs
   const groups = GOAL_ROLES.map(([pos, label]) => ({ pos, label, list: goals.filter((g) => (g.position || 'ALL') === pos) })).filter((g) => g.list.length);
-  const body = groups.map((g) => `<div class="goal-group"><div class="goal-group-title">${esc(g.label)}</div>${g.list.map((goal) => goalItemHtml(goal, games, details)).join('')}</div>`).join('');
-  const profile = state.stats ? Playstyle.computeProfile(games, { details, roles: state.stats.roles }) : null;
-  const defaultRole = state.goalFormRole || (profile && profile.mainRole) || 'ALL';
-  el.innerHTML = `<div class="row-between"><h3>🎯 Mes objectifs</h3><span class="small muted">par poste, vérifiés après chaque partie</span></div>
-    <div class="goals">${body || '<div class="muted small">Aucun objectif. Ajoute par exemple ceux que Claude t\'a donnés après une analyse, pour le poste concerné.</div>'}</div>
-    <form class="goal-form" data-goal-form>
-      <select class="select" name="position" title="Poste concerné">${roleOptions(defaultRole)}</select>
-      <select class="select" name="type">${Playstyle.GOAL_TYPES.map((t) => `<option value="${t.key}">${esc(t.label)}</option>`).join('')}</select>
-      <input name="target" type="number" step="any" placeholder="valeur" required class="goal-input">
-      <button class="btn primary" type="submit">Ajouter</button>
-    </form>
-    <div class="muted small">Un objectif lié à un poste n'est vérifié que sur tes parties à ce poste (un support n'est pas jugé sur ses CS du mid).</div>`;
+  $('st-goals-list').innerHTML = groups.map((g) => `<div class="goal-group"><div class="goal-group-title">${esc(g.label)}</div>${g.list.map((goal) => goalItemHtml(goal, games, details)).join('')}</div>`).join('')
+    || '<div class="muted small">Aucun objectif. Ajoute par exemple ceux que Claude t\'a donnés après une analyse, pour le poste concerné.</div>';
+  // Poste proposé par défaut : ton poste principal (tant que tu n'en as pas choisi un)
+  if (!state.goalFormTouched) {
+    const profile = state.stats ? Playstyle.computeProfile(games, { details, roles: state.stats.roles }) : null;
+    if (profile && profile.mainRole) $('goal-form').elements.position.value = profile.mainRole;
+  }
 }
 
-document.addEventListener('submit', (e) => {
-  const form = e.target.closest('[data-goal-form]');
-  if (!form) return;
-  e.preventDefault();
-  const type = form.elements.type.value;
-  const position = form.elements.position.value;
-  const target = Number(form.elements.target.value);
-  if (!Number.isFinite(target)) return;
-  state.goalFormRole = position;
-  const goals = [...(state.settings.goals || []), { id: `g${Date.now().toString(36)}`, type, target, position }];
-  api.setSettings({ goals });
-});
 document.addEventListener('change', (e) => {
   const sel = e.target.closest('[data-goal-role]');
-  if (sel) api.setSettings({ goals: (state.settings.goals || []).map((g) => (g.id === sel.dataset.goalRole ? { ...g, position: sel.value } : g)) });
+  if (sel) { sel.blur(); api.setSettings({ goals: (state.settings.goals || []).map((g) => (g.id === sel.dataset.goalRole ? { ...g, position: sel.value } : g)) }); }
 });
 document.addEventListener('click', (e) => {
   const del = e.target.closest('[data-goal-del]');
