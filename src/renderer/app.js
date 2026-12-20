@@ -58,6 +58,7 @@ function render() {
   } else if (state.tab === 'history') renderHistory();
   else if (state.tab === 'settings') renderSettings();
   else if (state.tab === 'coach') renderCoach();
+  else if (state.tab === 'stats') renderStats();
 }
 
 // ===================== LOBBY + SÉLECTION =====================
@@ -95,6 +96,7 @@ function renderLobby(client) {
 function renderChampSelect() {
   const cs = state.champSelect;
   $('champselect').classList.toggle('hidden', !cs);
+  renderPool();
   renderBuild();
   if (!cs) return;
   $('cs-timer').textContent = cs.timer && cs.timer.left ? `· ${Math.ceil(cs.timer.left / 1000)} s` : '';
@@ -222,6 +224,212 @@ $('build-apply').addEventListener('click', async () => {
 });
 $('build-auto').addEventListener('change', (e) => api.setSettings({ autoApplyBuild: e.target.checked }));
 api.builds.onState((st) => { state.builds = st; if (!st || st.status === 'idle') state.buildOverride = null; renderBuild(); });
+
+
+// ===================== CHAMPIONS CONSEILLÉS (sélection) =====================
+function poolItemHtml(c, { hover = false } = {}) {
+  const pct = (x) => `${Math.round(x * 100)} %`;
+  const badge = c.comfort === 'valeur-sure' ? '<span class="pool-badge sure">valeur sûre</span>' : c.comfort === 'a-essayer' ? '<span class="pool-badge try">à essayer</span>' : '';
+  return `<div class="pool-item${state.pool && state.pool.hovered === c.championId ? ' hovered' : ''}">
+    ${imgTag(DDragon.championIconById(c.championId), 'pool-icon-lg', c.name)}
+    <div class="pool-main">
+      <div class="pool-name"><b>${esc(c.name)}</b> ${badge}</div>
+      <div class="pool-score"><i style="width:${Math.round(c.score * 100)}%"></i></div>
+      <div class="pool-reasons">${c.reasons.map((r) => `<span class="reason ${r.kind}">${esc(r.text)}</span>`).join('')}</div>
+    </div>
+    <div class="pool-side">
+      <b class="pool-pct">${pct(c.score)}</b><small class="muted">adapté</small>
+      ${hover ? `<button class="btn small-btn" data-pool-hover="${c.championId}">Survoler</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderPool() {
+  const p = state.pool || {};
+  const show = Boolean(state.champSelect) && p.status && p.status !== 'idle' && p.status !== 'locked';
+  $('pool-card').classList.toggle('hidden', !show);
+  if (!show) return;
+  const pos = Playstyle.POSITION_LABELS[p.position] || '';
+  $('pool-ctx').textContent = `${pos}${p.opponentName ? ` · contre ${p.opponentName}${p.opponentGuessed ? ' (probable)' : ''}` : ''}`;
+  $('pool-style').textContent = p.style ? `Ton style : ${p.style}` : '';
+  $('pool-style').classList.toggle('hidden', !p.style);
+  $('pool-status').textContent = p.status === 'loading' ? 'Calcul des champions conseillés…' : p.status === 'error' ? `⚠️ ${p.error}` : (!p.list || !p.list.length ? 'Pas assez de données pour ce poste.' : '');
+  $('pool-list').innerHTML = (p.list || []).map((c) => poolItemHtml(c, { hover: true })).join('');
+}
+
+$('pool-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-pool-hover]');
+  if (!b) return;
+  b.disabled = true;
+  const r = await api.pool.hover(Number(b.dataset.poolHover));
+  if (r.ok) state.pool = r.state;
+  else $('pool-status').textContent = `⚠️ ${r.error}`;
+  renderPool();
+});
+api.pool.onState((st) => { state.pool = st; renderPool(); });
+
+// ===================== STATISTIQUES (façon OP.GG) =====================
+state.statsView = { group: 'ranked', count: '50', sort: { key: 'games', dir: -1 }, poolPos: null, pools: {} };
+const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const DIV = { IV: 0, III: 1, II: 2, I: 3 };
+const lpValue = (e) => { const t = TIER_ORDER.indexOf(e.tier); return t >= 7 ? 2800 + e.lp : t * 400 + (DIV[e.division] || 0) * 100 + e.lp; };
+const lpLabel = (v) => { const t = Math.min(7, Math.floor(v / 400)); if (t >= 7) return `${TIER_SHORT.MASTER}+ ${v - 2800} LP`; const d = Math.floor((v % 400) / 100); return `${TIER_SHORT[TIER_ORDER[t]]} ${['IV', 'III', 'II', 'I'][d]} ${v % 100} LP`; };
+
+function donut(rate, size = 96) {
+  const r = 38; const c = 2 * Math.PI * r;
+  return `<svg class="donut" viewBox="0 0 100 100" width="${size}" height="${size}">
+    <circle cx="50" cy="50" r="${r}" class="donut-bg"/>
+    <circle cx="50" cy="50" r="${r}" class="donut-fg ${rate >= 0.5 ? 'good' : 'bad'}" stroke-dasharray="${(rate * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="56" text-anchor="middle" class="donut-txt">${Math.round(rate * 100)}%</text></svg>`;
+}
+
+function radar(axes) {
+  const n = Playstyle.AXES.length; const cx = 120; const cy = 105; const R = 78;
+  const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
+  const ring = (v) => Playstyle.AXES.map((_, i) => pt(i, v).map((x) => x.toFixed(1)).join(',')).join(' ');
+  const poly = Playstyle.AXES.map((a, i) => pt(i, (axes[a.key] == null ? 0 : axes[a.key]) / 100).map((x) => x.toFixed(1)).join(',')).join(' ');
+  const labels = Playstyle.AXES.map((a, i) => {
+    const [x, y] = pt(i, 1.22);
+    const v = axes[a.key];
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" class="radar-lbl">${esc(a.label)}</text><text x="${x.toFixed(1)}" y="${(y + 12).toFixed(1)}" text-anchor="middle" class="radar-val">${v == null ? 'n/d' : v}</text>`;
+  }).join('');
+  return `<svg class="radar" viewBox="0 0 240 225">
+    ${[0.25, 0.5, 0.75, 1].map((v) => `<polygon points="${ring(v)}" class="radar-ring"/>`).join('')}
+    ${Playstyle.AXES.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="radar-ring"/>`; }).join('')}
+    <polygon points="${poly}" class="radar-area"/>${labels}</svg>`;
+}
+
+function rankBlock(label, q) {
+  if (!q || !q.tier || q.tier === 'NONE') return `<div class="st-rank"><div class="muted small">${label}</div><div class="st-rank-tier muted">Non classé</div></div>`;
+  const total = q.wins + q.losses;
+  return `<div class="st-rank"><div class="muted small">${label}</div>
+    <div class="st-rank-tier tier-${esc(q.tier.toLowerCase())}">${esc(TIER_LABELS[q.tier] || q.tier)}${isApex(q.tier) ? '' : ' ' + esc(q.division)}</div>
+    <div><b>${q.leaguePoints} LP</b> · <span class="small">${q.wins}V ${q.losses}D</span></div>
+    <div class="small ${total && q.wins / total >= 0.5 ? 'good' : 'bad'}">${total ? Math.round((q.wins / total) * 100) : 0} % de victoires</div></div>`;
+}
+
+async function loadStats() {
+  state.stats = await api.stats.get();
+  renderStats();
+}
+
+function renderStats() {
+  const st = state.stats;
+  const v = state.statsView;
+  const client = state.client || {};
+  const sum = client.summoner || {};
+  $('st-name').textContent = sum.gameName ? `${sum.gameName}#${sum.tagLine}` : 'Invocateur';
+  $('st-level').textContent = sum.summonerLevel ? `Niveau ${sum.summonerLevel}` : '';
+  $('st-icon').src = sum.profileIconId != null ? DDragon.profileIcon(sum.profileIconId) : '';
+  $('st-ranks').innerHTML = rankBlock('Classé Solo/Duo', client.ranked && client.ranked.solo) + rankBlock('Classé Flex', client.ranked && client.ranked.flex);
+
+  // Courbe des LP (relevés locaux à chaque connexion / fin de partie)
+  const lp = (st && st.lp) || [];
+  if (lp.length >= 2) {
+    const vals = lp.map(lpValue);
+    const lo = Math.min(...vals) - 20; const hi = Math.max(...vals) + 20;
+    const pts = vals.map((x, i) => `${((i / (vals.length - 1)) * 320).toFixed(1)},${(85 - ((x - lo) / (hi - lo)) * 80).toFixed(1)}`).join(' ');
+    $('st-lp-chart').innerHTML = `<polyline points="${pts}" class="lp-line"/>`;
+    const diff = vals[vals.length - 1] - vals[0];
+    $('st-lp-note').innerHTML = `${lpLabel(vals[0])} → <b>${lpLabel(vals[vals.length - 1])}</b> <span class="${diff >= 0 ? 'good' : 'bad'}">(${diff >= 0 ? '+' : ''}${diff} LP)</span> sur ${lp.length} relevés`;
+  } else {
+    $('st-lp-chart').innerHTML = '';
+    $('st-lp-note').textContent = 'La courbe se remplit au fil de tes parties classées (relevé à chaque connexion et fin de partie).';
+  }
+
+  $('st-groups').innerHTML = Common.QUEUE_GROUPS.map((g) => `<button class="btn st-group${v.group === g.key ? ' active' : ''}" data-st-group="${g.key}">${esc(g.label)}</button>`).join('');
+  $('st-count').value = v.count;
+  $('st-loading').textContent = st && st.loadingDetails ? 'Analyse détaillée des parties en cours…' : '';
+
+  const all = st ? st.games : [];
+  let games = Common.groupGames(all, v.group);
+  if (v.count !== 'all') games = games.slice(0, Number(v.count));
+  const profile = Playstyle.computeProfile(games, { details: st ? st.details : {}, roles: st ? st.roles : {}, ownTier: st && st.ownTier });
+  const empty = !profile.games;
+  $('st-empty').classList.toggle('hidden', !empty);
+  $('st-content').classList.toggle('hidden', empty);
+  if (empty) {
+    $('st-empty').textContent = st && all.length ? 'Aucune partie de la Faille de l\'invocateur dans cette catégorie.' : (client.connected ? 'Chargement de tes parties…' : 'Ouvre le client League : Rift Pulse lira tes parties et construira tes statistiques.');
+    return;
+  }
+
+  // Résumé
+  const sumK = profile.champions.reduce((a, c) => a + c.kills * c.games, 0) / profile.games;
+  const sumD = profile.champions.reduce((a, c) => a + c.deaths * c.games, 0) / profile.games;
+  const sumA = profile.champions.reduce((a, c) => a + c.assists * c.games, 0) / profile.games;
+  const raw = profile.raw;
+  $('st-summary').innerHTML = `
+    <div class="st-sum-top">${donut(profile.winRate)}
+      <div><div class="muted small">${profile.games} parties</div><div><b class="good">${profile.wins}V</b> <b class="bad">${profile.games - profile.wins}D</b></div>
+      <div class="st-kda">${sumK.toFixed(1)} / <span class="bad">${sumD.toFixed(1)}</span> / ${sumA.toFixed(1)}</div>
+      <div class="small"><b>${((sumK + sumA) / Math.max(0.1, sumD)).toFixed(2)}</b> KDA${raw.kp != null ? ` · <b>${Math.round(raw.kp * 100)} %</b> part. kills` : ''}</div></div></div>
+    <h4>Postes</h4>
+    ${profile.positions.map((p) => `<div class="st-pos"><span>${esc(p.label)}</span><span class="st-pos-bar"><i style="width:${Math.round(p.share * 100)}%"></i></span><span class="small">${p.games} · <b class="${p.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(p.winRate * 100)} %</b></span></div>`).join('')}
+    <h4>Par minute</h4>
+    <div class="st-permin"><span>CS <b>${raw.csPm.toFixed(1)}</b></span><span>Vision <b>${raw.visionPm.toFixed(2)}</b></span>${raw.dmgShare != null ? `<span>Dégâts <b>${Math.round(raw.dmgShare * 100)} %</b> de l'équipe</span>` : ''}</div>`;
+
+  // Style de jeu
+  const style = profile.style;
+  $('st-style').innerHTML = `
+    <h3>Ton style de jeu</h3>
+    <div class="style-label">${esc(style.label)}</div>
+    <p class="small">${esc(style.summary)}</p>
+    ${radar(profile.axes)}
+    ${style.strengths.length ? `<div class="small"><b class="good">Points forts :</b> ${style.strengths.map(esc).join(', ')}</div>` : ''}
+    ${style.weaknesses.length ? `<div class="small"><b class="bad">À travailler :</b> ${style.weaknesses.map(esc).join(', ')}</div>` : ''}
+    ${profile.classes.length ? `<h4>Types de champions joués</h4>${profile.classes.slice(0, 5).map((c) => `<div class="st-pos"><span>${esc(c.label)}</span><span class="st-pos-bar"><i style="width:${Math.round(c.share * 100)}%"></i></span><span class="small">${Math.round(c.share * 100)} % · <b class="${c.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(c.winRate * 100)} %</b></span></div>`).join('')}` : ''}
+    <div class="muted small">${profile.detailedGames < profile.games ? `Détail lu pour ${profile.detailedGames}/${profile.games} parties : les axes s'affinent au fil de l'analyse.` : `Basé sur ${profile.games} parties analysées en détail.`}</div>`;
+
+  // Tableau des champions
+  const cols = [
+    ['name', 'Champion'], ['games', 'Parties'], ['winRate', 'Victoires'], ['kda', 'KDA'], ['csPerMin', 'CS/min'],
+    ['goldPerMin', 'Or/min'], ['damagePerMin', 'Dégâts/min'], ['visionPerMin', 'Vision/min'], ['kp', 'Part. kills'],
+  ];
+  const champs = profile.champions.map((c) => ({ ...c, name: DDragon.championName(c.championId) }));
+  const { key, dir } = v.sort;
+  champs.sort((a, b) => (key === 'name' ? a.name.localeCompare(b.name) * -dir : ((a[key] ?? -1) - (b[key] ?? -1)) * dir) || b.games - a.games);
+  $('st-champs').innerHTML = `<thead><tr>${cols.map(([k, l]) => `<th data-st-sort="${k}" class="${key === k ? 'sorted' : ''}">${l}${key === k ? (dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}</tr></thead>
+    <tbody>${champs.map((c) => `<tr>
+      <td class="st-champ">${imgTag(DDragon.championIconById(c.championId), 'st-champ-icon', '')}<span><b>${esc(c.name)}</b><small>${esc(Playstyle.POSITION_LABELS[c.mainPosition] || '')}</small></span></td>
+      <td>${c.games}</td>
+      <td><span class="wr-cell"><span class="wr-bar"><i class="${c.winRate >= 0.5 ? 'bg-good' : 'bg-bad'}" style="width:${Math.round(c.winRate * 100)}%"></i></span><b class="${c.winRate >= 0.5 ? 'good' : 'bad'}">${Math.round(c.winRate * 100)} %</b><small class="muted">${c.wins}V ${c.losses}D</small></span></td>
+      <td><b class="${c.kda >= 3 ? 'good' : c.kda < 2 ? 'bad' : ''}">${c.kda.toFixed(2)}</b><small class="muted"> ${c.kills.toFixed(1)}/${c.deaths.toFixed(1)}/${c.assists.toFixed(1)}</small></td>
+      <td>${c.csPerMin.toFixed(1)}</td><td>${Math.round(c.goldPerMin)}</td><td>${Math.round(c.damagePerMin)}</td><td>${c.visionPerMin.toFixed(2)}</td>
+      <td>${c.kp != null ? `${Math.round(c.kp * 100)} %` : '—'}</td></tr>`).join('')}</tbody>`;
+
+  // Champion pool conseillé par poste
+  const posList = profile.positions.filter((p) => p.games >= 2).map((p) => p.position);
+  if (!posList.length && profile.mainRole) posList.push(profile.mainRole);
+  if (!v.poolPos || !posList.includes(v.poolPos)) v.poolPos = posList[0] || 'MIDDLE';
+  $('st-pool-tabs').innerHTML = posList.map((p) => `<button class="btn small-btn st-pool-tab${p === v.poolPos ? ' active' : ''}" data-st-pool="${p}">${esc(Playstyle.POSITION_LABELS[p])}</button>`).join('');
+  const cached = v.pools[v.poolPos];
+  if (cached) $('st-pool').innerHTML = cached.length ? cached.map((c) => poolItemHtml(c)).join('') : '<div class="muted small">Pas assez de données pour ce poste.</div>';
+  else {
+    $('st-pool').innerHTML = '<div class="muted small">Calcul…</div>';
+    const pos = v.poolPos;
+    api.stats.poolForPosition(pos).then((r) => {
+      v.pools[pos] = r.ok ? r.list : [];
+      if (state.tab === 'stats' && v.poolPos === pos) renderStats();
+    });
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-st-group]');
+  if (g) { state.statsView.group = g.dataset.stGroup; renderStats(); return; }
+  const so = e.target.closest('[data-st-sort]');
+  if (so) {
+    const s2 = state.statsView.sort;
+    state.statsView.sort = { key: so.dataset.stSort, dir: s2.key === so.dataset.stSort ? -s2.dir : -1 };
+    renderStats();
+    return;
+  }
+  const pt = e.target.closest('[data-st-pool]');
+  if (pt) { state.statsView.poolPos = pt.dataset.stPool; renderStats(); }
+});
+$('st-count').addEventListener('change', (e) => { state.statsView.count = e.target.value; renderStats(); });
+api.stats.onUpdated((st) => { state.stats = st; state.statsView.pools = {}; if (state.tab === 'stats') renderStats(); });
+loadStats();
 
 // ===================== EN PARTIE =====================
 const itemsGold = (p) => (p.items || []).reduce((sum, it) => sum + DDragon.itemGold(it.itemID) * (it.count || 1), 0);
@@ -892,7 +1100,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update, pool: init.pool,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';

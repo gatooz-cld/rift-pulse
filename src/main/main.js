@@ -10,6 +10,10 @@ const { JUNGLE_CAMPS, effectiveRules, observeGame } = require('../shared/objecti
 const { OpggClient } = require('./opgg');
 const { BuildAdvisor } = require('./builds');
 const { Updater } = require('./updater');
+const { PlayerStore } = require('./playerStore');
+const { gameDetailsSummary } = require('./gameStats');
+const { PoolAdvisor } = require('./poolAdvisor');
+const Playstyle = require('../shared/playstyle');
 const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
@@ -65,7 +69,58 @@ const opgg = new OpggClient({
   url: process.env.RIFT_PULSE_OPGG_URL || (MOCK ? 'http://127.0.0.1:2996/mcp' : undefined),
 });
 const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings });
+const pool = new PoolAdvisor({ watcher: clientWatcher, opgg, builds: advisor, getProfile: () => currentProfile() });
 const updater = new Updater({ app, enabled: app.isPackaged && !MOCK });
+const store = new PlayerStore(app.getPath('userData'));
+
+// ---------- Style de jeu et statistiques ----------
+let profileCache = null;
+function gamesWithPositions() {
+  const det = store.details();
+  return store.games().map((g) => (det[g.gameId] && det[g.gameId].position ? { ...g, position: det[g.gameId].position } : g));
+}
+function championRoles() {
+  const map = {};
+  for (const c of Object.values(advisor.champions || {})) map[c.id] = c.roles || [];
+  if (Object.keys(map).length) store.data.roles = map; // gardé pour le mode hors client
+  return Object.keys(map).length ? map : (store.data.roles || {});
+}
+function ownTier() {
+  const solo = (clientWatcher.getState().ranked || {}).solo;
+  return solo && solo.tier && solo.tier !== 'NONE' ? solo.tier : null;
+}
+function currentProfile() {
+  if (!profileCache) profileCache = Playstyle.computeProfile(gamesWithPositions(), { details: store.details(), roles: championRoles(), ownTier: ownTier() });
+  return profileCache;
+}
+function statsPayload() {
+  return { games: gamesWithPositions(), details: store.details(), lp: store.lp(), roles: championRoles(), ownTier: ownTier(), loadingDetails: detailsRunning };
+}
+function statsChanged() {
+  profileCache = null;
+  broadcast('stats:updated', statsPayload());
+}
+
+// Lit en arrière-plan le détail des parties pas encore analysées (KP, écarts à 10 min…)
+let detailsRunning = false;
+async function loadMissingDetails() {
+  const puuid = clientWatcher.summoner && clientWatcher.summoner.puuid;
+  if (detailsRunning || !clientWatcher.connected || !puuid) return;
+  detailsRunning = true;
+  try {
+    const todo = store.missingDetails(Playstyle.SR_QUEUES, 40);
+    let n = 0;
+    for (const g of todo) {
+      if (!clientWatcher.connected || shared.champSelect || liveWatcher.status === 'ingame') break; // jamais pendant une sélection ou une partie
+      try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid)) || {}); } catch (_) { store.setDetails(g.gameId, {}); }
+      if (++n % 8 === 0) statsChanged();
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  } finally {
+    detailsRunning = false;
+    statsChanged();
+  }
+}
 
 // Redémarre pour installer la mise à jour (refusé pendant une partie)
 function installUpdate() {
@@ -180,6 +235,10 @@ async function refreshHistory() {
   try {
     const games = await lcu.history(50);
     shared.history = { games, rates: historyRates(games), loadedAt: Date.now(), error: null };
+    const puuid = clientWatcher.summoner && clientWatcher.summoner.puuid;
+    store.setPlayer(puuid);
+    store.mergeGames(games);
+    advisor._championMap().catch(() => {}).finally(() => { statsChanged(); loadMissingDetails(); });
   } catch (e) {
     shared.history = { ...shared.history, error: e.message };
   }
@@ -195,6 +254,7 @@ function startChampSelectPolling() {
       shared.champSelect = await lcu.champSelect();
       broadcast('champselect', shared.champSelect);
       advisor.update(shared.champSelect).catch(() => {});
+      pool.update(shared.champSelect).catch(() => {});
     } catch (_) { /* session pas encore prête */ }
     champSelectTimer = setTimeout(poll, 2000);
   };
@@ -208,7 +268,9 @@ function stopChampSelectPolling() {
     broadcast('champselect', null);
   }
   advisor.reset();
+  pool.reset();
   broadcast('builds', advisor.getState());
+  broadcast('pool', pool.getState());
 }
 
 // Raccourci Ctrl+Maj+B : applique la build proposée (le joueur est dans le client, pas dans l'app)
@@ -339,6 +401,7 @@ let lastGameData = null;
 function wireWatchers() {
   clientWatcher.on('connected', (state) => {
     broadcast('client:state', state);
+    if (state.ranked) store.addLp(state.ranked.solo);
     userHidden = false;
     showWindow();
     refreshTray();
@@ -357,7 +420,10 @@ function wireWatchers() {
     if (phase === 'InProgress' || phase === 'GameStart') loadPlayersInfo();
     if (phase === 'EndOfGame' || (previous === 'InProgress' && phase !== 'InProgress')) setTimeout(refreshHistory, 3000);
   });
-  clientWatcher.on('profile', (state) => broadcast('client:state', state));
+  clientWatcher.on('profile', (state) => {
+    broadcast('client:state', state);
+    if (state.ranked) store.addLp(state.ranked.solo);
+  });
   clientWatcher.on('disconnected', () => {
     broadcast('client:state', clientWatcher.getState());
     stopChampSelectPolling();
@@ -428,6 +494,7 @@ ipcMain.handle('app:get-state', () => ({
   display: shared.display,
   packaged: app.isPackaged,
   builds: advisor.getState(),
+  pool: pool.getState(),
   update: updater.getState(),
   hotkeys: { toggleOverlay: HOTKEYS.toggleOverlay, unlockOverlay: HOTKEYS.unlockOverlay, applyBuild: HOTKEYS.applyBuild, camps: JUNGLE_CAMPS.map((c) => ({ id: c.id, label: c.label, key: HOTKEYS.camp(c.hotkey) })) },
 }));
@@ -438,9 +505,19 @@ ipcMain.handle('app:set-always-on-top', (_e, value) => {
 ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
 ipcMain.handle('update:check', () => updater.check());
 ipcMain.handle('update:install', () => installUpdate());
+ipcMain.handle('stats:get', () => statsPayload());
+ipcMain.handle('stats:pool-for-position', async (_e, position) => {
+  try { return { ok: true, list: await pool.forPosition(position) }; } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('pool:hover', async (_e, id) => { try { return { ok: true, state: await pool.hover(Number(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('builds:apply', async (_e, opts) => { try { return { ok: true, state: await advisor.apply(opts || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('builds:select-page', (_e, i) => advisor.selectPage(Number(i) || 0));
-ipcMain.handle('builds:override', (_e, o) => advisor.setOverride(o || {}));
+ipcMain.handle('builds:override', async (_e, o) => {
+  const st = await advisor.setOverride(o || {});
+  pool.lastKey = null;
+  if (shared.champSelect) pool.update(shared.champSelect).catch(() => {});
+  return st;
+});
 ipcMain.handle('coach:list', () => ({ dir: coachExport.dir, files: coachExport.list(), chatMessage: CHAT_MESSAGE }));
 ipcMain.handle('coach:export-game', async (_e, gameId) => {
   try {
@@ -492,6 +569,7 @@ app.on('window-all-closed', (e) => e.preventDefault());
 app.whenReady().then(() => {
   // Exports pour Claude : Documents\Rift Pulse\Analyses
   advisor.on('state', (st) => broadcast('builds', st));
+  pool.on('state', (st) => broadcast('pool', st));
   updater.on('state', (st) => { broadcast('update:state', st); refreshTray(); });
   updater.on('ready', (version) => {
     if (Notification.isSupported()) {

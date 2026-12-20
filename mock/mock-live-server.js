@@ -185,6 +185,11 @@ const lcuState = {
 };
 const CHAMP_ALIASES = { 103: 'Ahri', 64: 'LeeSin', 86: 'Garen', 222: 'Jinx', 412: 'Thresh', 238: 'Zed', 121: 'Khazix', 516: 'Ornn', 81: 'Ezreal', 267: 'Nami', 4: 'TwistedFate', 61: 'Orianna', 7: 'Leblanc', 157: 'Yasuo', 777: 'Yone', 555: 'Pyke', 91: 'Talon' };
 const CHAMP_NAMES = { 64: 'Lee Sin', 121: 'Kha\'Zix', 4: 'Twisted Fate', 7: 'LeBlanc' };
+const CHAMP_ROLES = {
+  103: ['mage', 'assassin'], 64: ['fighter', 'assassin'], 86: ['fighter', 'tank'], 222: ['marksman'], 412: ['support', 'tank'], 238: ['assassin'],
+  121: ['assassin'], 516: ['tank'], 81: ['marksman', 'mage'], 267: ['support', 'mage'], 4: ['mage'], 61: ['mage'], 7: ['assassin', 'mage'],
+  157: ['fighter', 'assassin'], 777: ['assassin', 'fighter'], 555: ['support', 'assassin'], 91: ['assassin'],
+};
 
 function lcuWrite(method, path, body) {
   lcuState.calls.push({ method, path, body });
@@ -215,7 +220,8 @@ function champSelectSession(elapsed) {
   const team = (side) => ROSTER.map((p, i) => ({ p, i })).filter(({ p }) => p[0] === side).map(({ p, i }, k) => ({
     cellId: side === 'ORDER' ? k : k + 5,
     assignedPosition: side === 'ORDER' ? posOf[p[4]] : '', // Riot masque les postes adverses en classée
-    championId: step > k + (side === 'ORDER' ? 0 : 1) ? CHAMP_IDS[p[3]] : 0,
+    // Le joueur (toi) choisit en dernier, pour laisser voir les champions conseillés
+    championId: (side === 'ORDER' && i === ME ? step > 6 : step > k + (side === 'ORDER' ? 0 : 1)) ? CHAMP_IDS[p[3]] : 0,
     championPickIntent: CHAMP_IDS[p[3]],
     puuid: side === 'ORDER' ? puuid(i) : '',
     ...(side === 'ORDER' && i === ME ? lcuState.mySpells : {}),
@@ -245,7 +251,7 @@ function gameDetails(gameId) {
       participantId: id, teamId: i < 5 ? 100 : 200, championId: CHAMP_IDS[p[3]],
       timeline: { lane: lanes[i % 5][0], role: lanes[i % 5][1] },
       stats: {
-        win: (i < 5) === g.participants[0].stats.win, kills: Math.floor(r() * 9), deaths: 1 + Math.floor(r() * 7), assists: Math.floor(r() * 12),
+        win: (i < 5) === g.participants[0].stats.win, kills: 2 + Math.floor(r() * 8), deaths: 1 + Math.floor(r() * 7), assists: Math.floor(r() * 12),
         totalMinionsKilled: Math.floor(m * (support ? 1 : 6 + r())), neutralMinionsKilled: i % 5 === 1 ? Math.floor(m * 5) : 0,
         goldEarned: Math.floor(m * (330 + r() * 100)), totalDamageDealtToChampions: Math.floor(m * 700 * (0.5 + r())), visionScore: Math.floor(m * (support ? 2 : 0.7)),
         champLevel: 12 + Math.floor(r() * 6), item0: 3020, item1: 6655,
@@ -292,7 +298,7 @@ function lcuRoute(path, elapsed) {
   if (path === '/lol-gameflow/v1/gameflow-phase') return phaseAt(elapsed);
   if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME), summonerId: 98765, accountId: 1234 };
   if (path === '/lol-patch/v1/game-version') return '16.23.712.4321';
-  if (path === '/lol-game-data/assets/v1/champion-summary.json') return [{ id: -1, alias: 'None', name: 'Aucun' }, ...Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias }))];
+  if (path === '/lol-game-data/assets/v1/champion-summary.json') return [{ id: -1, alias: 'None', name: 'Aucun' }, ...Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias, roles: CHAMP_ROLES[id] || [] }))];
   if (path === '/lol-perks/v1/pages') return lcuState.perkPages;
   if (path === '/lol-perks/v1/currentpage') return lcuState.perkPages.find((p) => p.current) || null;
   if (/^\/lol-item-sets\/v1\/item-sets\/\d+\/sets$/.test(path)) return lcuState.itemSets;

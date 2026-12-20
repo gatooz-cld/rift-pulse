@@ -35,7 +35,7 @@ class BuildAdvisor extends EventEmitter {
     if (this.champions) return this.champions;
     const list = await this.watcher.request('/lol-game-data/assets/v1/champion-summary.json', 8000);
     this.champions = {};
-    for (const c of list || []) if (c.id > 0) this.champions[c.id] = { id: c.id, alias: c.alias, name: c.name };
+    for (const c of list || []) if (c.id > 0) this.champions[c.id] = { id: c.id, alias: c.alias, name: c.name, roles: c.roles || [] };
     return this.champions;
   }
 

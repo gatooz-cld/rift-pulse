@@ -24,6 +24,15 @@ contextBridge.exposeInMainWorld('riftPulse', {
     install: () => ipcRenderer.invoke('update:install'),
     onState: (cb) => subscribe('update:state', cb),
   },
+  stats: {
+    get: () => ipcRenderer.invoke('stats:get'),
+    poolForPosition: (pos) => ipcRenderer.invoke('stats:pool-for-position', pos),
+    onUpdated: (cb) => subscribe('stats:updated', cb),
+  },
+  pool: {
+    hover: (id) => ipcRenderer.invoke('pool:hover', id),
+    onState: (cb) => subscribe('pool', cb),
+  },
   builds: {
     apply: (opts) => ipcRenderer.invoke('builds:apply', opts),
     selectPage: (i) => ipcRenderer.invoke('builds:select-page', i),

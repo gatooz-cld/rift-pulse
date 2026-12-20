@@ -266,6 +266,62 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   st = await adv.setOverride({ opponentId: 0 });
   assert.strictEqual(st.build.source, 'meta');
   assert.strictEqual(skillPriority(['Q', 'W', 'E', 'Q', 'Q', 'R', 'Q', 'W', 'Q', 'W', 'R', 'W', 'W', 'E', 'E']), 'Q > W > E');
+  // ---------- Style de jeu, stockage, champions conseillés ----------
+  const Playstyle = require('../src/shared/playstyle');
+  const { PlayerStore } = require('../src/main/playerStore');
+  const { gameDetailsSummary } = require('../src/main/gameStats');
+  const { PoolAdvisor } = require('../src/main/poolAdvisor');
+  const tmpStore = fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-store-'));
+  const pstore = new PlayerStore(tmpStore);
+  const lcu2 = new LcuData(w2);
+  const hist2 = await lcu2.history(50);
+  pstore.setPlayer(w2.summoner.puuid);
+  assert.strictEqual(pstore.mergeGames(hist2), 50);
+  assert.strictEqual(pstore.mergeGames(hist2.slice(0, 10)), 0, 'pas de doublons');
+  const det = await gameDetailsSummary(w2, hist2[0].gameId, w2.summoner.puuid);
+  assert.strictEqual(det.position, 'MIDDLE');
+  assert.ok(det.kp > 0 && det.kp <= 1 && det.damageShare > 0);
+  assert.strictEqual(det.earlyDeaths, 1); // mort à 7:12 (la 2e est à 16:05)
+  assert.strictEqual(det.soloKills, 0);
+  assert.ok(det.csDiff10 !== null && det.goldDiff10 !== null);
+  for (const g of pstore.missingDetails(Playstyle.SR_QUEUES, 40)) pstore.setDetails(g.gameId, await gameDetailsSummary(w2, g.gameId, w2.summoner.puuid));
+  const reloaded = new PlayerStore(tmpStore);
+  assert.strictEqual(reloaded.games().length, 50, 'parties conservées sur disque');
+  const champMap = await adv._championMap();
+  const rolesMap = Object.fromEntries(Object.values(champMap).map((c) => [c.id, c.roles]));
+  const prof = Playstyle.computeProfile(reloaded.games(), { details: reloaded.details(), roles: rolesMap, ownTier: 'PLATINUM' });
+  assert.ok(prof.games >= 30, `parties de la Faille : ${prof.games}`);
+  assert.strictEqual(prof.mainRole, 'MIDDLE');
+  assert.ok(Playstyle.AXES.every((x) => prof.axes[x.key] === null || (prof.axes[x.key] >= 0 && prof.axes[x.key] <= 100)));
+  assert.ok(prof.style.label && prof.style.summary);
+  assert.strictEqual(prof.classes[0].cls, 'mage');
+  assert.ok(prof.champions[0].championId === 103 && prof.champions[0].kp > 0);
+  // Classement : un champion très joué et gagnant passe devant un inconnu ; l'exclusion marche
+  const champsForScore = Object.fromEntries(Object.values(champMap).map((c) => [c.id, { name: c.name, roles: c.roles }]));
+  const rec = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [{ championId: 238, tier: 1, winRate: 0.51, roleRate: 0.9, games: 50000 }, { championId: 91, tier: 2, roleRate: 0.9, games: 50000 }], excluded: new Set([4]) });
+  assert.ok(rec.every((c) => Number.isFinite(c.score)), 'taux de victoire méta manquant toléré');
+  assert.ok(rec.length >= 3 && rec.every((c) => c.championId !== 4));
+  assert.ok(rec.find((c) => c.championId === 103).score > 0.4);
+  const withVs = Playstyle.recommendPool({ position: 'MIDDLE', profile: prof, champions: champsForScore, meta: [], vsOpponent: { 103: { winRate: 0.56, games: 3000 }, 238: { winRate: 0.42, games: 3000 } }, opponentName: 'Zed' });
+  const ahriR = withVs.find((c) => c.championId === 103);
+  assert.ok(ahriR.reasons.some((r) => r.text.includes('contre Zed')));
+  // Conseiller en sélection (faux client + faux OP.GG)
+  const pool = new PoolAdvisor({ watcher: w2, opgg: opggClient, builds: adv, getProfile: () => prof });
+  adv.override.opponentId = null;
+  const psel = await pool.update({
+    myTeam: [{ cellId: 0, isMe: true, position: 'MIDDLE', championId: 0, locked: false }],
+    theirTeam: [{ cellId: 5, position: '', championId: 238, locked: true }, { cellId: 6, position: '', championId: 412, locked: true }],
+    bans: [7],
+  });
+  assert.strictEqual(psel.status, 'ready');
+  assert.strictEqual(psel.opponentName, 'Zed');
+  assert.ok(psel.list.length >= 3 && psel.list.every((c) => c.championId !== 238 && c.championId !== 7), 'ni champion pris ni banni');
+  assert.ok(psel.list.every((c) => Number.isFinite(c.score)), 'scores valides');
+  const fp = await pool.forPosition('MIDDLE');
+  assert.ok(fp.length >= 3);
+  await pool.hover(psel.list[0].championId).catch((e) => assert.ok(/moment/.test(e.message)));
+  console.log(`✓ Style de jeu « ${prof.style.label} » (${prof.games} parties), champions conseillés : ${psel.list.slice(0, 3).map((c) => c.name).join(', ')}`);
+
   w2.stop(); mock2.opggServer.close(); mock2.lcuServer.close();
   console.log('✓ Build en sélection : adversaire deviné (Zed), runes + sorts + set d\'objets appliqués, page remplacée sans doublon');
 

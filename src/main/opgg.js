@@ -263,15 +263,32 @@ class OpggClient {
     });
   }
 
+  // Bilan de l'adversaire contre chaque champion de la lane (un seul appel) :
+  // renvoie { championId: { winRate du candidat CONTRE l'adversaire, games } }
+  vsOpponent({ opponentAlias, position }) {
+    return this._cached(`vs|${opponentAlias}|${position}`, 3600e3, async () => {
+      const text = await this.callTool('lol_get_lane_matchup_guide', {
+        position, my_champion: toOpggName(opponentAlias), opponent_champion: toOpggName(opponentAlias === 'Ahri' ? 'Zed' : 'Ahri'), lang: this.lang,
+      });
+      const d = (JSON.parse(text).data) || {};
+      const out = {};
+      for (const c of asList(d.counters)) {
+        // « win » = victoires de l'adversaire contre ce champion
+        if (c.play >= 100) out[c.champion_id] = { winRate: 1 - c.win / c.play, games: c.play };
+      }
+      return out;
+    });
+  }
+
   // Champions joués à un poste (pour deviner l'adversaire de lane en sélection)
   laneMeta(position) {
     return this._cached(`meta|${position}`, 6 * 3600e3, async () => {
       const text = await this.callTool('lol_list_lane_meta_champions', {
-        position, desired_output_fields: [`data.positions.${position}[].{champion,role_rate,play,tier}`],
+        position, desired_output_fields: [`data.positions.${position}[].{champion,role_rate,play,tier,win_rate,pick_rate,ban_rate}`],
       });
       const parsed = parseRepr(text);
       const list = (parsed.data && parsed.data.positions && parsed.data.positions[position]) || [];
-      return list.map((c) => ({ name: c.champion, roleRate: c.role_rate, games: c.play, tier: c.tier }));
+      return list.map((c) => ({ name: c.champion, roleRate: c.role_rate, games: c.play, tier: c.tier, winRate: c.win_rate, pickRate: c.pick_rate, banRate: c.ban_rate }));
     });
   }
 }

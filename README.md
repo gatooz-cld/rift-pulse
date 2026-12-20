@@ -11,6 +11,17 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - Profil, rang Solo/Duo et Flex (LP, % de victoires) et forme récente (10 dernières parties).
 - **Sélection des champions** : rang et % de victoires de tes alliés, picks et intentions de pick des deux équipes.
 
+### Ton style de jeu et ton champion pool
+- Rift Pulse lit tes parties (historique du client) et le **détail de chacune** (participation aux kills, part des dégâts, écarts de CS et d'or à 10 min avec ton adversaire, kills en solo, morts avant 14 min). Il garde tout en mémoire : les statistiques s'enrichissent au fil des parties, au-delà des 50 dernières.
+- Il en déduit **ton style de jeu** : 6 axes de 0 à 100 (agressivité, farm, vision, survie, jeu d'équipe, early game), tes types de champions préférés et un profil (« Carry agressif », « Scaleur patient », « Joueur d'équipe »…), avec tes points forts et ce qu'il faut travailler.
+- **À chaque sélection des champions**, avant que tu choisisses, il te **conseille des champions** pour ton poste et contre ton adversaire de lane (connu ou deviné). Le classement combine tes résultats sur le champion, son niveau dans la méta du patch, le match-up contre ton adversaire (OP.GG) et ton style. Les champions bannis, pris ou survolés par les autres sont exclus. Le bouton **Survoler** le présélectionne dans le client sans le verrouiller.
+
+### Statistiques (façon OP.GG)
+- Rangs Solo/Duo et Flex, **courbe d'évolution des LP**, filtre par type de partie (classées, Solo/Duo, Flex, Draft…) et par nombre de parties.
+- Victoires (anneau), KDA moyen, participation aux kills, **postes joués** avec leur taux de victoire, stats par minute.
+- **Tableau des champions triable** : parties, victoires, KDA, CS/min, or/min, dégâts/min, vision/min, participation aux kills.
+- **Ton style de jeu** (radar à 6 axes) et **ton champion pool conseillé par poste** (valeurs sûres et champions à essayer).
+
 ### Sélection des champions : build en un clic
 - Dès que tu survoles ou verrouilles ton champion, Rift Pulse affiche la **build populaire du patch actuel** (statistiques OP.GG) : plusieurs **pages de runes** (taux de victoire et de présence), **sorts d'invocateur**, **objets de départ, principaux, bottes et situationnels**, **ordre des compétences**.
 - Elle s'**adapte à ton adversaire de lane** : en classée Riot masque les postes adverses, donc Rift Pulse devine ton vis-à-vis parmi les picks ennemis (champion le plus joué à ton poste), avec le taux de victoire du match-up, l'avantage en lane et un conseil. Tu peux choisir un autre adversaire, ou « Aucun » pour la build méta générale.
@@ -128,6 +139,7 @@ npm run dist
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
 | `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |
 | `src/main/csEstimator.js` | CS en temps réel à partir de l'or |
+| `src/shared/playstyle.js`, `src/main/poolAdvisor.js`, `src/main/gameStats.js`, `src/main/playerStore.js` | Style de jeu, champions conseillés, détail des parties, mémoire locale des parties et des LP |
 | `src/main/opgg.js`, `src/main/builds.js` | Builds méta et match-ups (OP.GG), application des runes, sorts et sets d'objets dans le client |
 | `src/main/settings.js` | Réglages sauvegardés (niveau de comparaison, overlay) |
 | `src/main/main.js` | Fenêtres, zone de notification, raccourcis, IPC |
