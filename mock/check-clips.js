@@ -24,6 +24,8 @@ const { ClipRecorder, ffmpegBinary } = require('../src/main/clipRecorder');
   if (!rec.proc) { console.error('Impossible de filmer l\'écran ici'); process.exit(2); }
   console.log('Façon de filmer :', rec.inputKind, '· encodeur :', rec.encoder);
   await new Promise((r) => setTimeout(r, 7000));
+  console.log('Morceaux en mémoire :', rec.segments.length, rec.segments.slice(-3).map((x) => `${x.file} ${Math.round((Date.now() - x.end) / 100) / 10}s`).join(' | '));
+  try { console.log('list.csv :', fs.readFileSync(path.join(rec.tmp, 'list.csv'), 'utf8').trim().split(/\r?\n/).slice(-3).join(' ; ')); } catch (e) { console.log('list.csv illisible :', e.message); }
   rec.clip({ at: Date.now() - 1000, before: 4, after: 2, type: 'death', label: 'Test', gameTime: 60 });
   const s = await rec.stop();
   const c = s && s.clips[0];

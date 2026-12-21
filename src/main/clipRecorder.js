@@ -69,7 +69,6 @@ class ClipRecorder extends EventEmitter {
     this.session = null; // { dir, gameId, clips: [] }
     this.status = { state: 'idle', message: 'En attente d\'une partie' };
     this._listSize = 0;
-    this._wallBase = null;
   }
 
   available() { return Boolean(this.bin && fs.existsSync(this.bin)); }
@@ -148,7 +147,7 @@ class ClipRecorder extends EventEmitter {
   // Lance FFmpeg ; réussi si le premier morceau arrive en moins de 8 s
   _launch(args) {
     return new Promise((resolve) => {
-      this.segments = []; this._listSize = 0; this._wallBase = null; this._lastError = null;
+      this.segments = []; this._listSize = 0; this._lastError = null;
       const proc = spawn(this.bin, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
       let err = '';
       proc.stderr.on('data', (b) => { err = (err + b).slice(-2000); });
@@ -172,20 +171,33 @@ class ClipRecorder extends EventEmitter {
     });
   }
 
-  // Liste des morceaux terminés (FFmpeg ajoute une ligne quand un morceau est fini)
+  // Liste des morceaux terminés (FFmpeg ajoute une ligne quand un morceau est fini).
+  // L'heure réelle d'un morceau = le moment où sa ligne apparaît (sa fin),
+  // moins sa durée : on ne dépend pas des horodatages internes de FFmpeg
+  // (sous Windows, la capture GDI les compte depuis l'heure du système).
   _readList() {
     let txt;
     try { txt = fs.readFileSync(path.join(this.tmp, 'list.csv'), 'utf8'); } catch (_) { return; }
     if (txt.length === this._listSize) return;
     this._listSize = txt.length;
-    const rows = txt.split(/\r?\n/).filter(Boolean).map((l) => { const [file, s, e] = l.split(','); return { file, s: Number(s), e: Number(e) }; }).filter((r) => r.file && !Number.isNaN(r.e));
-    if (!rows.length) return;
-    // Heure réelle du début de l'enregistrement : le dernier morceau vient de se terminer
-    if (this._wallBase == null) this._wallBase = Date.now() - rows[rows.length - 1].e * 1000;
+    const rows = txt.split(/\r?\n/).filter(Boolean).map((l) => { const [file, s, e] = l.split(','); return { file, dur: Math.max(0, Number(e) - Number(s)) || SEGMENT }; }).filter((r) => r.file);
     const known = new Set(this.segments.map((x) => x.file));
-    for (const r of rows) {
-      if (known.has(r.file)) continue;
-      this.segments.push({ file: r.file, start: this._wallBase + r.s * 1000, end: this._wallBase + r.e * 1000 });
+    const fresh = rows.filter((r) => !known.has(r.file));
+    if (!fresh.length) return;
+    // Plusieurs nouveaux morceaux d'un coup : on les place bout à bout jusqu'à maintenant
+    let end = Date.now();
+    const placed = [];
+    for (const r of fresh.slice().reverse()) {
+      const prev = this.segments.length ? this.segments[this.segments.length - 1].end : null;
+      placed.unshift({ file: r.file, start: end - r.dur * 1000, end });
+      end -= r.dur * 1000;
+      if (prev != null && end < prev) end = prev;
+    }
+    // Continuité : un morceau commence où le précédent finit
+    for (const seg of placed) {
+      const prev = this.segments[this.segments.length - 1];
+      if (prev && Math.abs(seg.start - prev.end) < 1500) seg.start = prev.end;
+      this.segments.push(seg);
     }
   }
 
@@ -227,7 +239,11 @@ class ClipRecorder extends EventEmitter {
   async _finish(c) {
     this.pending = this.pending.filter((x) => x !== c);
     const parts = this.segments.filter((s) => s.end > c.from && s.start < c.to);
-    if (!parts.length) return;
+    if (!parts.length) {
+      const span = this.segments.length ? `${new Date(this.segments[0].start).toISOString()} → ${new Date(this.segments[this.segments.length - 1].end).toISOString()}` : 'aucun';
+      this.emit('warn', `Clip « ${summarize(c.moments)} » sans images (morceaux disponibles : ${span})`);
+      return;
+    }
     const session = this.session;
     fs.mkdirSync(session.dir, { recursive: true });
     const mm = (t) => (t == null ? '' : `${String(Math.floor(t / 60)).padStart(2, '0')}m${String(Math.floor(t % 60)).padStart(2, '0')}`);
