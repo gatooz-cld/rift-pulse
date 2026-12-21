@@ -69,6 +69,16 @@ contextBridge.exposeInMainWorld('riftPulse', {
     champions: () => ipcRenderer.invoke('lane:champions'),
     onAdvice: (cb) => subscribe('lane:advice', cb),
   },
+  clips: {
+    status: () => ipcRenderer.invoke('clips:status'),
+    forGame: (id) => ipcRenderer.invoke('clips:for-game', id),
+    set: (patch) => ipcRenderer.invoke('clips:set', patch),
+    play: (dir, file) => ipcRenderer.invoke('clips:play', dir, file),
+    show: (dir, file) => ipcRenderer.invoke('clips:show', dir, file),
+    openFolder: () => ipcRenderer.invoke('clips:open-folder'),
+    onStatus: (cb) => subscribe('clips:status', cb),
+    onNew: (cb) => subscribe('clips:new', cb),
+  },
   recap: {
     forGame: (id) => ipcRenderer.invoke('recap:for-game', id),
     dismiss: () => ipcRenderer.invoke('recap:dismiss'),

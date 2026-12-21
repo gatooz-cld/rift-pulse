@@ -362,6 +362,7 @@
                 </li>
                 <li>Envoie le message. Le fichier contient déjà les instructions ; tu peux aussi écrire : « <span id="coach-msg"></span> » <button class="btn small-btn" id="coach-copy-msg">Copier</button></li>
               </ol>
+              <div id="coach-clips" class="coach-clips hidden"></div>
               <div id="coach-feedback" class="small good"></div>
               <details class="coach-preview">
                 <summary>Aperçu de ce qui sera envoyé à Claude</summary>
@@ -438,6 +439,24 @@
           <p class="muted small">Clique sur un raccourci puis appuie sur la nouvelle combinaison (avec <kbd>Ctrl</kbd>, <kbd>Alt</kbd> et/ou <kbd>Maj</kbd>). <kbd>Échap</kbd> annule.</p>
           <table id="hotkeys" class="hotkeys"></table>
           <div id="hk-failed" class="small bad"></div>
+        </div>
+        <div class="card" id="clips-card">
+          <div class="row-between"><h3>🎬 Clips vidéo des moments clés</h3><span id="clips-rec" class="pill hidden">REC</span></div>
+          <p class="muted small">Pendant tes parties, Rift Pulse filme l'écran en continu et garde seulement la dernière minute et demie. À chaque moment clé, il enregistre le passage, avec les secondes d'avant : ta mort (10 s avant → 3 s après), tes kills, les objectifs (12 s avant), et les combats d'équipe (dès 3 kills en 20 s : 10 s avant le premier kill, jusqu'à la fin du combat). Les clips sont sans son et rangés par partie dans <b>Documents\Rift Pulse\Clips</b>. L'encodeur de ta carte graphique est utilisé s'il y en a un, pour gêner le jeu le moins possible.</p>
+          <label class="check"><input type="checkbox" id="clips-enabled"> Enregistrer les moments clés de mes parties</label>
+          <div class="clips-moments">
+            <label class="check"><input type="checkbox" data-clip-moment="deaths"> Mes morts</label>
+            <label class="check"><input type="checkbox" data-clip-moment="kills"> Mes kills et assistances</label>
+            <label class="check"><input type="checkbox" data-clip-moment="objectives"> Objectifs (dragon, Nashor, Héraut, larves)</label>
+            <label class="check"><input type="checkbox" data-clip-moment="fights"> Combats d'équipe</label>
+          </div>
+          <div class="clips-row">
+            <label>Qualité <select id="clips-quality" class="select"><option value="720p">720p (léger)</option><option value="1080p">1080p (plus lourd)</option></select></label>
+            <label>Place maximale <select id="clips-max" class="select"><option value="5">5 Go</option><option value="10">10 Go</option><option value="20">20 Go</option><option value="50">50 Go</option></select></label>
+            <button class="btn" id="clips-folder">📁 Ouvrir le dossier des clips</button>
+          </div>
+          <div id="clips-status" class="small muted"></div>
+          <p class="muted small">Au-delà de la place maximale, les clips des parties les plus anciennes sont effacés. Une partie classique donne en général 10 à 25 clips de 15 à 30 s (environ 5 à 15 Mo chacun en 720p).</p>
         </div>
         <div class="card">
           <h3>Traduction des conseils OP.GG</h3>

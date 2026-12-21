@@ -25,6 +25,8 @@ const DEFAULTS = {
   objectiveFirst: {},
   objectiveStats: {},
   currentPatch: null,
+  // Clips vidéo des moments clés (src/main/clipRecorder.js)
+  clips: { enabled: true, quality: '720p', fps: 30, maxGb: 10, moments: { deaths: true, kills: true, objectives: true, fights: true } },
 };
 
 class Settings extends EventEmitter {

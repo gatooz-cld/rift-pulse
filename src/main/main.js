@@ -1,9 +1,9 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, shell, clipboard, net, Notification } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, globalShortcut, shell, clipboard, net, Notification, screen } = require('electron');
 const path = require('path');
 const { ClientWatcher } = require('./clientWatcher');
 const { LiveGameWatcher } = require('./liveGame');
 const { LcuData } = require('./lcuData');
-const { Settings } = require('./settings');
+const { Settings, DEFAULTS } = require('./settings');
 const { OverlayWindow } = require('./overlayWindow');
 const { DisplayMode, BORDERLESS, MODE_LABELS } = require('./displayMode');
 const { JUNGLE_CAMPS, effectiveRules, observeGame } = require('../shared/objectives');
@@ -13,6 +13,8 @@ const { Updater } = require('./updater');
 const { PlayerStore } = require('./playerStore');
 const { gameDetailsSummary, DETAILS_VERSION } = require('./gameStats');
 const { PositionHints, normPos } = require('./positions');
+const { ClipRecorder } = require('./clipRecorder');
+const { MomentDetector } = require('./clipMoments');
 const { Logger } = require('./logger');
 const logger = new Logger(app.getPath('userData'), app.getVersion());
 logger.install();
@@ -111,6 +113,7 @@ async function recordSessionPositions() {
     const gd = (session && session.gameData) || {};
     if (!gd.gameId) return;
     currentGameId = gd.gameId;
+    if (clips) clips.setGameId(gd.gameId);
     const byPuuid = {};
     for (const p of [...(gd.teamOne || []), ...(gd.teamTwo || [])]) {
       const pos = normPos(p.selectedPosition);
@@ -618,6 +621,49 @@ async function restoreWindowMode() {
 
 // ---------- Coach IA ----------
 let coachExport = null;
+
+// ---------- Clips vidéo des moments clés ----------
+let clips = null;
+const moments = new MomentDetector();
+function clipSettings() {
+  const c = settings.get().clips || {};
+  return { ...DEFAULTS.clips, ...c, moments: { ...DEFAULTS.clips.moments, ...(c.moments || {}) } };
+}
+function createClipRecorder() {
+  clips = new ClipRecorder({
+    baseDir: path.join(app.getPath('documents'), 'Rift Pulse', 'Clips'),
+    tmpDir: path.join(app.getPath('temp'), 'rift-pulse-clips'),
+    getSettings: clipSettings,
+    getDisplay: () => {
+      const d = screen.getPrimaryDisplay();
+      const f = d.scaleFactor || 1;
+      return { x: Math.round(d.bounds.x * f), y: Math.round(d.bounds.y * f), width: Math.round(d.bounds.width * f), height: Math.round(d.bounds.height * f) };
+    },
+  });
+  clips.on('status', () => broadcast('clips:status', clipsStatus()));
+  clips.on('clip', (c) => { broadcast('clips:new', c); broadcast('clips:status', clipsStatus()); });
+  clips.on('warn', (w) => logger.write('AVERT', 'clips', w));
+}
+function clipsStatus() {
+  if (!clips) return { available: false, status: { state: 'idle', message: '' }, usage: { games: 0, clips: 0, bytes: 0 } };
+  return { available: clips.available(), status: clips.status, usage: clips.usage(), dir: clips.opts.baseDir, recordingClips: clips.session ? clips.session.clips.length : 0 };
+}
+function startClips(data) {
+  if (!clips || !clipSettings().enabled || clips.proc || clips.status.state === 'starting') return;
+  moments.reset();
+  const me = data && findMe(data);
+  clips.start({ gameId: currentGameId, champion: me ? me.championName : null }).catch((e) => clips.emit('warn', e.message));
+}
+// Clips d'une partie de l'historique (par numéro de partie, sinon par l'heure)
+function clipsForGame(gameId) {
+  if (!clips) return null;
+  const direct = clips.forGame(gameId);
+  if (direct) return direct;
+  const g = store.games().find((x) => String(x.gameId) === String(gameId));
+  if (!g || !g.createdAt) return null;
+  const end = g.createdAt + (g.duration || 0) * 1000 + 10 * 60000;
+  return clips.listSessions().find((sess) => !sess.gameId && sess.startedAt >= g.createdAt - 5 * 60000 && sess.startedAt <= end) || null;
+}
 function coachContext() {
   const st = clientWatcher.getState();
   const solo = st.ranked && st.ranked.solo;
@@ -670,6 +716,7 @@ function wireWatchers() {
     refreshTray();
     overlay.update(status === 'ingame');
     if (status === 'ingame') {
+      startClips(liveWatcher.lastData);
       if (!userHidden) showWindow();
       loadPlayersInfo();
       const d = liveWatcher.lastData;
@@ -677,6 +724,7 @@ function wireWatchers() {
       if (d) loadOpggPlayers(d.allPlayers.filter((p) => p !== meP && !p.isBot && p.riotId).map((p) => p.riotId));
     }
     if (status === 'none') {
+      if (clips && clips.proc) clips.stop().then(() => broadcast('clips:status', clipsStatus())).catch(() => {});
       if (shared.lane && shared.lane.context === 'ingame') { shared.lane = null; laneKey = null; broadcast('lane:advice', null); }
       shared.jungleTimers = {};
       csEstimator.reset();
@@ -689,6 +737,15 @@ function wireWatchers() {
   liveWatcher.on('data', (data) => {
     lastGameData = data;
     recordLivePositions(data);
+    // Moments à filmer (heure de jeu → heure réelle)
+    if (clips && clips.proc) {
+      const cs = clipSettings();
+      if (clips.session && !clips.session.champion) { const meC = findMe(data); if (meC) clips.setChampion(meC.championName); }
+      for (const m of moments.update(data, cs)) {
+        const at = Date.now() - (data.gameData.gameTime - m.gameTime) * 1000;
+        clips.clip({ ...m, at });
+      }
+    } else if (clips && liveWatcher.status === 'ingame') startClips(data);
     if (!shared.lane || shared.lane.context !== 'ingame') {
       const meP = findMe(data);
       const oppP = meP && meP.position ? data.allPlayers.find((p) => p.team !== meP.team && p.position === meP.position) : null;
@@ -805,8 +862,10 @@ ipcMain.handle('coach:export-game', async (_e, gameId) => {
   try {
     if (!clientWatcher.connected) throw new Error('Le client League doit être ouvert pour lire le détail de la partie.');
     const { payload, title } = await buildGamePayload(lcu, gameId, coachContext());
+    const sess = clipsForGame(gameId);
+    if (sess) payload.clips_video = { dossier: sess.dir, clips: sess.clips.map((c) => ({ fichier: c.file, heure_de_jeu: c.gameTime != null ? `${Math.floor(c.gameTime / 60)}:${String(Math.floor(c.gameTime % 60)).padStart(2, '0')}` : null, moment: c.label, duree_s: c.seconds })) };
     const res = coachExport.save({ title, payload, kind: 'partie' });
-    return { ok: true, ...res };
+    return { ok: true, ...res, clips: sess ? { dir: sess.dir, count: sess.clips.length } : null };
   } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('coach:export-trends', async (_e, groupKey) => {
@@ -849,6 +908,28 @@ ipcMain.handle('display:auto', async (_e, enabled) => {
   return enabled ? checkDisplayMode() : restoreWindowMode();
 });
 ipcMain.handle('settings:set', (_e, patch) => settings.set(patch || {}));
+ipcMain.handle('clips:status', () => clipsStatus());
+ipcMain.handle('clips:for-game', (_e, gameId) => clipsForGame(gameId));
+ipcMain.handle('clips:set', (_e, patch) => {
+  const cur = clipSettings();
+  const next = { ...cur, ...(patch || {}), moments: { ...cur.moments, ...((patch || {}).moments || {}) } };
+  settings.set({ clips: next });
+  if (!next.enabled && clips && clips.proc) clips.stop().catch(() => {});
+  if (next.enabled && liveWatcher.status === 'ingame') startClips(liveWatcher.lastData);
+  if (clips) clips.enforceLimit();
+  return clipsStatus();
+});
+ipcMain.handle('clips:play', (_e, dir, file) => {
+  const full = path.join(dir, file);
+  if (!clips || !path.resolve(full).startsWith(path.resolve(clips.opts.baseDir))) return false;
+  shell.openPath(full); return true;
+});
+ipcMain.handle('clips:show', (_e, dir, file) => {
+  if (!clips || !path.resolve(dir).startsWith(path.resolve(clips.opts.baseDir))) return false;
+  if (file) shell.showItemInFolder(path.join(dir, file)); else { fs.mkdirSync(dir, { recursive: true }); shell.openPath(dir); }
+  return true;
+});
+ipcMain.handle('clips:open-folder', () => { if (!clips) return false; fs.mkdirSync(clips.opts.baseDir, { recursive: true }); shell.openPath(clips.opts.baseDir); return true; });
 ipcMain.handle('history:refresh', () => refreshHistory());
 ipcMain.handle('jungle:toggle', (_e, id) => toggleCamp(id));
 ipcMain.handle('overlay:set-interactive', (_e, v) => overlay.setInteractive(v));
@@ -879,6 +960,7 @@ app.whenReady().then(() => {
   });
   updater.start();
   coachExport = new CoachExport(path.join(app.getPath('documents'), 'Rift Pulse', 'Analyses'));
+  createClipRecorder();
   // L'ancienne version stockait une clé API Anthropic : on la supprime, elle ne sert plus
   try { fs.unlinkSync(path.join(app.getPath('userData'), 'coach-key.bin')); } catch (_) { /* pas de clé */ }
   createWindow();

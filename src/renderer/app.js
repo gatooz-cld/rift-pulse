@@ -233,7 +233,68 @@ api.builds.onState((st) => { state.builds = st; if (!st || st.status === 'idle')
 
 
 // ===================== RÉCAP DE FIN DE PARTIE =====================
-function openModal(html) { $('modal-body').innerHTML = html; $('modal').classList.remove('hidden'); }
+function openModal(html) { $('modal-body').innerHTML = html; $('modal').classList.remove('hidden'); fillRecapClips(); }
+
+// ---------- Clips vidéo ----------
+const fmtBytes = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1).replace('.', ',')} Go` : `${Math.max(1, Math.round(b / 1024 ** 2))} Mo`);
+const CLIP_ICONS = { death: '💀', kill: '⚔️', multikill: '🔥', objective: '🐉', fight: '💥' };
+function clipListHtml(sess) {
+  return sess.clips.map((c) => `<div class="clip-row">
+      <span class="clip-icon">${CLIP_ICONS[c.type] || '🎬'}</span>
+      <span class="clip-time">${c.gameTime != null ? fmtTime(c.gameTime) : ''}</span>
+      <span class="clip-label">${esc(c.label)}</span>
+      <span class="muted small">${c.seconds} s</span>
+      <button class="btn small-btn" data-clip-play="${esc(c.file)}" data-clip-dir="${esc(sess.dir)}">▶ Voir</button>
+    </div>`).join('');
+}
+async function fillRecapClips() {
+  const el = document.querySelector('[data-rc-clips]');
+  if (!el) return;
+  const sess = await api.clips.forGame(el.dataset.rcClips);
+  const box = document.querySelector('[data-rc-clips]');
+  if (!box) return;
+  box.innerHTML = sess && sess.clips.length
+    ? `<div class="row-between"><h4>🎬 Clips de la partie (${sess.clips.length})</h4><button class="btn small-btn" data-clip-folder="${esc(sess.dir)}">📂 Ouvrir le dossier</button></div><div class="clip-list">${clipListHtml(sess)}</div>`
+    : '';
+}
+document.addEventListener('click', (e) => {
+  const play = e.target.closest('[data-clip-play]');
+  if (play) { api.clips.play(play.dataset.clipDir, play.dataset.clipPlay); return; }
+  const folder = e.target.closest('[data-clip-folder]');
+  if (folder) api.clips.show(folder.dataset.clipFolder);
+});
+api.clips.onNew(() => fillRecapClips());
+
+async function renderClipsSettings(st) {
+  st = st || await api.clips.status();
+  const c = Object.assign({ enabled: true, quality: '720p', maxGb: 10, moments: {} }, state.settings.clips || {});
+  const m = Object.assign({ deaths: true, kills: true, objectives: true, fights: true }, c.moments || {});
+  $('clips-enabled').checked = c.enabled !== false;
+  document.querySelectorAll('[data-clip-moment]').forEach((x) => { x.checked = m[x.dataset.clipMoment] !== false; x.disabled = !$('clips-enabled').checked; });
+  if (document.activeElement !== $('clips-quality')) $('clips-quality').value = c.quality || '720p';
+  if (document.activeElement !== $('clips-max')) $('clips-max').value = String(c.maxGb || 10);
+  const s = st.status || {};
+  const rec = s.state === 'recording';
+  $('clips-rec').classList.toggle('hidden', !rec);
+  const parts = [];
+  if (!st.available) parts.push('⚠️ Outil vidéo (FFmpeg) introuvable : réinstalle Rift Pulse.');
+  else if (s.state === 'error') parts.push(`⚠️ ${s.message}`);
+  else parts.push(rec ? `🔴 ${s.message}${st.recordingClips ? ` · ${st.recordingClips} clip(s) dans cette partie` : ''}.` : (c.enabled !== false ? `Prêt : l'enregistrement démarre tout seul au début de ta prochaine partie.${s.state === 'idle' && /clip/.test(s.message || '') ? ` ${s.message}.` : ''}` : 'Désactivé.'));
+  if (s.encoder) parts.push(`Encodage : ${s.encoder}.`);
+  if (st.usage) parts.push(`${st.usage.clips} clip(s) de ${st.usage.games} partie(s), ${fmtBytes(st.usage.bytes)} utilisés.`);
+  $('clips-status').textContent = parts.join(' ');
+}
+api.clips.onStatus((st) => { if (state.settings) renderClipsSettings(st); });
+async function saveClips(patch) {
+  const st = await api.clips.set(patch);
+  state.settings = { ...state.settings, clips: Object.assign({}, state.settings.clips || {}, patch, { moments: Object.assign({}, (state.settings.clips || {}).moments || {}, patch.moments || {}) }) };
+  renderClipsSettings(st);
+}
+$('clips-enabled').addEventListener('change', (e) => saveClips({ enabled: e.target.checked }));
+document.querySelectorAll('[data-clip-moment]').forEach((x) => x.addEventListener('change', () => saveClips({ moments: { [x.dataset.clipMoment]: x.checked } })));
+$('clips-quality').addEventListener('change', (e) => saveClips({ quality: e.target.value }));
+$('clips-max').addEventListener('change', (e) => saveClips({ maxGb: Number(e.target.value) }));
+$('clips-folder').addEventListener('click', () => api.clips.openFolder());
 function closeModal() { $('modal').classList.add('hidden'); }
 $('modal-close').addEventListener('click', closeModal);
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -273,6 +334,7 @@ function recapHtml(r) {
       <div><h4>Objectifs de la partie</h4>${objs ? `<ul class="rc-list">${objs}</ul>` : '<div class="muted small">—</div>'}</div>
     </div>
     ${goals ? `<h4>Tes objectifs${pos ? ` en ${esc(Playstyle.POSITION_LABELS[pos])}` : ''}</h4>${goals}` : `<div class="muted small">${r.otherRoleGoals ? `Aucun objectif pour ce poste (${r.otherRoleGoals} pour d'autres postes).` : 'Ajoute tes objectifs de progression dans l\'onglet Statistiques pour les voir vérifiés ici.'}</div>`}
+    <div class="rc-clips" data-rc-clips="${r.gameId}"></div>
     <div class="rc-actions"><button class="btn primary" data-recap-claude="${r.gameId}">🤖 Faire analyser par Claude</button></div>
   </div>`;
 }
@@ -1301,6 +1363,7 @@ async function selectExport(name) {
   if (!res.ok) return;
   const meta = (state.coach.list.files || []).find((f) => f.name === name) || {};
   state.coach.current = { name, title: meta.title || name, size: meta.size || res.content.length, content: res.content };
+  $('coach-clips').classList.add('hidden');
   state.coach.feedback = '';
   renderCoach();
 }
@@ -1362,6 +1425,11 @@ async function prepareExport(promise) {
   }
   await refreshCoachList();
   await selectExport(res.name);
+  const cc = $('coach-clips');
+  if (res.clips && res.clips.count) {
+    cc.innerHTML = `🎬 <b>${res.clips.count} clip${res.clips.count > 1 ? 's' : ''} vidéo</b> de cette partie. Ouvre leur dossier et glisse-les dans la conversation avec le fichier : il dit à Claude ce que montre chaque clip. <button class="btn small-btn" data-clip-folder="${esc(res.clips.dir)}">📂 Ouvrir le dossier des clips</button>`;
+    cc.classList.remove('hidden');
+  }
   state.coach.feedback = 'Fichier prêt. Suis les 3 étapes ci-dessus.';
   renderCoach();
 }
@@ -1455,6 +1523,7 @@ async function renderTranslator() {
 function renderSettings() {
   const s = state.settings;
   renderTranslator();
+  renderClipsSettings();
   renderUpdate();
   renderObjectiveSettings();
   const d = state.display || {};

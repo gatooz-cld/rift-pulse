@@ -68,6 +68,16 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Postes vérifiés** : l'historique Riot devine le poste de chacun d'après ses déplacements, et se trompe souvent (un mid qui passe par la jungle y est noté jungler). Rift Pulse ne s'y fie pas : il note le poste donné par le client pendant la sélection et la partie, et le vérifie avec Châtiment, la position de chaque joueur sur la carte entre 2 et 10 min, l'objet de support et les sbires tués à 10 min. Chaque joueur reçoit un poste unique dans son équipe, et ton adversaire direct est le joueur ennemi au même poste. Ces postes servent aussi aux statistiques par poste, aux match-ups et aux objectifs.
 - Aucune clé API ni frais supplémentaires : rien n'est envoyé automatiquement, c'est toi qui choisis ce que tu partages.
 
+### Clips vidéo des moments clés
+- Pendant tes parties, Rift Pulse **filme l'écran en continu** mais ne garde que la dernière minute et demie (mémoire tampon). À chaque moment clé, il enregistre le passage **avec les secondes d'avant** :
+  - ta mort : 10 s avant → 3 s après ;
+  - tes kills, assistances et multi-kills ;
+  - les objectifs (dragon, Nashor, Héraut, larves, Atakhan), pris ou perdus : 12 s avant ;
+  - les combats d'équipe : dès 3 kills en 20 s, le clip démarre 10 s avant le premier kill (le placement avant le combat) et va jusqu'à la fin du combat.
+- Les moments proches sont regroupés en un seul clip. Les clips (MP4, sans son) sont rangés par partie dans `Documents\Rift Pulse\Clips`, nommés par l'heure de jeu et le moment (ex. `12m34 Combat d'équipe (ta mort).mp4`).
+- Ils apparaissent dans le **récap** de la partie (bouton ▶ Voir), et le fichier pour Claude les liste avec leur heure et ce qu'ils montrent : glisse les clips dans la conversation avec le fichier.
+- L'encodeur de ta carte graphique (NVIDIA, AMD, Intel) est utilisé s'il y en a un, sinon le processeur en priorité basse. Réglages : activer ou non, moments à filmer, qualité (720p ou 1080p), place maximale (les plus anciens clips sont effacés au-delà).
+
 ### Overlay en jeu
 - Petite fenêtre transparente au-dessus du jeu ; les clics la traversent, elle ne gêne pas.
 - Comparaison **en temps réel** de tes CS, or, kills et vision avec **la moyenne du rang choisi** et **la moyenne des autres joueurs de ta partie**, plus l'écart avec **ton adversaire direct**.
@@ -154,6 +164,7 @@ npm run dist
 - **Builds** : elles viennent d'OP.GG (connexion Internet nécessaire). Les conseils OP.GG sont traduits en français (voir plus haut).
 - **Camps de jungle** : le jeu ne dit pas quand un camp est tué, il faut donc lancer les timers à la main (raccourci ou clic).
 - **Sélection des champions en classée** : Riot masque les noms des adversaires. Leurs rangs apparaissent au chargement de la partie.
+- **Clips vidéo** : le jeu doit être en « Fenêtré sans bordure » (Rift Pulse le règle tout seul) pour être filmé. Filmer coûte un peu de performance, surtout sans encodeur de carte graphique : si tes FPS baissent, passe en 720p ou désactive les clips. Claude.ai n'accepte peut-être pas les vidéos : dans ce cas, il s'appuie sur les chiffres du fichier.
 
 ## Architecture
 
@@ -163,6 +174,7 @@ npm run dist
 | `src/main/lcuData.js` | Historique, sélection des champions, rang des joueurs |
 | `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` : états `none`, `loading` puis `ingame` |
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
+| `src/main/clipRecorder.js`, `src/main/clipMoments.js` | Clips vidéo : mémoire tampon FFmpeg, découpe des moments clés, repérage des moments (morts, kills, objectifs, combats) |
 | `src/main/positions.js` | Poste réel de chaque joueur (poste du client, Châtiment, carte, objet de support) et adversaire direct |
 | `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |
 | `src/main/csEstimator.js` | CS en temps réel à partir de l'or |

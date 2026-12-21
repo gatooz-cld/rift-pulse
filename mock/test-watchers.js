@@ -550,6 +550,42 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     assert.strictEqual(sum.position, 'MIDDLE'); assert.strictEqual(sum.opponentChampionId, 238);
     console.log('✓ Postes réels : mid noté « jungle » par Riot remis en mid, ADC/support séparés, adversaire direct exact (avec et sans chronologie)');
   }
+  {
+    // ---------- Moments à filmer ----------
+    const { MomentDetector } = require('../src/main/clipMoments');
+    const { summarize } = require('../src/main/clipRecorder');
+    const players = [
+      { riotIdGameName: 'Moi', summonerName: 'Moi#EUW', championName: 'Aurelion Sol', team: 'ORDER' },
+      { riotIdGameName: 'Jgl', championName: 'Lee Sin', team: 'ORDER' },
+      { riotIdGameName: 'Zedd', championName: 'Zed', team: 'CHAOS' },
+      { riotIdGameName: 'Enemy', championName: 'Kha\'Zix', team: 'CHAOS' },
+    ];
+    const data = (t, events) => ({ gameData: { gameTime: t }, activePlayer: { riotIdGameName: 'Moi', summonerName: 'Moi#EUW' }, allPlayers: players, events: { Events: events } });
+    const det = new MomentDetector();
+    const old = [{ EventID: 1, EventName: 'ChampionKill', EventTime: 100, KillerName: 'Zedd', VictimName: 'Moi', Assisters: [] }];
+    assert.deepStrictEqual(det.update(data(120, old)), [], 'événements d\'avant l\'enregistrement ignorés');
+    const ev = [...old,
+      { EventID: 2, EventName: 'ChampionKill', EventTime: 200, KillerName: 'Zedd', VictimName: 'Moi', Assisters: ['Enemy'] },
+      { EventID: 3, EventName: 'DragonKill', EventTime: 210, DragonType: 'Fire', Stolen: 'False', KillerName: 'Jgl' },
+      { EventID: 4, EventName: 'ChampionKill', EventTime: 300, KillerName: 'Moi', VictimName: 'Zedd', Assisters: [] },
+      { EventID: 5, EventName: 'ChampionKill', EventTime: 306, KillerName: 'Jgl', VictimName: 'Enemy', Assisters: ['Moi'] },
+      { EventID: 6, EventName: 'ChampionKill', EventTime: 312, KillerName: 'Enemy', VictimName: 'Jgl', Assisters: [] },
+      { EventID: 7, EventName: 'BaronKill', EventTime: 315, Stolen: 'True', KillerName: 'Enemy' },
+    ];
+    const got = det.update(data(320, ev));
+    const byType = (t) => got.filter((m) => m.type === t);
+    assert.strictEqual(byType('death')[0].label, 'Ta mort (Zed + 1)'); assert.strictEqual(byType('death')[0].before, 10);
+    assert.strictEqual(byType('objective')[0].label, 'Dragon infernal pris par ton équipe');
+    assert.strictEqual(byType('objective')[1].label, 'Nashor volé par l\'ennemi');
+    assert.deepStrictEqual(byType('kill').map((m) => m.label), ['Kill sur Zed', 'Assistance sur Kha\'Zix']);
+    const fight = byType('fight')[0];
+    assert.ok(fight && fight.gameTime === 300 && fight.gameTime + fight.after >= 317, 'combat : du 1er kill (−10 s) jusqu\'après le dernier');
+    assert.deepStrictEqual(det.update(data(321, ev)), [], 'chaque événement une seule fois');
+    const off = new MomentDetector(); off.update(data(0, []));
+    assert.strictEqual(off.update(data(320, ev), { moments: { kills: false, fights: false } }).filter((m) => m.type === 'kill' || m.type === 'fight').length, 0);
+    assert.strictEqual(summarize([{ type: 'fight' }, { type: 'kill' }, { type: 'death' }, { type: 'objective', label: 'Nashor volé par l\'ennemi' }]), 'Combat d\'équipe (1 kill, ta mort, Nashor volé par l\'ennemi)');
+    console.log(`✓ Clips : ${got.length} moments repérés (mort, kills, dragon, Nashor volé, combat d'équipe), réglages respectés`);
+  }
   console.log('Tous les tests passent.');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

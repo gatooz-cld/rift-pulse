@@ -592,3 +592,15 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .cp-item:hover, .cp-item.active { background: rgba(200, 155, 60, .15); }
 .cp-icon { width: 24px; height: 24px; border-radius: 4px; background: #0b121c; display: inline-block; flex: none; }
 .cp-empty { padding: 8px; }
+
+/* Clips vidéo */
+.clips-moments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin: 6px 0 8px 22px; }
+.clips-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 6px 0; }
+.clips-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+#clips-rec { background: rgba(232, 64, 87, .15); color: #ff6b81; border: 1px solid rgba(232, 64, 87, .5); }
+.rc-clips h4 { margin: 12px 0 6px; }
+.clip-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.clip-row { display: grid; grid-template-columns: 22px 46px 1fr auto auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; background: rgba(255, 255, 255, .03); }
+.clip-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.clip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coach-clips { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(200, 155, 60, .08); }

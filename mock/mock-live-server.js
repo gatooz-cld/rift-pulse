@@ -4,6 +4,7 @@
 // Usage : npm run mock   (puis, dans un autre terminal : npm run start:mock)
 // Options : SPEED=10 (secondes de jeu par seconde réelle)  CHAMPSELECT=0 (s de sélection)
 //           LOADING=3 (s de chargement)  START_AT=0 (temps de jeu initial, s)
+//           END_AT=0 (temps de jeu de fin de partie, s ; 0 = jamais)
 
 const http = require('http');
 
@@ -12,6 +13,7 @@ const SPEED = Number(process.env.SPEED || 10);
 const LOADING = Number(process.env.LOADING || 3);
 const START_AT = Number(process.env.START_AT || 0); // temps de jeu initial (s)
 const CHAMPSELECT = Number(process.env.CHAMPSELECT || 0);
+const END_AT = Number(process.env.END_AT || 0);
 const LCU_PORT = Number(process.env.LCU_PORT || 2998);
 
 const ROSTER = [
@@ -129,6 +131,7 @@ function buildGame(t) {
 function phaseAt(elapsed) {
   if (elapsed < CHAMPSELECT) return 'ChampSelect';
   if (elapsed < CHAMPSELECT + LOADING) return 'GameStart';
+  if (END_AT && START_AT + (elapsed - CHAMPSELECT - LOADING) * SPEED >= END_AT) return 'EndOfGame';
   return 'InProgress';
 }
 
@@ -413,6 +416,7 @@ const server = http.createServer((req, res) => {
   if (elapsed < CHAMPSELECT) return req.socket.destroy(); // pas encore de jeu lancé
   if (elapsed < CHAMPSELECT + LOADING) { res.writeHead(404); return res.end(); }
   const t = START_AT + (elapsed - CHAMPSELECT - LOADING) * SPEED;
+  if (END_AT && t >= END_AT) return req.socket.destroy(); // partie terminée
   if (req.url.startsWith('/liveclientdata/activeplayer')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(buildGame(t).activePlayer));

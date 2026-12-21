@@ -10,7 +10,8 @@ const INSTRUCTIONS = `Tu es mon coach League of Legends. Ce fichier a été gén
 Règles :
 - Réponds en français et tutoie-moi.
 - Appuie chaque constat sur un chiffre du fichier (ex. « 5,8 CS/min contre 6,6 attendus »). N'invente aucune donnée ; si une information manque pour conclure, dis-le.
-- Tu n'as ni la vidéo ni mes positions exactes : ne prétends pas avoir vu la partie. Pour mes morts, sers-toi de l'heure, du nombre d'ennemis impliqués et du côté de la carte.
+- Si des clips vidéo sont joints (voir « Clips vidéo »), regarde-les : chaque clip est nommé par l'heure de jeu et le moment (ma mort, un combat, un objectif). Sers-t'en pour juger mon placement, ma mini-carte, mes sorts et mes décisions juste avant le moment, et cite le clip concerné. Si tu ne peux pas lire les vidéos, dis-le et appuie-toi sur les chiffres.
+- Sans clip pour un moment, tu ne l'as pas vu : ne prétends pas l'avoir vu. Pour mes morts, sers-toi alors de l'heure, du nombre d'ennemis impliqués et du côté de la carte.
 - Les repères par rang sont des estimations : utilise-les comme ordre de grandeur. La comparaison avec mon adversaire direct et avec mes propres moyennes est plus fiable.
 - Tiens compte de mon poste et de mon champion (un support ne farme pas, un tank fait peu de dégâts).
 - Le poste indiqué entre parenthèses est vérifié par Rift Pulse (poste du client, Châtiment, position sur la carte) : fie-toi à lui, ne le déduis pas du champion (un champion peut se jouer à plusieurs postes). Mon adversaire direct est le joueur ennemi au même poste.
@@ -67,6 +68,10 @@ function gameSummary(d) {
   if (d.objectifs_chronologie && d.objectifs_chronologie.length) {
     out.push('', '## Objectifs');
     for (const o of d.objectifs_chronologie) out.push(`- ${o.temps} — ${o.objectif} pris par l'équipe ${o.pris_par_equipe}${o.toi_implique ? ' (avec moi)' : ''}`);
+  }
+  if (d.clips_video && d.clips_video.clips.length) {
+    out.push('', `## Clips vidéo (${d.clips_video.clips.length}, à joindre avec ce fichier)`);
+    for (const c of d.clips_video.clips) out.push(`- ${c.heure_de_jeu || '?'} — ${c.moment} (${c.duree_s} s) : \`${c.fichier}\``);
   }
   out.push('', '## Équipes');
   out.push('**Alliés :**', ...(d.equipe || []).map((p) => `- ${line(p)}`));
