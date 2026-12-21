@@ -720,7 +720,12 @@ ipcMain.handle('translator:status', () => translator.status());
 ipcMain.handle('translator:reset', () => { translator.resetQuota(); return translator.status(); });
 ipcMain.handle('lane:advice', async (_e, q) => { try { return { ok: true, advice: await laneAdvice(q || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('lane:champions', async () => {
-  try { return { ok: true, list: Object.values(await championCatalog()).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')) }; } catch (e) { return { ok: false, error: e.message }; }
+  try {
+    const seen = new Set(); // un champion = une entrée
+    const list = Object.values(await championCatalog()).filter((c) => !seen.has(c.name) && seen.add(c.name))
+      .map((c) => ({ id: c.id, name: c.name, alias: c.alias })).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    return { ok: true, list };
+  } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('recap:for-game', async (_e, gameId) => {
   try {

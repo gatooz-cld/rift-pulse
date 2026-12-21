@@ -24,7 +24,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Ton style de jeu** (radar à 6 axes) et **ton champion pool conseillé par poste** (valeurs sûres et champions à essayer).
 
 ### Conseils de phase de lane
-- **Dans l'onglet Live**, en sélection (dès que ton adversaire de lane est connu ou deviné) et pendant la partie, et dans l'onglet **Match-ups** où tu choisis toi-même deux champions et un poste.
+- **Dans l'onglet Live**, en sélection (dès que ton adversaire de lane est connu ou deviné) et pendant la partie, et dans l'onglet **Match-ups** où tu choisis toi-même deux champions et un poste. Pour choisir un champion, tu peux le chercher en tapant son nom (sans te soucier des accents ni des apostrophes : « khaz » trouve Kha'Zix), ou le choisir dans la liste à la souris ou avec les flèches et Entrée.
 - **Verdict** du match-up (favorable, équilibré, difficile) avec son taux de victoire et le style conseillé.
 - **Plan de jeu** : qui a l'avantage en lane et en duel, et si ton champion ou le sien « scale » ou est fort tôt. C'est mesuré, pas supposé : par le taux de victoire selon la durée de la partie (ex. Kayle : 42,6 % avant 25 min, 59,6 % après 35 min).
 - **Moments forts** de chacun : niveaux 2 et 6, premiers objets, et durée de partie où chacun gagne le plus (avec un graphique).
@@ -150,7 +150,7 @@ npm run dist
 
 - **Moyennes par rang** : ce sont des estimations (dans `src/shared/benchmarks.js`), utiles comme repère. « Ma moyenne » se base sur ton vrai historique.
 - **Timers des objectifs** : Riot ne publie pas les temps d'apparition. Les valeurs par défaut sont dans `src/shared/objectives.js` et se corrigent dans Réglages → Objectifs affichés si un patch les change.
-- **Builds** : elles viennent d'OP.GG (connexion Internet nécessaire). Le conseil de match-up est fourni en anglais.
+- **Builds** : elles viennent d'OP.GG (connexion Internet nécessaire). Les conseils OP.GG sont traduits en français (voir plus haut).
 - **Camps de jungle** : le jeu ne dit pas quand un camp est tué, il faut donc lancer les timers à la main (raccourci ou clic).
 - **Sélection des champions en classée** : Riot masque les noms des adversaires. Leurs rangs apparaissent au chargement de la partie.
 

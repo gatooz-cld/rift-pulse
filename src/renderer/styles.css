@@ -580,3 +580,15 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 @media (max-width: 1000px) { .la-grid { grid-template-columns: 1fr; } }
 
 .pw-axis { display: flex; justify-content: space-between; padding: 0 4px 0 14px; font-size: 10px; color: var(--muted); }
+
+/* Sélecteur de champion avec recherche */
+.mu-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.champ-picker { position: relative; width: 230px; }
+.cp-input { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 6px 10px; font: inherit; font-size: 13px; }
+.champ-picker.has-icon .cp-input { padding-left: 34px; background-image: var(--cp-icon); background-size: 22px 22px; background-repeat: no-repeat; background-position: 6px center; }
+.cp-input:focus { outline: none; border-color: var(--gold); }
+.cp-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 320px; overflow: auto; background: var(--panel); border: 1px solid var(--gold); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); padding: 4px; }
+.cp-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; cursor: pointer; color: var(--text); font-size: 13px; }
+.cp-item:hover, .cp-item.active { background: rgba(200, 155, 60, .15); }
+.cp-icon { width: 24px; height: 24px; border-radius: 4px; background: #0b121c; display: inline-block; flex: none; }
+.cp-empty { padding: 8px; }

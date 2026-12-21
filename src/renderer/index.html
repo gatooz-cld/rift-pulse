@@ -303,9 +303,19 @@
           <h2>Conseils de match-up</h2>
           <p class="muted small">Choisis ton champion, celui d'en face et le poste : Rift Pulse te dit comment jouer la phase de lane, vos moments forts et ce qu'il faut surveiller (statistiques OP.GG du patch + ton historique).</p>
           <div class="mu-pickers">
-            <label>Ton champion <select id="mu-me" class="select"></select></label>
+            <div class="mu-field"><span>Ton champion</span>
+              <div class="champ-picker" id="mu-me">
+                <input class="cp-input" type="text" placeholder="Rechercher un champion…" autocomplete="off" spellcheck="false">
+                <div class="cp-list hidden"></div>
+              </div>
+            </div>
             <button class="btn" id="mu-swap" title="Inverser">⇄</button>
-            <label>Adversaire <select id="mu-opp" class="select"></select></label>
+            <div class="mu-field"><span>Adversaire</span>
+              <div class="champ-picker" id="mu-opp">
+                <input class="cp-input" type="text" placeholder="Rechercher un champion…" autocomplete="off" spellcheck="false">
+                <div class="cp-list hidden"></div>
+              </div>
+            </div>
             <label>Poste <select id="mu-pos" class="select">
               <option value="TOP">Top</option><option value="JUNGLE">Jungle</option><option value="MIDDLE">Mid</option><option value="BOTTOM">ADC</option><option value="UTILITY">Support</option>
             </select></label>

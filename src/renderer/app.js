@@ -428,28 +428,94 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- Onglet Match-ups ----------
+// Sélecteur de champion avec recherche : on tape, la liste se filtre (sans
+// tenir compte des accents ni de la ponctuation, nom français ou anglais),
+// flèches + Entrée au clavier, ou clic. Les icônes aident à repérer.
+const normName = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const SEARCH_ALIASES = { MonkeyKing: 'wukong singe monkey' };
+let muChampions = [];
+
+function makeChampPicker(root) {
+  const input = root.querySelector('.cp-input');
+  const listEl = root.querySelector('.cp-list');
+  let matches = [];
+  let active = 0;
+  let typed = false; // tant qu'on n'a rien tapé, on montre toute la liste
+  const picker = {
+    value: null,
+    set(id) {
+      const c = muChampions.find((x) => x.id === Number(id));
+      if (!c) return;
+      picker.value = c.id;
+      input.value = c.name;
+      root.dataset.value = String(c.id);
+      root.style.setProperty('--cp-icon', '');
+      const icon = DDragon.championIconById(c.id);
+      root.classList.toggle('has-icon', Boolean(icon));
+      if (icon) root.style.setProperty('--cp-icon', `url("${icon}")`);
+    },
+  };
+  const score = (c, q) => {
+    const n = normName(c.name); const a = normName(c.alias); const extra = SEARCH_ALIASES[c.alias] || '';
+    if (n.startsWith(q)) return 0;
+    if (a.startsWith(q)) return 1;
+    if (c.name.split(/[\s'.&]+/).some((w) => normName(w).startsWith(q))) return 2;
+    if (n.includes(q) || a.includes(q) || normName(extra).includes(q)) return 3;
+    return -1;
+  };
+  function show() {
+    const q = typed ? normName(input.value) : '';
+    matches = muChampions.map((c) => ({ c, sc: q ? score(c, q) : 0 })).filter((x) => x.sc >= 0)
+      .sort((x, y) => x.sc - y.sc || x.c.name.localeCompare(y.c.name, 'fr')).map((x) => x.c);
+    active = Math.min(active, Math.max(0, matches.length - 1));
+    listEl.innerHTML = matches.length
+      ? matches.slice(0, typed ? 60 : matches.length).map((c, i) => `<div class="cp-item${i === active ? ' active' : ''}" data-cp="${c.id}">${imgTag(DDragon.championIconById(c.id), 'cp-icon', '')}<span class="cp-name">${esc(c.name)}</span></div>`).join('')
+      : '<div class="cp-empty muted small">Aucun champion trouvé</div>';
+    listEl.classList.remove('hidden');
+    const el = listEl.querySelector('.cp-item.active');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  const hide = () => listEl.classList.add('hidden');
+  const choose = (id) => { picker.set(id); hide(); input.blur(); };
+  input.addEventListener('focus', () => {
+    typed = false; input.select();
+    active = Math.max(0, muChampions.findIndex((c) => c.id === picker.value));
+    show();
+  });
+  input.addEventListener('input', () => { typed = true; active = 0; show(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, Math.min(matches.length, typed ? 60 : matches.length) - 1); show(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); show(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (matches[active]) choose(matches[active].id); }
+    else if (e.key === 'Escape') { if (picker.value) picker.set(picker.value); hide(); input.blur(); }
+  });
+  // mousedown (avant la perte de focus) pour que le clic soit bien pris en compte
+  listEl.addEventListener('mousedown', (e) => { const it = e.target.closest('[data-cp]'); if (it) { e.preventDefault(); choose(Number(it.dataset.cp)); } });
+  input.addEventListener('blur', () => setTimeout(() => { hide(); if (picker.value) picker.set(picker.value); }, 120));
+  return picker;
+}
+const muPickers = { me: makeChampPicker($('mu-me')), opp: makeChampPicker($('mu-opp')) };
+
 let muReady = false;
 async function initMatchupsTab() {
   if (muReady) return;
   const r = await api.lane.champions();
   if (!r.ok) { $('mu-status').textContent = `⚠️ ${r.error}`; return; }
   muReady = true;
-  const opts = r.list.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  $('mu-me').innerHTML = opts;
-  $('mu-opp').innerHTML = opts;
-  // Par défaut : ton champion le plus joué, ton poste principal
+  muChampions = r.list;
+  // Par défaut : ton champion le plus joué, ton poste principal, ton match-up le plus difficile
   const prof = state.stats ? Playstyle.computeProfile(state.stats.games, { details: state.stats.details, roles: state.stats.roles }) : null;
   const top = prof && prof.champions && prof.champions[0];
-  if (top) $('mu-me').value = String(top.championId);
+  muPickers.me.set(top ? top.championId : muChampions[0].id);
   if (prof && prof.mainRole) $('mu-pos').value = prof.mainRole;
   const worst = prof && prof.games ? Playstyle.matchupStats(state.stats.games, state.stats.details).filter((m) => m.games >= 2).sort((a, b) => a.winRate - b.winRate)[0] : null;
-  if (worst) $('mu-opp').value = String(worst.opponentId);
-  else $('mu-opp').selectedIndex = Math.min(1, r.list.length - 1);
+  muPickers.opp.set(worst ? worst.opponentId : (muChampions[1] || muChampions[0]).id);
 }
 
-$('mu-swap').addEventListener('click', () => { const a = $('mu-me').value; $('mu-me').value = $('mu-opp').value; $('mu-opp').value = a; });
+$('mu-swap').addEventListener('click', () => { const a = muPickers.me.value; muPickers.me.set(muPickers.opp.value); muPickers.opp.set(a); });
 $('mu-go').addEventListener('click', async () => {
-  const q = { myId: Number($('mu-me').value), oppId: Number($('mu-opp').value), position: $('mu-pos').value };
+  const q = { myId: muPickers.me.value, oppId: muPickers.opp.value, position: $('mu-pos').value };
+  if (!q.myId || !q.oppId) { $('mu-status').textContent = 'Choisis les deux champions.'; return; }
   if (q.myId === q.oppId) { $('mu-status').textContent = 'Choisis deux champions différents.'; return; }
   $('mu-status').textContent = 'Analyse du match-up…';
   $('mu-go').disabled = true;

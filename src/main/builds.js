@@ -36,7 +36,14 @@ class BuildAdvisor extends EventEmitter {
     if (this.champions) return this.champions;
     const list = await this.watcher.request('/lol-game-data/assets/v1/champion-summary.json', 8000);
     this.champions = {};
-    for (const c of list || []) if (c.id > 0) this.champions[c.id] = { id: c.id, alias: c.alias, name: c.name, roles: c.roles || [] };
+    // Le client liste aussi les variantes des modes spéciaux (ex. « Jade_Annie »,
+    // n° 60001, à côté d'Annie n° 1) : on ne garde que les vrais champions, une fois chacun
+    const seen = new Set();
+    for (const c of (list || []).slice().sort((x, y) => x.id - y.id)) {
+      if (!(c.id > 0 && c.id < 3000) || /_/.test(c.alias || '') || seen.has(c.name)) continue;
+      seen.add(c.name);
+      this.champions[c.id] = { id: c.id, alias: c.alias, name: c.name, roles: c.roles || [] };
+    }
     return this.champions;
   }
 

@@ -305,7 +305,12 @@ function lcuRoute(path, elapsed) {
   if (path === '/lol-summoner/v1/current-summoner') return { gameName: me[1], tagLine: me[2], summonerLevel: 287, profileIconId: 4655, puuid: puuid(ME), summonerId: 98765, accountId: 1234 };
   if (path === '/lol-patch/v1/game-version') return '16.23.712.4321';
   if (path === '/riotclient/region-locale') return { region: 'EUW', locale: 'fr_FR', webRegion: 'euw' };
-  if (path === '/lol-game-data/assets/v1/champion-summary.json') return [{ id: -1, alias: 'None', name: 'Aucun' }, ...Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias, roles: CHAMP_ROLES[id] || [] }))];
+  if (path === '/lol-game-data/assets/v1/champion-summary.json') {
+    const real = Object.entries(CHAMP_ALIASES).map(([id, alias]) => ({ id: Number(id), alias, name: CHAMP_NAMES[id] || alias, roles: CHAMP_ROLES[id] || [] }));
+    // Comme le vrai client : variantes des modes spéciaux avec le même nom
+    const variants = real.slice(0, 5).map((c) => ({ ...c, id: 60000 + c.id, alias: `Jade_${c.alias}` }));
+    return [{ id: -1, alias: 'None', name: 'Aucun' }, ...real, ...variants];
+  }
   if (path === '/lol-perks/v1/pages') return lcuState.perkPages;
   if (path === '/lol-perks/v1/currentpage') return lcuState.perkPages.find((p) => p.current) || null;
   if (/^\/lol-item-sets\/v1\/item-sets\/\d+\/sets$/.test(path)) return lcuState.itemSets;

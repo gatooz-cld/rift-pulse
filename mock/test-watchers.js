@@ -489,6 +489,15 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   w2.stop(); mock2.opggServer.close(); mock2.lcuServer.close();
   console.log('✓ Build en sélection : adversaire deviné (Zed), runes + sorts + set d\'objets appliqués, page remplacée sans doublon');
 
+  {
+    // Le client liste aussi les variantes des modes spéciaux (« Jade_Ahri », n° 60103) : une seule Ahri
+    const cat = await new BuildAdvisor({ watcher: { request: async (p) => require('./mock-live-server').lcuRoute(p, 0) }, opgg: opggClient, settings: fakeSettings })._championMap();
+    const names = Object.values(cat).map((c) => c.name);
+    assert.strictEqual(names.length, new Set(names).size, 'champion en double dans le catalogue');
+    assert.ok(!Object.keys(cat).some((id) => Number(id) >= 3000), 'variante de mode spécial gardée');
+    assert.ok(cat[103] && cat[103].alias === 'Ahri');
+    console.log(`✓ Catalogue des champions : ${names.length} champions, sans doublon ni variante de mode spécial`);
+  }
   console.log('Tous les tests passent.');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
