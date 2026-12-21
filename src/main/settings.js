@@ -16,6 +16,7 @@ const DEFAULTS = {
   previousWindowMode: null,
   roleBenchmark: 'LOBBY', // comparaison par poste : LOBBY (joueurs de tes parties), AUTO (ton rang) ou un rang
   goals: [], // objectifs de progression : [{ id, type, target }]
+  translatorEmail: '', // facultatif : relève la limite de traduction MyMemory (saisi par l'utilisateur)
   autoApplyBuild: false, // applique la build dès que le champion est verrouillé
   lastBuildPosition: null,
   // Objectifs : 'auto' | 'on' | 'off' par objectif, temps d'apparition personnalisés,

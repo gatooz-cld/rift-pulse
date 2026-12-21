@@ -20,6 +20,12 @@ const Playstyle = require('../shared/playstyle');
 const LaneCoach = require('../shared/laneCoach');
 const Benchmarks = require('../shared/benchmarks');
 const { POSITION_TO_OPGG } = require('./opgg');
+const { Translator } = require('./translator');
+const translator = new Translator({
+  dir: app.getPath('userData'),
+  fetchImpl: (url, opts) => net.fetch(url, opts),
+  getEmail: () => (typeof settings !== 'undefined' ? String(settings.get().translatorEmail || '').trim() || null : null),
+});
 const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
@@ -85,7 +91,7 @@ const opgg = new OpggClient({
   fetchImpl: (url, opts) => net.fetch(url, opts),
   url: process.env.RIFT_PULSE_OPGG_URL || (MOCK ? 'http://127.0.0.1:2996/mcp' : undefined),
 });
-const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings });
+const advisor = new BuildAdvisor({ watcher: clientWatcher, opgg, settings, translate: (t) => translator.toFrench(t) });
 const pool = new PoolAdvisor({
   watcher: clientWatcher, opgg, builds: advisor, getProfile: () => currentProfile(),
   getHistory: () => ({ games: gamesWithPositions(), details: store.details() }),
@@ -163,6 +169,11 @@ async function laneAdvice({ myId, oppId, position }) {
     me: { ...me, enName: mineJson.my_champion }, opp: { ...opp, enName: mineJson.opponent_champion }, position,
     mine: mineJson.data || {}, theirs: (theirsJson && theirsJson.data) || {}, personal,
   });
+  // Conseils OP.GG (anglais seulement) -> français
+  await Promise.all(advice.watch.filter((w) => w.en).map(async (w) => {
+    const fr = await translator.toFrench(w.text);
+    if (fr) { w.text = fr; w.en = false; w.translated = true; }
+  }));
   // Petite build pour la page Match-ups
   const b = await opgg.matchupBuild({ alias: me.alias, opponentAlias: opp.alias, position: pos }).catch(() => null);
   advice.build = b ? { runes: b.runePages[0] || null, core: b.core, boots: b.boots, starter: b.starter, spells: b.spells[0] || null, skills: b.skills } : null;
@@ -705,6 +716,8 @@ ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
 ipcMain.handle('update:check', () => updater.check());
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('stats:get', () => statsPayload());
+ipcMain.handle('translator:status', () => translator.status());
+ipcMain.handle('translator:reset', () => { translator.resetQuota(); return translator.status(); });
 ipcMain.handle('lane:advice', async (_e, q) => { try { return { ok: true, advice: await laneAdvice(q || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('lane:champions', async () => {
   try { return { ok: true, list: Object.values(await championCatalog()).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')) }; } catch (e) { return { ok: false, error: e.message }; }

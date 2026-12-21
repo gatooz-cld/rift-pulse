@@ -28,7 +28,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Verdict** du match-up (favorable, équilibré, difficile) avec son taux de victoire et le style conseillé.
 - **Plan de jeu** : qui a l'avantage en lane et en duel, et si ton champion ou le sien « scale » ou est fort tôt. C'est mesuré, pas supposé : par le taux de victoire selon la durée de la partie (ex. Kayle : 42,6 % avant 25 min, 59,6 % après 35 min).
 - **Moments forts** de chacun : niveaux 2 et 6, premiers objets, et durée de partie où chacun gagne le plus (avec un graphique).
-- **Attention** : ce que la classe de l'adversaire cherche (assassin, mage, combattant…), et les conseils OP.GG du match-up dans les deux sens (en anglais).
+- **Attention** : ce que la classe de l'adversaire cherche (assassin, mage, combattant…), et les conseils OP.GG du match-up dans les deux sens, **traduits en français** (service gratuit MyMemory, traductions gardées sur ton PC ; environ 5 000 caractères par jour, 50 000 si tu indiques une adresse e-mail facultative dans les Réglages ; au-delà, le conseil reste en anglais jusqu'au lendemain).
 - **Toi dans ce match-up** : ton bilan, ton écart de CS et d'or à 10 min, tes morts précoces, et un objectif conseillé à ajouter en un clic.
 - Sur la page Match-ups, la build conseillée pour ce match-up (runes, objets, compétences).
 

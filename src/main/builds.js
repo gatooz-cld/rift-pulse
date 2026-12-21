@@ -10,8 +10,9 @@ const PAGE_PREFIX = 'Rift Pulse';
 const FLASH = 4;
 
 class BuildAdvisor extends EventEmitter {
-  constructor({ watcher, opgg, settings }) {
+  constructor({ watcher, opgg, settings, translate = null }) {
     super();
+    this.translate = translate; // conseil OP.GG (anglais) -> français
     this.watcher = watcher;
     this.opgg = opgg;
     this.settings = settings;
@@ -117,6 +118,10 @@ class BuildAdvisor extends EventEmitter {
       }
       if (this.lastKey !== key) return this.getState(); // la sélection a changé entre-temps
       if (!build.runePages.length) throw new Error('Pas assez de parties pour ce champion à ce poste.');
+      if (build.tip && this.translate) {
+        const fr = await this.translate(build.tip).catch(() => null);
+        if (fr) build = { ...build, tip: fr, tipTranslated: true };
+      }
       this.state = { ...this.state, status: 'ready', build, opponentName: input.opponentName };
       this.settings.set({ lastBuildPosition: position });
     } catch (e) {

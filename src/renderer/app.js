@@ -187,7 +187,7 @@ function renderBuild() {
   const tips = [];
   if (build.laneAdvantage) tips.push(`Avantage en lane : <b>${esc(build.laneAdvantage === build.champion ? input.name : (build.laneAdvantage === build.opponent ? input.opponentName : build.laneAdvantage))}</b>`);
   if (build.playStyle) tips.push(`Style conseillé : <b>${esc({ aggressive: 'agressif', even: 'équilibré', passive: 'prudent', defensive: 'prudent' }[build.playStyle] || build.playStyle)}</b>`);
-  if (build.tip) tips.push(`💡 ${esc(build.tip)} <span class="muted small">(conseil OP.GG, en anglais)</span>`);
+  if (build.tip) tips.push(`💡 ${esc(build.tip)} <span class="muted small">(conseil OP.GG${build.tipTranslated ? ', traduit automatiquement' : ', en anglais : traduction indisponible pour le moment'})</span>`);
   $('build-tip').classList.toggle('hidden', !tips.length);
   $('build-tip').innerHTML = tips.join('<br>');
 
@@ -377,7 +377,7 @@ function powerChart(lengths, meName, oppName) {
 function laneAdviceHtml(a, { title = true, withBuild = false } = {}) {
   const v = a.verdict;
   const lvl = { favorable: ['Favorable', 'good'], equal: ['Équilibré', 'ok'], hard: ['Difficile', 'bad'] }[v.level];
-  const li = (x) => `<li class="la-${x.kind || 'neutral'}">${x.en ? `<b>${esc(x.label)} :</b> ${esc(x.text)} <span class="muted small">(conseil OP.GG, en anglais)</span>` : esc(x.text)}</li>`;
+  const li = (x) => `<li class="la-${x.kind || 'neutral'}">${x.label ? `<b>${esc(x.label)} :</b> ` : ''}${esc(x.text)}${x.translated ? ' <span class="muted small">(conseil OP.GG, traduit automatiquement)</span>' : x.en ? ' <span class="muted small">(conseil OP.GG, en anglais : traduction indisponible pour le moment)</span>' : ''}</li>`;
   const styleFr = { aggressive: 'agressif', even: 'équilibré', passive: 'prudent', defensive: 'prudent' }[v.style];
   const build = withBuild && a.build ? `<div class="la-build">
       <h4>Build conseillée dans ce match-up</h4>
@@ -1380,8 +1380,15 @@ function renderUpdate() {
   $('upd-fill').style.width = `${u.percent || 0}%`;
 }
 
+async function renderTranslator() {
+  if (document.activeElement !== $('tr-email')) $('tr-email').value = state.settings.translatorEmail || '';
+  const st = await api.translator.status();
+  $('tr-status').textContent = `${st.cached} conseil${st.cached > 1 ? 's' : ''} déjà traduit${st.cached > 1 ? 's' : ''}${st.quotaReached ? ' · limite du jour atteinte : nouvelle tentative plus tard (les conseils restent en anglais d\'ici là)' : ''}.`;
+}
+
 function renderSettings() {
   const s = state.settings;
+  renderTranslator();
   renderUpdate();
   renderObjectiveSettings();
   const d = state.display || {};
@@ -1447,6 +1454,17 @@ $('hk-reset').addEventListener('click', () => api.setSettings({ hotkeys: {} }));
 api.onHotkeys((h) => { state.hotkeys = h; if (state.tab === 'settings') renderSettings(); });
 $('set-scale').addEventListener('input', (e) => { $('set-scale-val').textContent = `${Math.round(Number(e.target.value) * 100)}%`; });
 $('set-scale').addEventListener('change', (e) => api.setSettings({ overlayScale: Number(e.target.value) }));
+$('tr-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('tr-email').value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('tr-msg').className = 'small bad'; $('tr-msg').textContent = 'Adresse e-mail invalide.'; return; }
+  await api.setSettings({ translatorEmail: email });
+  await api.translator.reset();
+  $('tr-email').blur();
+  $('tr-msg').className = 'small good';
+  $('tr-msg').textContent = email ? 'Adresse enregistrée ✓ (limite de traduction relevée)' : 'Adresse retirée ✓';
+  renderTranslator();
+});
 $('log-export').addEventListener('click', async () => {
   const file = await api.exportLog();
   $('log-export-msg').textContent = `Enregistré : ${file}`;

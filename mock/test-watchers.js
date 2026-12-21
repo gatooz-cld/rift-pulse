@@ -449,6 +449,31 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.strictEqual(advSup.goal.type, 'visionPerMin', 'support : objectif de vision, pas de CS');
   console.log(`✓ Conseils de lane : verdict « ${laneAdv.verdict.level} », ${laneAdv.plan.length} conseils de plan, ${laneAdv.timeline.length} moments forts, objectif ${laneAdv.goal.text}`);
 
+  // ---------- Traduction des conseils OP.GG ----------
+  const { Translator, restoreKeys, chunks } = require('../src/main/translator');
+  assert.strictEqual(
+    restoreKeys('Wait for Living Shadow (W) then use Charm [E].', 'Attends Ombre vivante (A) puis utilise Charme [E].'),
+    'Attends Ombre vivante (W) puis utilise Charme [E].', 'touches d\'origine remises (pas d\'AZERTY)');
+  assert.ok(chunks('A. '.repeat(400)).every((c) => c.length <= 480));
+  let calls = 0;
+  const fakeFetch = async (url) => { calls++; const q = decodeURIComponent(url.split('q=')[1]); return { json: async () => ({ responseStatus: 200, responseData: { translatedText: `FR:${q}`.replace('(W)', '(A)') } }) }; };
+  const trDir = fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-tr-'));
+  const tr = new Translator({ dir: trDir, fetchImpl: fakeFetch });
+  assert.strictEqual(await tr.toFrench('Dodge (W).'), 'FR:Dodge (W).');
+  await tr.toFrench('Dodge (W).');
+  assert.strictEqual(calls, 1, 'traduction gardée en cache');
+  assert.strictEqual(new Translator({ dir: trDir, fetchImpl: fakeFetch }).cached('Dodge (W).'), 'FR:Dodge (W).', 'cache conservé sur disque');
+  const quota = new Translator({ dir: trDir, fetchImpl: async () => ({ json: async () => ({ quotaFinished: true, responseData: { translatedText: 'MYMEMORY WARNING' } }) }) });
+  assert.strictEqual(await quota.toFrench('Nouveau conseil.'), null, 'quota atteint : on garde l\'anglais');
+  let seenUrl = '';
+  const withMail = new Translator({ dir: fsy.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-tr2-')), fetchImpl: async (url) => { seenUrl = url; return { json: async () => ({ responseStatus: 200, responseData: { translatedText: 'ok' } }) }; }, getEmail: () => 'moi@exemple.fr' });
+  await withMail.toFrench('Hello.');
+  assert.ok(seenUrl.includes('&de=moi%40exemple.fr'), 'adresse facultative transmise seulement si saisie');
+  assert.strictEqual(quota.status().quotaReached, true);
+  quota.resetQuota();
+  assert.strictEqual(quota.status().quotaReached, false);
+  console.log('✓ Traduction des conseils OP.GG : touches Q/W/E/R préservées, cache, quota');
+
   // ---------- Journal d'erreurs ----------
   const { Logger } = require('../src/main/logger');
   const scrubbed = Logger.scrub('erreur : Faker Fan#EUW (puuid 12345678-1234-1234-1234-123456789abc)');
