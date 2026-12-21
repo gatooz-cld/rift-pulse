@@ -8,7 +8,7 @@
 //  1. contenu identique -> rien n'est touché (le menu ouvert reste ouvert) ;
 //  2. un menu ou un champ en cours d'utilisation dans la zone -> la mise à jour
 //     attend que tu aies fini (fermeture du menu, sortie du champ) ;
-//  3. les sections dépliables (<details>) ouvertes restent ouvertes ;
+//  3. les sections dépliables (<details>) gardent l'état que tu leur as donné ;
 //  4. un menu déroulant n'est pas « re-choisi » s'il a déjà la bonne valeur.
 (function () {
   const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
@@ -20,16 +20,18 @@
     return Boolean(a && a !== document.body && el.contains(a) && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range');
   };
 
+  const key = (summary) => summary.textContent.replace(/\(\d+\)/, '').trim();
   function write(el, html) {
-    // Sections dépliées : on note lesquelles (par leur titre) pour les rouvrir
-    const open = Array.from(el.querySelectorAll('details[open] > summary')).map((s) => s.textContent.replace(/\(\d+\)/, '').trim());
+    // Sections dépliables : on note leur état (ouvert OU fermé par toi) pour le garder
+    const state = new Map(Array.from(el.querySelectorAll('details > summary')).map((s) => [key(s), s.parentElement.open]));
     desc.set.call(el, html);
-    last.set(el, { html, rendered: desc.get.call(el) });
-    if (open.length) {
+    if (state.size) {
       for (const s of el.querySelectorAll('details > summary')) {
-        if (open.includes(s.textContent.replace(/\(\d+\)/, '').trim())) s.parentElement.open = true;
+        const k = key(s);
+        if (state.has(k)) s.parentElement.open = state.get(k);
       }
     }
+    last.set(el, { html, rendered: desc.get.call(el) });
   }
 
   Object.defineProperty(Element.prototype, 'innerHTML', {

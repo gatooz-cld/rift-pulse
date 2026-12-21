@@ -17,6 +17,9 @@ const logger = new Logger(app.getPath('userData'), app.getVersion());
 logger.install();
 const { PoolAdvisor } = require('./poolAdvisor');
 const Playstyle = require('../shared/playstyle');
+const LaneCoach = require('../shared/laneCoach');
+const Benchmarks = require('../shared/benchmarks');
+const { POSITION_TO_OPGG } = require('./opgg');
 const { historyRates } = require('../shared/benchmarks');
 const { findMe } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
@@ -116,6 +119,67 @@ function statsPayload() {
 function statsChanged() {
   profileCache = null;
   broadcast('stats:updated', statsPayload());
+}
+
+// ---------- Conseils de phase de lane ----------
+// Catalogue des champions : liste du client League, sinon Data Dragon (client fermé)
+let ddragonCatalog = null;
+async function championCatalog() {
+  try { const m = await advisor._championMap(); if (Object.keys(m).length) return m; } catch (_) { /* client fermé */ }
+  if (ddragonCatalog) return ddragonCatalog;
+  const versions = await (await net.fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
+  const data = await (await net.fetch(`https://ddragon.leagueoflegends.com/cdn/${versions[0]}/data/fr_FR/champion.json`)).json();
+  ddragonCatalog = {};
+  for (const c of Object.values(data.data || {})) ddragonCatalog[c.key] = { id: Number(c.key), alias: c.id, name: c.name, roles: (c.tags || []).map((t) => t.toLowerCase()) };
+  return ddragonCatalog;
+}
+
+async function laneAdvice({ myId, oppId, position }) {
+  const cat = await championCatalog();
+  const me = cat[myId];
+  const opp = cat[oppId];
+  if (!me || !opp) throw new Error('Champion inconnu.');
+  const pos = POSITION_TO_OPGG[position] || 'mid';
+  const [mineJson, theirsJson] = await Promise.all([
+    opgg.matchupRaw({ alias: me.alias, opponentAlias: opp.alias, position: pos }),
+    opgg.matchupRaw({ alias: opp.alias, opponentAlias: me.alias, position: pos }).catch(() => null),
+  ]);
+  // Ton historique dans ce match-up
+  const games = gamesWithPositions();
+  const det = store.details();
+  const atPos = games.filter((g) => Playstyle.positionOfGame(g) === position);
+  const cs10s = atPos.map((g) => det[g.gameId] && det[g.gameId].cs10).filter((x) => x != null);
+  const early = Playstyle.srGames(games).map((g) => det[g.gameId] && det[g.gameId].earlyDeaths).filter((x) => x != null);
+  const lobby = Playstyle.lobbyRates(games, det)[position];
+  const personal = {
+    pair: Playstyle.pairRecord(games, det, me.id, opp.id),
+    vs: Playstyle.matchupStats(games, det).find((m) => m.opponentId === opp.id) || null,
+    earlyDeaths: early.length >= 5 ? early.reduce((a, b) => a + b, 0) / early.length : null,
+    myCs10: cs10s.length >= 3 ? cs10s.reduce((a, b) => a + b, 0) / cs10s.length : null,
+    lobbyCs: lobby && lobby.players >= 5 ? lobby.cs : null,
+    benchCs: Benchmarks.getRates('AUTO', { role: position, ownTier: ownTier() }).rates.cs,
+  };
+  const advice = LaneCoach.buildAdvice({
+    me: { ...me, enName: mineJson.my_champion }, opp: { ...opp, enName: mineJson.opponent_champion }, position,
+    mine: mineJson.data || {}, theirs: (theirsJson && theirsJson.data) || {}, personal,
+  });
+  // Petite build pour la page Match-ups
+  const b = await opgg.matchupBuild({ alias: me.alias, opponentAlias: opp.alias, position: pos }).catch(() => null);
+  advice.build = b ? { runes: b.runePages[0] || null, core: b.core, boots: b.boots, starter: b.starter, spells: b.spells[0] || null, skills: b.skills } : null;
+  return advice;
+}
+
+// Conseils automatiques : en sélection (adversaire connu ou deviné) et en partie
+// (shared.lane est déclaré avec le reste de l'état partagé, plus bas)
+let laneKey = null;
+async function autoLane(context, myId, oppId, position) {
+  const key = [context, myId, oppId, position].join('|');
+  if (!myId || !oppId || !position || key === laneKey) return;
+  laneKey = key;
+  try {
+    shared.lane = { context, advice: await laneAdvice({ myId, oppId, position }) };
+    if (laneKey === key) broadcast('lane:advice', shared.lane);
+  } catch (e) { console.warn('Conseils de lane', e.message); }
 }
 
 // ---------- Récap de fin de partie ----------
@@ -226,6 +290,7 @@ const display = new DisplayMode(clientWatcher);
 
 // État partagé entre les fenêtres
 const shared = {
+  lane: null, // conseils de phase de lane du moment
   history: { games: [], rates: historyRates([]), loadedAt: null, error: null },
   champSelect: null,
   playersInfo: {},
@@ -556,6 +621,7 @@ function wireWatchers() {
       if (d) loadOpggPlayers(d.allPlayers.filter((p) => p !== meP && !p.isBot && p.riotId).map((p) => p.riotId));
     }
     if (status === 'none') {
+      if (shared.lane && shared.lane.context === 'ingame') { shared.lane = null; laneKey = null; broadcast('lane:advice', null); }
       shared.jungleTimers = {};
       csEstimator.reset();
       shared.playersInfo = {};
@@ -566,6 +632,18 @@ function wireWatchers() {
   });
   liveWatcher.on('data', (data) => {
     lastGameData = data;
+    if (!shared.lane || shared.lane.context !== 'ingame') {
+      const meP = findMe(data);
+      const oppP = meP && meP.position ? data.allPlayers.find((p) => p.team !== meP.team && p.position === meP.position) : null;
+      const alias = (p) => String(p.rawChampionName || '').split('displayname_')[1];
+      if (meP && oppP) {
+        championCatalog().then((cat) => {
+          const byAlias = (a) => Object.values(cat).find((c) => c.alias === a);
+          const a = byAlias(alias(meP)); const b = byAlias(alias(oppP));
+          if (a && b) autoLane('ingame', a.id, b.id, meP.position);
+        }).catch(() => {});
+      }
+    }
     const me = findMe(data);
     if (me && me.scores) csEstimator.onOfficial(me.scores.creepScore);
     csEstimator.onGold(data.activePlayer && data.activePlayer.currentGold, data.gameData.gameTime);
@@ -615,6 +693,7 @@ ipcMain.handle('app:get-state', () => ({
   pool: pool.getState(),
   opggPlayers: opggPlayers.data,
   recap: shared.recap || null,
+  lane: shared.lane || null,
   update: updater.getState(),
   hotkeys: hotkeysState(),
 }));
@@ -626,6 +705,10 @@ ipcMain.handle('autostart:set', (_e, v) => setAutoStart(v));
 ipcMain.handle('update:check', () => updater.check());
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('stats:get', () => statsPayload());
+ipcMain.handle('lane:advice', async (_e, q) => { try { return { ok: true, advice: await laneAdvice(q || {}) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('lane:champions', async () => {
+  try { return { ok: true, list: Object.values(await championCatalog()).map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')) }; } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.handle('recap:for-game', async (_e, gameId) => {
   try {
     if (!clientWatcher.connected) throw new Error('Le client League doit être ouvert pour lire le détail de la partie.');
@@ -703,7 +786,12 @@ app.on('window-all-closed', (e) => e.preventDefault());
 
 app.whenReady().then(() => {
   // Exports pour Claude : Documents\Rift Pulse\Analyses
-  advisor.on('state', (st) => broadcast('builds', st));
+  advisor.on('state', (st) => {
+    broadcast('builds', st);
+    const i = st.input;
+    const POS = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', adc: 'BOTTOM', support: 'UTILITY' };
+    if (i && i.opponentId) autoLane('champselect', i.championId, i.opponentId, POS[i.position]);
+  });
   pool.on('state', (st) => broadcast('pool', st));
   updater.on('state', (st) => { broadcast('update:state', st); refreshTray(); });
   updater.on('ready', (version) => {

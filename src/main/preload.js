@@ -60,6 +60,11 @@ contextBridge.exposeInMainWorld('riftPulse', {
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   onOpggPlayers: (cb) => subscribe('players:opgg', cb),
   onHotkeys: (cb) => subscribe('hotkeys', cb),
+  lane: {
+    advice: (q) => ipcRenderer.invoke('lane:advice', q),
+    champions: () => ipcRenderer.invoke('lane:champions'),
+    onAdvice: (cb) => subscribe('lane:advice', cb),
+  },
   recap: {
     forGame: (id) => ipcRenderer.invoke('recap:for-game', id),
     dismiss: () => ipcRenderer.invoke('recap:dismiss'),

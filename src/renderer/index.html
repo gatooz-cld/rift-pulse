@@ -14,6 +14,7 @@
       <button class="tab active" data-tab="live">Live</button>
       <button class="tab" data-tab="history">Historique</button>
       <button class="tab" data-tab="stats">Statistiques</button>
+      <button class="tab" data-tab="matchups">Match-ups</button>
       <button class="tab" data-tab="coach">🤖 Analyse Claude</button>
       <button class="tab" data-tab="settings">Réglages</button>
     </nav>
@@ -99,6 +100,8 @@
             <div id="pool-list" class="pool-list"></div>
             <div class="muted small">Classement : tes résultats sur le champion, son niveau dans la méta du patch (OP.GG), le match-up contre ton adversaire et ton style de jeu. « Survoler » le présélectionne dans le client sans le verrouiller.</div>
           </div>
+
+          <div id="lane-card" class="card lane-card hidden"></div>
 
           <div id="build-card" class="card build-card hidden">
             <div class="row-between">
@@ -207,6 +210,8 @@
               </div>
             </div>
 
+            <div id="lane-card-game" class="card lane-card hidden"></div>
+
             <div class="card">
               <div class="section-title">Événements</div>
               <ul id="events" class="events"></ul>
@@ -288,6 +293,27 @@
             </div>
           </section>
         </div>
+      </div>
+    </div>
+
+    <!-- ===================== ONGLET MATCH-UPS ===================== -->
+    <div id="tab-matchups" class="tab-page hidden">
+      <div class="mu-page">
+        <div class="card mu-form">
+          <h2>Conseils de match-up</h2>
+          <p class="muted small">Choisis ton champion, celui d'en face et le poste : Rift Pulse te dit comment jouer la phase de lane, vos moments forts et ce qu'il faut surveiller (statistiques OP.GG du patch + ton historique).</p>
+          <div class="mu-pickers">
+            <label>Ton champion <select id="mu-me" class="select"></select></label>
+            <button class="btn" id="mu-swap" title="Inverser">⇄</button>
+            <label>Adversaire <select id="mu-opp" class="select"></select></label>
+            <label>Poste <select id="mu-pos" class="select">
+              <option value="TOP">Top</option><option value="JUNGLE">Jungle</option><option value="MIDDLE">Mid</option><option value="BOTTOM">ADC</option><option value="UTILITY">Support</option>
+            </select></label>
+            <button class="btn primary" id="mu-go">Voir les conseils</button>
+          </div>
+          <div id="mu-status" class="small muted"></div>
+        </div>
+        <div id="mu-result"></div>
       </div>
     </div>
 
@@ -428,6 +454,7 @@
   <script src="../shared/objectives.js"></script>
   <script src="../shared/benchmarks.js"></script>
   <script src="../shared/playstyle.js"></script>
+  <script src="../shared/laneCoach.js"></script>
   <script src="ddragon.js"></script>
   <script src="app.js"></script>
 </body>

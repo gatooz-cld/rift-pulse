@@ -425,6 +425,30 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(forMe.duo.bonus[412] && /bon duo avec Jinx/.test(forMe.duo.bonus[412].text));
   console.log(`✓ OP.GG : profils (${prof2.solo.tier} ${prof2.solo.division}, 🔥), synergies ; bans conseillés (${withBans.bans.list.slice(0, 3).map((b) => b.name).join(', ')}) ; duo Jinx + Thresh`);
 
+  // ---------- Conseils de phase de lane ----------
+  const LaneCoach = require('../src/shared/laneCoach');
+  const guide = JSON.parse(fx('opgg-matchup-ahri-zed-mid.json'));
+  // Courbe d'un champion qui « scale » (forme réelle relevée pour Kayle)
+  const kayleCurve = [{ game_length: 0, rate: 0.426 }, { game_length: 25, rate: 0.506 }, { game_length: 30, rate: 0.575 }, { game_length: 35, rate: 0.596 }, { game_length: 40, rate: 0.596 }];
+  assert.strictEqual(LaneCoach.powerCurve(kayleCurve).type, 'scaling');
+  assert.strictEqual(LaneCoach.powerCurve([{ game_length: 0, rate: 0.525 }, { game_length: 25, rate: 0.492 }, { game_length: 30, rate: 0.492 }, { game_length: 35, rate: 0.497 }, { game_length: 40, rate: 0.496 }]).type, 'early', 'Draven : fort tôt');
+  const laneAdv = LaneCoach.buildAdvice({
+    me: { id: 103, name: 'Ahri', enName: guide.my_champion, roles: ['mage', 'assassin'] },
+    opp: { id: 238, name: 'Zed', enName: guide.opponent_champion, roles: ['assassin'] },
+    position: 'MIDDLE', mine: guide.data, theirs: { ...guide.data, game_lengths: kayleCurve, opponent_champion_tip: 'Pressure Ahri before level 6.' },
+    personal: { pair: { games: 4, wins: 1 }, vs: { games: 6, wins: 2, winRate: 2 / 6, csDiff10: -11, goldDiff10: -300 }, earlyDeaths: 1.8, myCs10: 62, lobbyCs: 6.4 },
+  });
+  assert.strictEqual(laneAdv.verdict.level, 'hard', 'Zed a l\'avantage en lane et en duel');
+  assert.ok(laneAdv.plan.some((p) => /Zed a l'avantage en lane/.test(p.text)));
+  assert.ok(laneAdv.plan.some((p) => /Zed devient bien plus fort en fin de partie/.test(p.text)), 'courbe adverse lue');
+  assert.ok(laneAdv.timeline.some((t) => t.when === 'Niveau 6') && laneAdv.timeline.some((t) => /Malfaisance/.test(t.text)));
+  assert.ok(laneAdv.watch.some((w) => /assassin/.test(w.text)) && laneAdv.watch.some((w) => w.en));
+  assert.ok(laneAdv.mine.some((m) => /1 victoire sur 4/.test(m.text)) && laneAdv.mine.some((m) => /derniers coups/.test(m.text)) && laneAdv.mine.some((m) => /avant 14 min/.test(m.text)));
+  assert.deepStrictEqual([laneAdv.goal.type, laneAdv.goal.target], ['cs10', 62], 'match-up difficile : on garde son farm habituel');
+  const advSup = LaneCoach.buildAdvice({ me: { id: 412, name: 'Thresh', enName: 'Thresh', roles: ['support'] }, opp: { id: 267, name: 'Nami', enName: 'Nami', roles: ['support'] }, position: 'UTILITY', mine: {}, theirs: {}, personal: {} });
+  assert.strictEqual(advSup.goal.type, 'visionPerMin', 'support : objectif de vision, pas de CS');
+  console.log(`✓ Conseils de lane : verdict « ${laneAdv.verdict.level} », ${laneAdv.plan.length} conseils de plan, ${laneAdv.timeline.length} moments forts, objectif ${laneAdv.goal.text}`);
+
   // ---------- Journal d'erreurs ----------
   const { Logger } = require('../src/main/logger');
   const scrubbed = Logger.scrub('erreur : Faker Fan#EUW (puuid 12345678-1234-1234-1234-123456789abc)');

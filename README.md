@@ -23,6 +23,15 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - **Tableau des champions triable** : parties, victoires, KDA, CS/min, or/min, dégâts/min, vision/min, participation aux kills.
 - **Ton style de jeu** (radar à 6 axes) et **ton champion pool conseillé par poste** (valeurs sûres et champions à essayer).
 
+### Conseils de phase de lane
+- **Dans l'onglet Live**, en sélection (dès que ton adversaire de lane est connu ou deviné) et pendant la partie, et dans l'onglet **Match-ups** où tu choisis toi-même deux champions et un poste.
+- **Verdict** du match-up (favorable, équilibré, difficile) avec son taux de victoire et le style conseillé.
+- **Plan de jeu** : qui a l'avantage en lane et en duel, et si ton champion ou le sien « scale » ou est fort tôt. C'est mesuré, pas supposé : par le taux de victoire selon la durée de la partie (ex. Kayle : 42,6 % avant 25 min, 59,6 % après 35 min).
+- **Moments forts** de chacun : niveaux 2 et 6, premiers objets, et durée de partie où chacun gagne le plus (avec un graphique).
+- **Attention** : ce que la classe de l'adversaire cherche (assassin, mage, combattant…), et les conseils OP.GG du match-up dans les deux sens (en anglais).
+- **Toi dans ce match-up** : ton bilan, ton écart de CS et d'or à 10 min, tes morts précoces, et un objectif conseillé à ajouter en un clic.
+- Sur la page Match-ups, la build conseillée pour ce match-up (runes, objets, compétences).
+
 ### Sélection des champions : bans, joueurs, duo bot
 - **Bans conseillés** pendant ta phase de ban : les champions qui battent le mieux tes champions à ce poste (OP.GG), et les plus forts et bannis du patch. Jamais tes propres champions. Bouton « Survoler » (sans valider).
 - **Infos des autres joueurs** (profil OP.GG) : pour tes alliés en sélection, et pour les 10 joueurs en partie, leurs parties et leur taux de victoire sur le champion qu'ils jouent, « peu joué cette saison », et 🔥 en cas de série de victoires.

@@ -253,24 +253,29 @@ class OpggClient {
     });
   }
 
-  // Build adaptée à l'adversaire de lane
-  matchupBuild({ alias, opponentAlias, position }) {
-    return this._cached(`matchup|${alias}|${opponentAlias}|${position}`, 3600e3, async () => {
+  // Guide brut d'un match-up (JSON OP.GG complet), partagé par la build,
+  // le bilan contre un adversaire et les conseils de lane
+  matchupRaw({ alias, opponentAlias, position }) {
+    return this._cached(`guide|${alias}|${opponentAlias}|${position}`, 3600e3, async () => {
       const text = await this.callTool('lol_get_lane_matchup_guide', {
         position, my_champion: toOpggName(alias), opponent_champion: toOpggName(opponentAlias), lang: this.lang,
       });
-      return normalizeMatchup(JSON.parse(text), { alias, position, opponent: opponentAlias });
+      return JSON.parse(text);
     });
+  }
+
+  // Build adaptée à l'adversaire de lane
+  async matchupBuild({ alias, opponentAlias, position }) {
+    const json = await this.matchupRaw({ alias, opponentAlias, position });
+    return normalizeMatchup(json, { alias, position, opponent: opponentAlias });
   }
 
   // Bilan de l'adversaire contre chaque champion de la lane (un seul appel) :
   // renvoie { championId: { winRate du candidat CONTRE l'adversaire, games } }
-  vsOpponent({ opponentAlias, position }) {
+  vsOpponent({ opponentAlias, position, versusAlias }) {
     return this._cached(`vs|${opponentAlias}|${position}`, 3600e3, async () => {
-      const text = await this.callTool('lol_get_lane_matchup_guide', {
-        position, my_champion: toOpggName(opponentAlias), opponent_champion: toOpggName(opponentAlias === 'Ahri' ? 'Zed' : 'Ahri'), lang: this.lang,
-      });
-      const d = (JSON.parse(text).data) || {};
+      const json = await this.matchupRaw({ alias: opponentAlias, opponentAlias: versusAlias || (opponentAlias === 'Ahri' ? 'Zed' : 'Ahri'), position });
+      const d = json.data || {};
       const out = {};
       for (const c of asList(d.counters)) {
         // « win » = victoires de l'adversaire contre ce champion

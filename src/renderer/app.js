@@ -59,6 +59,7 @@ function render() {
   else if (state.tab === 'settings') renderSettings();
   else if (state.tab === 'coach') renderCoach();
   else if (state.tab === 'stats') renderStats();
+  else if (state.tab === 'matchups') initMatchupsTab();
 }
 
 // ===================== LOBBY + SÉLECTION =====================
@@ -100,6 +101,7 @@ function renderChampSelect() {
   renderPool();
   renderBansAndDuo();
   renderBuild();
+  renderLaneCards();
   if (!cs) return;
   $('cs-timer').textContent = cs.timer && cs.timer.left ? `· ${Math.ceil(cs.timer.left / 1000)} s` : '';
   const champ = (p) => (p.championId
@@ -352,6 +354,109 @@ document.addEventListener('click', async (e) => {
   const r = await api.pool.hoverBan(Number(b.dataset.banHover));
   if (!r.ok) $('bans-ctx').textContent = `⚠️ ${r.error}`;
   else b.textContent = 'Survolé ✓';
+});
+
+
+// ===================== CONSEILS DE PHASE DE LANE =====================
+function powerChart(lengths, meName, oppName) {
+  const me = lengths.me || []; const opp = lengths.opp || [];
+  if (me.length < 3) return '';
+  const all = [...me, ...opp].map((g) => g.rate);
+  const lo = Math.min(0.45, ...all) - 0.01; const hi = Math.max(0.55, ...all) + 0.01;
+  const W = 300; const H = 90;
+  const x = (i, n) => 20 + (i / (n - 1)) * (W - 30);
+  const y = (r) => H - 6 - ((r - lo) / (hi - lo)) * (H - 12);
+  const line = (l, cls) => `<polyline class="${cls}" points="${l.map((g, i) => `${x(i, l.length).toFixed(1)},${y(g.rate).toFixed(1)}`).join(' ')}"/>`;
+  const labels = ['<25', '25', '30', '35', '40+'];
+  return `<div class="pw-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="20" x2="${W - 10}" y1="${y(0.5).toFixed(1)}" y2="${y(0.5).toFixed(1)}" class="pw-mid"/>
+    ${line(me, 'pw-me')}${opp.length >= 3 ? line(opp, 'pw-opp') : ''}
+  </svg><div class="pw-axis">${me.map((_, i) => `<span>${labels[i] || ''}</span>`).join('')}</div><div class="pw-legend small"><span class="pw-k me"></span>${esc(meName)} <span class="pw-k opp"></span>${esc(oppName)} <span class="muted">— % de victoires selon la durée de la partie (min), la ligne = 50 %</span></div></div>`;
+}
+
+function laneAdviceHtml(a, { title = true, withBuild = false } = {}) {
+  const v = a.verdict;
+  const lvl = { favorable: ['Favorable', 'good'], equal: ['Équilibré', 'ok'], hard: ['Difficile', 'bad'] }[v.level];
+  const li = (x) => `<li class="la-${x.kind || 'neutral'}">${x.en ? `<b>${esc(x.label)} :</b> ${esc(x.text)} <span class="muted small">(conseil OP.GG, en anglais)</span>` : esc(x.text)}</li>`;
+  const styleFr = { aggressive: 'agressif', even: 'équilibré', passive: 'prudent', defensive: 'prudent' }[v.style];
+  const build = withBuild && a.build ? `<div class="la-build">
+      <h4>Build conseillée dans ce match-up</h4>
+      <div class="b-row">${a.build.runes ? `${imgTag(DDragon.runeIcon(a.build.runes.perkIds[0]), 'rune-ks-sm', '')}<b>${esc(DDragon.runeName(a.build.runes.perkIds[0]))}</b> <span class="muted small">${esc(a.build.runes.primaryName || '')} + ${esc(a.build.runes.subName || '')}</span>` : ''}</div>
+      ${a.build.core ? `<div class="b-row"><span class="b-label">Objets</span><span class="b-items">${[...(a.build.starter ? [a.build.starter.ids[0]] : []), ...a.build.core.ids, ...(a.build.boots ? a.build.boots.ids : [])].map((id) => `<span class="item lg" title="${esc(DDragon.itemName(id))}">${imgTag(DDragon.itemIcon(id), '', '')}</span>`).join('')}</span></div>` : ''}
+      ${a.build.skills ? `<div class="b-row"><span class="b-label">Compétences</span><span class="b-skills">${a.build.skills.order.slice(0, 15).map((k) => `<i class="sk sk-${k}">${k}</i>`).join('')}</span></div>` : ''}
+      <div class="muted small">Pour l'appliquer en un clic, utilise la carte « Build recommandée » pendant la sélection des champions.</div>
+    </div>` : '';
+  return `${title ? `<div class="row-between"><div class="section-title">📘 Conseils de lane : ${esc(a.me.name)} contre ${esc(a.opp.name)}</div></div>` : ''}
+    <div class="la-head">
+      ${imgTag(DDragon.championIconById(a.me.id), 'pool-icon-lg', a.me.name)}<span class="la-vs">VS</span>${imgTag(DDragon.championIconById(a.opp.id), 'pool-icon-lg', a.opp.name)}
+      <div class="la-verdict"><span class="la-pill ${lvl[1]}">${lvl[0]}</span>
+        ${v.winRate != null ? `<b class="${lvl[1]}">${pctFr(v.winRate)}</b> de victoires pour ${esc(a.me.name)} sur ${(v.games || 0).toLocaleString('fr-FR')} parties` : ''}
+        <div class="small">${esc(v.text)}${styleFr ? ` Style conseillé : <b>${styleFr}</b>.` : ''}</div></div>
+    </div>
+    ${powerChart(a.lengths || {}, a.me.name, a.opp.name)}
+    <div class="la-grid">
+      <div><h4>🗺️ Plan de jeu</h4><ul class="la-list">${a.plan.map(li).join('')}</ul></div>
+      <div><h4>⏱️ Moments forts</h4><ul class="la-time">${a.timeline.map((t) => `<li class="${t.who}"><b>${esc(t.when)}</b> ${esc(t.text)}</li>`).join('')}</ul></div>
+      <div><h4>⚠️ Attention</h4><ul class="la-list">${a.watch.map(li).join('') || '<li class="muted">—</li>'}</ul></div>
+      <div><h4>📊 Toi dans ce match-up</h4><ul class="la-list">${a.mine.map(li).join('')}</ul>
+        ${a.goal ? `<div class="la-goal">🎯 Objectif conseillé : <b>${esc(a.goal.text)}</b> <button class="btn small-btn" data-lane-goal='${esc(JSON.stringify({ type: a.goal.type, target: a.goal.target, position: a.position }))}'>Ajouter à mes objectifs</button></div>` : ''}</div>
+    </div>${build}`;
+}
+const pctFr = (x) => `${(Math.round(x * 1000) / 10).toString().replace('.', ',')} %`;
+
+function renderLaneCards() {
+  const l = state.lane;
+  const cs = l && l.context === 'champselect' && state.champSelect;
+  const game = l && l.context === 'ingame' && state.gameStatus === 'ingame';
+  $('lane-card').classList.toggle('hidden', !cs);
+  $('lane-card-game').classList.toggle('hidden', !game);
+  if (cs) $('lane-card').innerHTML = laneAdviceHtml(l.advice);
+  if (game) $('lane-card-game').innerHTML = `<details class="lane-details" open><summary>📘 Conseils de lane : ${esc(l.advice.me.name)} contre ${esc(l.advice.opp.name)}</summary>${laneAdviceHtml(l.advice, { title: false })}</details>`;
+}
+api.lane.onAdvice((l) => { state.lane = l; renderLaneCards(); });
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lane-goal]');
+  if (!b) return;
+  const g = JSON.parse(b.dataset.laneGoal);
+  const goals = state.settings.goals || [];
+  if (!goals.some((x) => x.type === g.type && x.position === g.position && x.target === g.target)) {
+    api.setSettings({ goals: [...goals, { id: `g${Date.now().toString(36)}`, ...g }] });
+  }
+  b.textContent = 'Ajouté ✓';
+  b.disabled = true;
+});
+
+// ---------- Onglet Match-ups ----------
+let muReady = false;
+async function initMatchupsTab() {
+  if (muReady) return;
+  const r = await api.lane.champions();
+  if (!r.ok) { $('mu-status').textContent = `⚠️ ${r.error}`; return; }
+  muReady = true;
+  const opts = r.list.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('mu-me').innerHTML = opts;
+  $('mu-opp').innerHTML = opts;
+  // Par défaut : ton champion le plus joué, ton poste principal
+  const prof = state.stats ? Playstyle.computeProfile(state.stats.games, { details: state.stats.details, roles: state.stats.roles }) : null;
+  const top = prof && prof.champions && prof.champions[0];
+  if (top) $('mu-me').value = String(top.championId);
+  if (prof && prof.mainRole) $('mu-pos').value = prof.mainRole;
+  const worst = prof && prof.games ? Playstyle.matchupStats(state.stats.games, state.stats.details).filter((m) => m.games >= 2).sort((a, b) => a.winRate - b.winRate)[0] : null;
+  if (worst) $('mu-opp').value = String(worst.opponentId);
+  else $('mu-opp').selectedIndex = Math.min(1, r.list.length - 1);
+}
+
+$('mu-swap').addEventListener('click', () => { const a = $('mu-me').value; $('mu-me').value = $('mu-opp').value; $('mu-opp').value = a; });
+$('mu-go').addEventListener('click', async () => {
+  const q = { myId: Number($('mu-me').value), oppId: Number($('mu-opp').value), position: $('mu-pos').value };
+  if (q.myId === q.oppId) { $('mu-status').textContent = 'Choisis deux champions différents.'; return; }
+  $('mu-status').textContent = 'Analyse du match-up…';
+  $('mu-go').disabled = true;
+  const r = await api.lane.advice(q);
+  $('mu-go').disabled = false;
+  $('mu-status').textContent = r.ok ? '' : `⚠️ ${r.error}`;
+  $('mu-result').innerHTML = r.ok ? `<div class="card lane-card">${laneAdviceHtml(r.advice, { title: false, withBuild: true })}</div>` : '';
 });
 
 // ===================== CHAMPIONS CONSEILLÉS (sélection) =====================
@@ -794,6 +899,7 @@ function renderGame(data) {
   renderCsChart(time, bench.rates.cs);
 
   renderTeams(data, me);
+  renderLaneCards();
   renderObjectives(data, me);
   renderJungle(data, me);
   renderEvents(data);
@@ -1440,7 +1546,7 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   Object.assign(state, {
     client: init.client, gameStatus: init.gameStatus, data: init.gameData, alwaysOnTop: init.alwaysOnTop,
     settings: init.settings, history: init.history, champSelect: init.champSelect, playersInfo: init.playersInfo,
-    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update, pool: init.pool, opggPlayers: init.opggPlayers || {}, recap: init.recap,
+    jungleTimers: init.jungleTimers, hotkeys: init.hotkeys, autoStart: init.autoStart, display: init.display, builds: init.builds, update: init.update, pool: init.pool, opggPlayers: init.opggPlayers || {}, recap: init.recap, lane: init.lane,
   });
   $('btn-pin').classList.toggle('active', state.alwaysOnTop);
   if (init.mock) $('footer').textContent += ' · MODE DÉMO (client et partie simulés)';
