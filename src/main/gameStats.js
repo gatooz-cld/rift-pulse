@@ -3,10 +3,10 @@
 // et aux « moyennes des joueurs de tes parties » (src/shared/playstyle.js).
 // DETAILS_VERSION augmente quand on calcule de nouvelles valeurs : les parties
 // déjà lues sont alors relues automatiquement.
-const DETAILS_VERSION = 2;
-const { positionOf } = require('./coachData');
+const DETAILS_VERSION = 3; // 3 : postes et adversaire direct recalculés (src/main/positions.js)
+const { assignPositions } = require('./positions');
 
-async function gameDetailsSummary(watcher, gameId, puuid) {
+async function gameDetailsSummary(watcher, gameId, puuid, hints = {}) {
   const game = await watcher.request(`/lol-match-history/v1/games/${gameId}`, 8000);
   let timeline = null;
   try { timeline = await watcher.request(`/lol-match-history/v1/game-timelines/${gameId}`, 8000); } catch (_) { /* pas de chronologie */ }
@@ -19,6 +19,8 @@ async function gameDetailsSummary(watcher, gameId, puuid) {
   const team = parts.filter((p) => p.teamId === me.teamId);
   const sum = (list, k) => list.reduce((s, p) => s + ((p.stats || {})[k] || 0), 0);
   const teamKills = sum(team, 'kills');
+  const assigned = assignPositions(game, timeline, hints);
+  const positionOf = (p) => (assigned[p.participantId] || {}).position || null;
   const position = positionOf(me);
   const opp = position ? parts.find((p) => p.teamId !== me.teamId && positionOf(p) === position) : null;
 
@@ -44,6 +46,7 @@ async function gameDetailsSummary(watcher, gameId, puuid) {
     wardsPlaced: st.wardsPlaced || 0,
     cs10: null,
     position,
+    positionSource: (assigned[me.participantId] || {}).source || null,
     opponentChampionId: opp ? opp.championId : null,
     kp: teamKills ? Math.min(1, ((st.kills || 0) + (st.assists || 0)) / teamKills) : null,
     damageShare: sum(team, 'totalDamageDealtToChampions') ? (st.totalDamageDealtToChampions || 0) / sum(team, 'totalDamageDealtToChampions') : null,

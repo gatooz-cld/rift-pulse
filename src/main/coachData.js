@@ -25,14 +25,7 @@ async function loadStatic() {
 const champName = (s, id) => s.champs[id] || `Champion #${id}`;
 const itemName = (s, id) => s.items[id] || `Objet #${id}`;
 
-const POSITION_FROM_LANE = { TOP: 'TOP', JUNGLE: 'JUNGLE', MIDDLE: 'MIDDLE', MID: 'MIDDLE', BOTTOM: 'BOTTOM', BOT: 'BOTTOM' };
-function positionOf(p) {
-  const tl = p.timeline || {};
-  const lane = String(tl.lane || '').toUpperCase();
-  const role = String(tl.role || '').toUpperCase();
-  if (lane === 'BOTTOM' || lane === 'BOT') return role.includes('SUPPORT') ? 'UTILITY' : 'BOTTOM';
-  return POSITION_FROM_LANE[lane] || null;
-}
+const { assignPositions, riotPosition } = require('./positions');
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -59,6 +52,9 @@ async function buildGamePayload(lcu, gameId, ctx) {
   const mine = parts.find((p) => (idents[p.participantId] || {}).puuid === ctx.puuid) || parts[0];
   if (!mine) throw new Error('Partie introuvable dans le client.');
   const myTeam = mine.teamId;
+  // Poste réel de chacun (pas le « lane » approximatif de Riot) : voir positions.js
+  const assigned = assignPositions(game, timeline, ctx.hints ? ctx.hints(gameId) : {});
+  const positionOf = (p) => (assigned[p.participantId] || {}).position || null;
   const myPos = positionOf(mine);
   const opp = myPos ? parts.find((p) => p.teamId !== myTeam && positionOf(p) === myPos) : null;
   const minutes = game.gameDuration / 60;
@@ -104,6 +100,9 @@ async function buildGamePayload(lcu, gameId, ctx) {
     },
     joueur: { rang_solo: ctx.rankLabel || 'inconnu', ...me },
     adversaire_direct: opp ? line(opp) : null,
+    note_postes: Object.keys(assigned).length
+      ? 'Postes vérifiés par Rift Pulse (poste du client, Châtiment, position sur la carte entre 2 et 10 min, objet de support) : chaque joueur a un poste unique, et l\'adversaire direct est le joueur ennemi au même poste.'
+      : 'Mode sans postes (pas sur la Faille de l\'invocateur) : pas d\'adversaire direct.',
     equipe: teamStats(myTeam).filter((p) => p !== mine).map(line),
     ennemis: teamStats(myTeam === 100 ? 200 : 100).map(line),
     objectifs_equipes: (game.teams || []).map((t) => ({
@@ -172,7 +171,7 @@ async function buildTrendsPayload(games, groupKey, ctx) {
     const m = g.duration / 60;
     return {
       date: new Date(g.createdAt).toLocaleDateString('fr-FR'), file: QUEUES[g.queueId] || g.gameMode,
-      champion: champName(s, g.championId), resultat: g.win ? 'V' : 'D', duree_min: Math.round(m),
+      champion: champName(s, g.championId), poste: POSITIONS[g.position] || null, resultat: g.win ? 'V' : 'D', duree_min: Math.round(m),
       kda: `${g.kills}/${g.deaths}/${g.assists}`, cs_min: r1(g.cs / m), or_min: Math.round(g.gold / m),
       vision_min: r1(g.vision / m), degats_champions: g.damage,
     };
@@ -188,4 +187,4 @@ async function buildTrendsPayload(games, groupKey, ctx) {
   return { payload, title: `Tendances — ${group.label} (${list.length} parties)` };
 }
 
-module.exports = { buildGamePayload, buildTrendsPayload, positionOf, mapSide };
+module.exports = { buildGamePayload, buildTrendsPayload, positionOf: riotPosition, mapSide };

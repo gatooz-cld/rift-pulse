@@ -13,6 +13,7 @@ Règles :
 - Tu n'as ni la vidéo ni mes positions exactes : ne prétends pas avoir vu la partie. Pour mes morts, sers-toi de l'heure, du nombre d'ennemis impliqués et du côté de la carte.
 - Les repères par rang sont des estimations : utilise-les comme ordre de grandeur. La comparaison avec mon adversaire direct et avec mes propres moyennes est plus fiable.
 - Tiens compte de mon poste et de mon champion (un support ne farme pas, un tank fait peu de dégâts).
+- Le poste indiqué entre parenthèses est vérifié par Rift Pulse (poste du client, Châtiment, position sur la carte) : fie-toi à lui, ne le déduis pas du champion (un champion peut se jouer à plusieurs postes). Mon adversaire direct est le joueur ennemi au même poste.
 - Va à l'essentiel : priorise ce qui fait le plus gagner ou perdre.
 
 Format de ta réponse :
@@ -79,7 +80,7 @@ function trendsSummary(d) {
   out.push(`- Rang Solo/Duo : ${d.rang_solo}`);
   out.push('', '## Parties (de la plus récente à la plus ancienne)');
   for (const g of d.parties) {
-    out.push(`- ${g.date} · ${g.resultat === 'V' ? 'Victoire' : 'Défaite'} · ${g.champion} · ${g.file} · ${g.duree_min} min · KDA ${g.kda} · ${num(g.cs_min, 1)} CS/min · ${num(g.or_min)} or/min · vision ${num(g.vision_min, 1)}/min`);
+    out.push(`- ${g.date} · ${g.resultat === 'V' ? 'Victoire' : 'Défaite'} · ${g.champion}${g.poste ? ` (${g.poste})` : ''} · ${g.file} · ${g.duree_min} min · KDA ${g.kda} · ${num(g.cs_min, 1)} CS/min · ${num(g.or_min)} or/min · vision ${num(g.vision_min, 1)}/min`);
   }
   return out.join('\n');
 }

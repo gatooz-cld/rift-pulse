@@ -498,6 +498,58 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     assert.ok(cat[103] && cat[103].alias === 'Ahri');
     console.log(`✓ Catalogue des champions : ${names.length} champions, sans doublon ni variante de mode spécial`);
   }
+  {
+    // ---------- Postes réels (le « lane » de Riot peut être faux) ----------
+    const { assignPositions, zoneOf } = require('../src/main/positions');
+    const { buildGamePayload } = require('../src/main/coachData');
+    assert.strictEqual(zoneOf({ x: 1400, y: 9500 }), 'TOP');
+    assert.strictEqual(zoneOf({ x: 7000, y: 7200 }), 'MIDDLE');
+    assert.strictEqual(zoneOf({ x: 9800, y: 1300 }), 'BOTTOM');
+    assert.strictEqual(zoneOf({ x: 3800, y: 6500 }), 'JUNGLE');
+    // Partie fabriquée : Aurelion Sol (136) mid noté « JUNGLE » par Riot, un ADC noté « SUPPORT »
+    const spots = { TOP: { x: 1400, y: 9800 }, JUNGLE: { x: 3800, y: 6500 }, MIDDLE: { x: 6800, y: 7100 }, BOTTOM: { x: 10000, y: 1300 }, UTILITY: { x: 9700, y: 1700 } };
+    const roster = [
+      [1, 100, 136, 'MIDDLE', ['JUNGLE', 'NONE'], [4, 12]], [2, 100, 64, 'JUNGLE', ['JUNGLE', 'NONE'], [4, 11]], [3, 100, 86, 'TOP', ['TOP', 'SOLO'], [4, 12]],
+      [4, 100, 222, 'BOTTOM', ['BOTTOM', 'DUO_SUPPORT'], [4, 7]], [5, 100, 412, 'UTILITY', ['BOTTOM', 'DUO_SUPPORT'], [4, 3]],
+      [6, 200, 238, 'MIDDLE', ['MIDDLE', 'SOLO'], [4, 14]], [7, 200, 121, 'JUNGLE', ['MIDDLE', 'SOLO'], [4, 11]], [8, 200, 122, 'TOP', ['TOP', 'SOLO'], [4, 12]],
+      [9, 200, 51, 'BOTTOM', ['BOTTOM', 'DUO_CARRY'], [4, 7]], [10, 200, 89, 'UTILITY', ['NONE', 'NONE'], [4, 14]],
+    ];
+    const game = {
+      gameId: 123, mapId: 11, gameMode: 'CLASSIC', queueId: 420, gameDuration: 1800, gameCreation: Date.now(),
+      participantIdentities: roster.map(([id]) => ({ participantId: id, player: { puuid: `p${id}`, gameName: `J${id}`, tagLine: 'EUW' } })),
+      participants: roster.map(([id, teamId, championId, , [lane, role], [s1, s2]]) => ({
+        participantId: id, teamId, championId, spell1Id: s1, spell2Id: s2, timeline: { lane, role },
+        stats: { win: teamId === 100, kills: 3, deaths: 2, assists: 4, totalMinionsKilled: roster[id - 1][3] === 'UTILITY' ? 30 : 200, neutralMinionsKilled: roster[id - 1][3] === 'JUNGLE' ? 160 : 0, goldEarned: 11000, item0: roster[id - 1][3] === 'UTILITY' ? 3877 : 3020 },
+      })),
+      teams: [{ teamId: 100, win: 'Win' }, { teamId: 200, win: 'Fail' }],
+    };
+    const timeline = { frames: Array.from({ length: 12 }, (_, k) => ({ timestamp: k * 60000, events: [], participantFrames: Object.fromEntries(roster.map(([id, teamId, , pos]) => {
+      const sp = spots[pos]; const p = teamId === 200 && pos === 'JUNGLE' ? { x: 14800 - sp.x, y: 14800 - sp.y } : sp;
+      return [String(id), { participantId: id, position: p, minionsKilled: pos === 'UTILITY' ? 2 * k : (pos === 'JUNGLE' ? 0 : 7 * k), jungleMinionsKilled: pos === 'JUNGLE' ? 5 * k : 0, totalGold: 500 + 300 * k, xp: 400 * k }];
+    })) })) };
+    const want = Object.fromEntries(roster.map(([id, , , pos]) => [id, pos]));
+    const check = (res, label) => roster.forEach(([id]) => assert.strictEqual(res[id].position, want[id], `${label} : joueur ${id}`));
+    check(assignPositions(game, timeline), 'avec la chronologie');
+    check(assignPositions(game, null), 'sans la chronologie');
+    // Poste donné par le client pendant la partie : prioritaire…
+    const g2 = JSON.parse(JSON.stringify(game));
+    g2.participants[0].spell2Id = 12; g2.participants[2].spell2Id = 12; // mid et top avec les mêmes sorts
+    assert.strictEqual(assignPositions(g2, null, { byPuuid: { p1: 'MIDDLE' } })[1].position, 'MIDDLE');
+    assert.strictEqual(assignPositions(g2, null, { byChampion: { '100:136': 'TOP', '100:86': 'MIDDLE' } })[1].position, 'TOP');
+    // …sauf si la carte montre clairement un échange de postes en sélection
+    assert.strictEqual(assignPositions(game, timeline, { byPuuid: { p1: 'TOP', p3: 'MIDDLE' } })[1].position, 'MIDDLE');
+    // Rapport pour Claude : bon poste et bon adversaire direct
+    const watcher = { request: async (p) => (p.includes('game-timelines') ? timeline : game) };
+    const { payload } = await buildGamePayload({ watcher }, 123, { puuid: 'p1' });
+    assert.strictEqual(payload.joueur.poste, 'Mid');
+    assert.strictEqual(payload.adversaire_direct.poste, 'Mid');
+    assert.ok(/238|Zed/.test(payload.adversaire_direct.champion), payload.adversaire_direct.champion);
+    assert.deepStrictEqual([...payload.ennemis.map((e) => e.poste)].sort(), ['ADC', 'Jungle', 'Mid', 'Support', 'Top']);
+    const { gameDetailsSummary } = require('../src/main/gameStats');
+    const sum = await gameDetailsSummary(watcher, 123, 'p1');
+    assert.strictEqual(sum.position, 'MIDDLE'); assert.strictEqual(sum.opponentChampionId, 238);
+    console.log('✓ Postes réels : mid noté « jungle » par Riot remis en mid, ADC/support séparés, adversaire direct exact (avec et sans chronologie)');
+  }
   console.log('Tous les tests passent.');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -65,6 +65,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - Choisis une partie (bouton **🤖 Analyser** dans l'historique) ou tes **tendances** sur les 20 dernières parties d'une catégorie (Solo/Duo, Flex, Draft…).
 - Rift Pulse prépare **un fichier Markdown autonome** dans `Documents\Rift Pulse\Analyses` : instructions de coaching pour Claude, résumé lisible (chronologie et écarts avec ton adversaire direct à 5/10/15/20 min, tes morts avec l'heure, le nombre d'ennemis et le côté de la carte, objectifs, équipes) et toutes les données en JSON.
 - Envoie-le sur **[claude.ai](https://claude.ai)** avec ton compte : glisse le fichier dans la conversation, ou clique **Copier tout le texte** puis colle-le. Claude répond avec : *En bref*, *Ce qui est bon*, *Ce qui me coûte des parties*, *Mes 3 objectifs*, et tu peux lui poser tes questions.
+- **Postes vérifiés** : l'historique Riot devine le poste de chacun d'après ses déplacements, et se trompe souvent (un mid qui passe par la jungle y est noté jungler). Rift Pulse ne s'y fie pas : il note le poste donné par le client pendant la sélection et la partie, et le vérifie avec Châtiment, la position de chaque joueur sur la carte entre 2 et 10 min, l'objet de support et les sbires tués à 10 min. Chaque joueur reçoit un poste unique dans son équipe, et ton adversaire direct est le joueur ennemi au même poste. Ces postes servent aussi aux statistiques par poste, aux match-ups et aux objectifs.
 - Aucune clé API ni frais supplémentaires : rien n'est envoyé automatiquement, c'est toi qui choisis ce que tu partages.
 
 ### Overlay en jeu
@@ -162,6 +163,7 @@ npm run dist
 | `src/main/lcuData.js` | Historique, sélection des champions, rang des joueurs |
 | `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` : états `none`, `loading` puis `ingame` |
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
+| `src/main/positions.js` | Poste réel de chaque joueur (poste du client, Châtiment, carte, objet de support) et adversaire direct |
 | `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |
 | `src/main/csEstimator.js` | CS en temps réel à partir de l'or |
 | `src/shared/playstyle.js`, `src/main/poolAdvisor.js`, `src/main/gameStats.js`, `src/main/playerStore.js` | Style de jeu, champions conseillés, détail des parties, mémoire locale des parties et des LP |

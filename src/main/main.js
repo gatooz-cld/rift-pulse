@@ -12,6 +12,7 @@ const { BuildAdvisor } = require('./builds');
 const { Updater } = require('./updater');
 const { PlayerStore } = require('./playerStore');
 const { gameDetailsSummary, DETAILS_VERSION } = require('./gameStats');
+const { PositionHints, normPos } = require('./positions');
 const { Logger } = require('./logger');
 const logger = new Logger(app.getPath('userData'), app.getVersion());
 logger.install();
@@ -27,7 +28,7 @@ const translator = new Translator({
   getEmail: () => (typeof settings !== 'undefined' ? String(settings.get().translatorEmail || '').trim() || null : null),
 });
 const { historyRates } = require('../shared/benchmarks');
-const { findMe } = require('../shared/common');
+const { findMe, groupGames } = require('../shared/common');
 const { CsEstimator } = require('./csEstimator');
 const csEstimator = new CsEstimator();
 const fs = require('fs');
@@ -98,6 +99,47 @@ const pool = new PoolAdvisor({
 });
 const updater = new Updater({ app, enabled: app.isPackaged && !MOCK });
 const store = new PlayerStore(app.getPath('userData'));
+// Postes donnés par le client pendant tes parties (voir src/main/positions.js)
+const positionHints = new PositionHints(app.getPath('userData'));
+let pendingMyPosition = null; // poste attribué en sélection, noté quand la partie démarre
+let currentGameId = null;
+let liveHintsGameId = null;
+
+async function recordSessionPositions() {
+  try {
+    const session = await clientWatcher.request('/lol-gameflow/v1/session');
+    const gd = (session && session.gameData) || {};
+    if (!gd.gameId) return;
+    currentGameId = gd.gameId;
+    const byPuuid = {};
+    for (const p of [...(gd.teamOne || []), ...(gd.teamTwo || [])]) {
+      const pos = normPos(p.selectedPosition);
+      if (p.puuid && pos) byPuuid[p.puuid] = pos;
+    }
+    const me = (clientWatcher.getState().summoner || {}).puuid;
+    if (me && pendingMyPosition && !byPuuid[me]) byPuuid[me] = pendingMyPosition;
+    positionHints.add(gd.gameId, { byPuuid });
+  } catch (_) { /* pas de session */ }
+}
+
+// L'API du jeu donne aussi le poste de chacun (par champion et équipe)
+function recordLivePositions(data) {
+  if (!currentGameId || liveHintsGameId === currentGameId) return;
+  const players = (data.allPlayers || []).filter((p) => p.position);
+  if (!players.length) return;
+  liveHintsGameId = currentGameId;
+  const gameId = currentGameId;
+  championCatalog().then((cat) => {
+    const byChampion = {};
+    for (const p of players) {
+      const alias = String(p.rawChampionName || '').split('displayname_')[1];
+      const c = Object.values(cat).find((x) => x.alias === alias);
+      const pos = normPos(p.position);
+      if (c && pos) byChampion[`${p.team === 'CHAOS' ? 200 : 100}:${c.id}`] = pos;
+    }
+    positionHints.add(gameId, { byChampion });
+  }).catch(() => { liveHintsGameId = null; });
+}
 
 // ---------- Style de jeu et statistiques ----------
 let profileCache = null;
@@ -200,7 +242,7 @@ async function buildRecap(gameId) {
   const { payload, title } = await buildGamePayload(lcu, gameId, coachContext());
   let det = store.details()[gameId];
   if (!det || (det.v || 1) < DETAILS_VERSION) {
-    det = (await gameDetailsSummary(clientWatcher, gameId, puuid)) || { v: DETAILS_VERSION };
+    det = (await gameDetailsSummary(clientWatcher, gameId, puuid, positionHints.get(gameId))) || { v: DETAILS_VERSION };
     store.setDetails(gameId, det);
   }
   const game = store.games().find((g) => String(g.gameId) === String(gameId)) || null;
@@ -278,7 +320,7 @@ async function loadMissingDetails() {
     let n = 0;
     for (const g of todo) {
       if (!clientWatcher.connected || shared.champSelect || liveWatcher.status === 'ingame') break; // jamais pendant une sélection ou une partie
-      try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid)) || { v: DETAILS_VERSION }); } catch (e) {
+      try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid, positionHints.get(g.gameId))) || { v: DETAILS_VERSION }); } catch (e) {
         console.warn('Détail de partie illisible', e.message);
         store.setDetails(g.gameId, { v: DETAILS_VERSION });
       }
@@ -424,6 +466,8 @@ function startChampSelectPolling() {
     try {
       shared.champSelect = await lcu.champSelect();
       broadcast('champselect', shared.champSelect);
+      const meCs = shared.champSelect.myTeam.find((p) => p.isMe);
+      if (meCs && normPos(meCs.position)) pendingMyPosition = normPos(meCs.position);
       advisor.update(shared.champSelect).catch(() => {});
       loadOpggPlayers(shared.champSelect.myTeam.filter((p) => !p.isMe && p.name).map((p) => p.name));
       pool.update(shared.champSelect).catch(() => {});
@@ -580,7 +624,7 @@ function coachContext() {
   const rankLabel = solo && solo.tier && solo.tier !== 'NONE'
     ? `${TIER_LABELS[solo.tier] || solo.tier}${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(solo.tier) ? '' : ' ' + solo.division} (${solo.leaguePoints} LP)`
     : null;
-  return { puuid: st.summoner && st.summoner.puuid, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates };
+  return { puuid: st.summoner && st.summoner.puuid, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates, hints: (id) => positionHints.get(id) };
 }
 
 let lastGameData = null;
@@ -604,7 +648,8 @@ function wireWatchers() {
       startChampSelectPolling();
       if (!userHidden) showWindow();
     } else stopChampSelectPolling();
-    if (phase === 'InProgress' || phase === 'GameStart') loadPlayersInfo();
+    if (phase === 'InProgress' || phase === 'GameStart') { loadPlayersInfo(); recordSessionPositions(); }
+    if (phase === 'Lobby' || phase === 'None') { pendingMyPosition = null; currentGameId = null; }
     if (phase === 'EndOfGame' || (previous === 'InProgress' && phase !== 'InProgress')) setTimeout(refreshHistory, 3000);
   });
   clientWatcher.on('profile', (state) => {
@@ -643,6 +688,7 @@ function wireWatchers() {
   });
   liveWatcher.on('data', (data) => {
     lastGameData = data;
+    recordLivePositions(data);
     if (!shared.lane || shared.lane.context !== 'ingame') {
       const meP = findMe(data);
       const oppP = meP && meP.position ? data.allPlayers.find((p) => p.team !== meP.team && p.position === meP.position) : null;
@@ -766,7 +812,19 @@ ipcMain.handle('coach:export-game', async (_e, gameId) => {
 ipcMain.handle('coach:export-trends', async (_e, groupKey) => {
   try {
     if (!shared.history.games.length) throw new Error('Historique vide : ouvre le client League pour le charger.');
-    const { payload, title } = await buildTrendsPayload(shared.history.games, groupKey, coachContext());
+    const puuid = (clientWatcher.getState().summoner || {}).puuid;
+    const games = gamesWithPositions();
+    // Les 20 parties exportées ont besoin de leur poste vérifié (détail lu si besoin)
+    if (clientWatcher.connected && puuid) {
+      const det = store.details();
+      const todo = groupGames(games, groupKey).filter((g) => !g.remake).slice(0, 20)
+        .filter((g) => Playstyle.SR_QUEUES.includes(g.queueId) && (!det[g.gameId] || (det[g.gameId].v || 1) < DETAILS_VERSION));
+      for (const g of todo) {
+        try { store.setDetails(g.gameId, (await gameDetailsSummary(clientWatcher, g.gameId, puuid, positionHints.get(g.gameId))) || { v: DETAILS_VERSION }); } catch (_) { /* partie illisible */ }
+      }
+      if (todo.length) statsChanged();
+    }
+    const { payload, title } = await buildTrendsPayload(gamesWithPositions(), groupKey, coachContext());
     const res = coachExport.save({ title, payload, kind: 'tendances' });
     return { ok: true, ...res };
   } catch (e) { return { ok: false, error: e.message }; }

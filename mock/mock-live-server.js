@@ -251,16 +251,18 @@ function gameDetails(gameId) {
   const lanes = [['MIDDLE', 'SOLO'], ['JUNGLE', 'NONE'], ['TOP', 'SOLO'], ['BOTTOM', 'CARRY'], ['BOTTOM', 'SUPPORT']];
   const participants = ROSTER.map((p, i) => {
     const id = i + 1;
-    if (i === 0) return { participantId: 1, teamId: 100, championId: g.participants[0].championId, stats: g.participants[0].stats, timeline: { lane: 'MIDDLE', role: 'SOLO' } };
+    // Comme en vrai, le « lane » de Riot est parfois faux : 1 partie sur 3, ton mid y est noté « JUNGLE »
+    if (i === 0) return { participantId: 1, teamId: 100, championId: g.participants[0].championId, spell1Id: 4, spell2Id: 14, stats: g.participants[0].stats, timeline: Number(gameId) % 3 === 0 ? { lane: 'JUNGLE', role: 'NONE' } : { lane: 'MIDDLE', role: 'SOLO' } };
     const support = i % 5 === 4;
     return {
       participantId: id, teamId: i < 5 ? 100 : 200, championId: CHAMP_IDS[p[3]],
       timeline: { lane: lanes[i % 5][0], role: lanes[i % 5][1] },
+      spell1Id: 4, spell2Id: i % 5 === 1 ? 11 : (support ? 3 : 7),
       stats: {
         win: (i < 5) === g.participants[0].stats.win, kills: 2 + Math.floor(r() * 8), deaths: 1 + Math.floor(r() * 7), assists: Math.floor(r() * 12),
         totalMinionsKilled: Math.floor(m * (support ? 1 : 6 + r())), neutralMinionsKilled: i % 5 === 1 ? Math.floor(m * 5) : 0,
         goldEarned: Math.floor(m * (330 + r() * 100)), totalDamageDealtToChampions: Math.floor(m * 700 * (0.5 + r())), visionScore: Math.floor(m * (support ? 2 : 0.7)),
-        champLevel: 12 + Math.floor(r() * 6), item0: 3020, item1: 6655,
+        champLevel: 12 + Math.floor(r() * 6), item0: 3020, item1: 6655, item2: support ? 3877 : 0,
       },
     };
   });
@@ -270,6 +272,15 @@ function gameDetails(gameId) {
     participants,
     teams: [100, 200].map((teamId) => ({ teamId, win: (teamId === 100) === g.participants[0].stats.win ? 'Win' : 'Fail', dragonKills: teamId === 100 ? 2 : 3, baronKills: teamId === 100 ? 1 : 0, riftHeraldKills: 1, towerKills: teamId === 100 ? 6 : 4, inhibitorKills: 1 })),
   };
+}
+
+// Position sur la carte : chacun dans sa lane (jungle : d'un camp à l'autre)
+function lanePosition(pid, k) {
+  const slot = (pid - 1) % 5; // 0 mid, 1 jungle, 2 top, 3 adc, 4 support
+  const red = pid > 5;
+  const j = (k * 37) % 400;
+  const spot = [[6600 + j, 6900 + j], k % 2 ? [3800, 6500] : [7000, 10500], [1400, 9500 + j], [9800 + j, 1300], [9500 + j, 1600]][slot];
+  return red && slot === 1 ? { x: 14800 - spot[0], y: 14800 - spot[1] } : { x: spot[0], y: spot[1] };
 }
 
 function gameTimeline(gameId) {
@@ -284,7 +295,7 @@ function gameTimeline(gameId) {
       participantFrames[p.participantId] = {
         participantId: p.participantId, level: Math.min(18, 1 + Math.floor(k / 1.8)), xp: k * 520,
         totalGold: 500 + Math.floor(p.stats.goldEarned * share), minionsKilled: Math.floor(p.stats.totalMinionsKilled * share * (p.participantId === 1 ? 0.92 : 1)),
-        jungleMinionsKilled: Math.floor((p.stats.neutralMinionsKilled || 0) * share), position: { x: 7000, y: 7000 },
+        jungleMinionsKilled: Math.floor((p.stats.neutralMinionsKilled || 0) * share), position: lanePosition(p.participantId, k),
       };
     }
     const events = [];
