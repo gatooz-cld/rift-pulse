@@ -706,6 +706,15 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
       const long = rec.pending.slice(1);
       assert.ok(long.every((c) => c.to - c.from <= 180000), 'jamais plus de 3 min');
       assert.ok(long.length === 2 && long[1].from >= long[0].to, 'suite sans chevauchement');
+      // Morceaux effacés de la mémoire tampon : jamais recomptés comme neufs (bug des clips de 2 s)
+      const fsx2 = require('fs'); const tmpd = fsx2.mkdtempSync(require('path').join(require('os').tmpdir(), 'rp-seg-'));
+      const r2 = new ClipRecorder({}); r2.tmp = tmpd;
+      const csv = (n) => Array.from({ length: n }, (_, i) => `seg${String(i + 1).padStart(5, '0')}.mkv,${i * 2}.0,${i * 2 + 2}.0`).join('\n') + '\n';
+      fsx2.writeFileSync(require('path').join(tmpd, 'list.csv'), csv(50)); r2._readList();
+      r2.segments.splice(0, 45); // effacés par la mémoire tampon
+      fsx2.writeFileSync(require('path').join(tmpd, 'list.csv'), csv(51)); r2._readList();
+      assert.deepStrictEqual(r2.segments.map((x) => x.file).slice(-2), ['seg00050.mkv', 'seg00051.mkv']);
+      assert.strictEqual(r2.segments.length, 6, 'aucun ancien morceau recompté');
     }
     console.log(`✓ Coaching : morts expliquées (or en poche, junglers, niveau), comparaison avec soi, objectifs de Claude importés, ${texts.length} rappels en jeu, profil du projet Claude`);
   }

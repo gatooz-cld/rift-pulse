@@ -69,7 +69,7 @@ class ClipRecorder extends EventEmitter {
     this.proc = null;
     this.encoder = null;
     this.inputKind = null;
-    this.segments = []; // { file, start (ms, horloge), end }
+    this.segments = []; this._seen = new Set(); // { file, start (ms, horloge), end }
     this.pending = [];
     this.session = null; // { dir, gameId, clips: [] }
     this.status = { state: 'idle', message: 'En attente d\'une partie' };
@@ -152,7 +152,7 @@ class ClipRecorder extends EventEmitter {
   // Lance FFmpeg ; réussi si le premier morceau arrive en moins de 8 s
   _launch(args) {
     return new Promise((resolve) => {
-      this.segments = []; this._listSize = 0; this._lastError = null;
+      this.segments = []; this._seen = new Set(); this._listSize = 0; this._lastError = null;
       const proc = spawn(this.bin, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
       let err = '';
       proc.stderr.on('data', (b) => { err = (err + b).slice(-2000); });
@@ -186,9 +186,12 @@ class ClipRecorder extends EventEmitter {
     if (txt.length === this._listSize) return;
     this._listSize = txt.length;
     const rows = txt.split(/\r?\n/).filter(Boolean).map((l) => { const [file, s, e] = l.split(','); return { file, dur: Math.max(0, Number(e) - Number(s)) || SEGMENT }; }).filter((r) => r.file);
-    const known = new Set(this.segments.map((x) => x.file));
-    const fresh = rows.filter((r) => !known.has(r.file));
+    // Les morceaux déjà vus (même effacés de la mémoire tampon) ne sont jamais recomptés :
+    // sinon, après 90 s, d'anciens morceaux revenaient comme « neufs » et cassaient les clips
+    if (!this._seen) this._seen = new Set();
+    const fresh = rows.filter((r) => !this._seen.has(r.file));
     if (!fresh.length) return;
+    for (const r of fresh) this._seen.add(r.file);
     // Plusieurs nouveaux morceaux d'un coup : on les place bout à bout jusqu'à maintenant
     let end = Date.now();
     const placed = [];
