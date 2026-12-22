@@ -59,6 +59,8 @@ function gameSummary(d) {
     }
   }
   if (d.objectifs_en_cours && d.objectifs_en_cours.length) out.push(...goalsSection(d.objectifs_en_cours));
+  else if (d.objectifs_en_cours) out.push('', '## Mes objectifs en cours', '- Aucun objectif en cours : c\'est ma première analyse, fixe-moi les premiers.');
+  if (d.limites_des_donnees && d.limites_des_donnees.length) out.push('', '## Limites des données', ...d.limites_des_donnees.map((x) => `- ${x}`));
   const cmp = d.comparaison_avec_toi;
   if (cmp) {
     out.push('', '## Comparaison avec mes habitudes');
@@ -75,7 +77,7 @@ function gameSummary(d) {
     out.push('', `## Mes morts (${d.morts.length})`);
     if (d.morts_resume) {
       const r = d.morts_resume;
-      out.push(`- En résumé : ${r.en_phase_de_lane} en phase de lane, ${r.en_inferiorite_numerique} en infériorité numérique, ${r.avec_1000_or_ou_plus_non_depense} avec 1 000 or ou plus non dépensé, ${r.sans_ward_posee_dans_les_2_min} sans ward posée dans les 2 min d'avant, ${r.dans_la_moitie_ennemie} dans la moitié ennemie.`);
+      out.push(`- En résumé : ${r.en_phase_de_lane} en phase de lane, ${r.en_inferiorite_numerique} en infériorité numérique, ${r.avec_1000_or_ou_plus_non_depense} avec 1 000 or ou plus non dépensé, ${r.sans_ward_posee_dans_les_2_min != null ? `${r.sans_ward_posee_dans_les_2_min} sans ward posée dans les 2 min d'avant, ` : ''}${r.dans_la_moitie_ennemie} dans la moitié ennemie.`);
     }
     for (const m of d.morts) {
       const bits = [`${m.phase}`, `tué par ${m.tue_par}${m.tue_par_ton_adversaire_direct ? ' (mon adversaire direct)' : ''}`, `${m.ennemis_impliques} ennemi(s) contre ${m.allies_proches != null ? m.allies_proches : '?'} allié(s) proche(s)`];
@@ -83,9 +85,9 @@ function gameSummary(d) {
       if (m.ton_jungler) bits.push(`mon jungler ${m.ton_jungler}`);
       if (m.jungler_ennemi) bits.push(`jungler ennemi ${m.jungler_ennemi}`);
       if (m.niveau_toi_vs_tueur) bits.push(`niveau ${m.niveau_toi_vs_tueur}, écart d'or ${signed(m.ecart_or_total_vs_tueur)}`);
-      if (m.or_non_depense != null) bits.push(`${num(m.or_non_depense)} or non dépensé`);
+      if (m.or_non_depense != null) bits.push(`${m.or_non_depense_estime ? 'environ ' : ''}${num(m.or_non_depense)} or non dépensé${m.or_non_depense_estime ? ' (estimé)' : ''}`);
       if (m.dernier_achat_il_y_a_s != null) bits.push(`dernier achat il y a ${Math.floor(m.dernier_achat_il_y_a_s / 60)} min ${m.dernier_achat_il_y_a_s % 60} s`);
-      bits.push(`${m.wards_posees_2_min_avant} ward(s) posée(s) dans les 2 min d'avant`);
+      if (m.wards_posees_2_min_avant != null) bits.push(`${m.wards_posees_2_min_avant} ward(s) posée(s) dans les 2 min d'avant`);
       out.push(`- **${m.temps}** — ${bits.join(' · ')}`);
     }
     if (!d.morts.length) out.push('- Aucune');
@@ -135,7 +137,10 @@ function trendsSummary(d) {
 
 function buildMarkdown({ title, payload }) {
   const summary = payload.type === 'analyse_tendances' ? trendsSummary(payload) : gameSummary(payload);
+  const version = (() => { try { return require('../../package.json').version; } catch (_) { return '?'; } })();
   return `# Rift Pulse — ${title}
+
+_Fichier préparé par Rift Pulse ${version}._
 
 > **Pour Claude :** lis les instructions ci-dessous, puis analyse les données de ce fichier.
 

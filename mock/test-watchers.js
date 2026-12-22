@@ -615,6 +615,12 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     assert.strictEqual(dc.or_non_depense, 1300); assert.strictEqual(dc.dernier_achat_il_y_a_s, 380);
     assert.strictEqual(dc.wards_posees_2_min_avant, 0); assert.strictEqual(dc.niveau_toi_vs_tueur, '5 vs 6'); assert.strictEqual(dc.ecart_or_total_vs_tueur, -500);
 
+    // Chronologie sans or en poche ni auteur des wards : or estimé, wards « inconnues » (pas 0)
+    const frames2 = frames.map((f) => ({ participantFrames: Object.fromEntries(Object.entries(f.participantFrames).map(([k, v]) => [k, { ...v, currentGold: undefined }])) }));
+    const evs2 = [{ type: 'ITEM_PURCHASED', timestamp: 20000, participantId: 1, itemId: 1056 }, { type: 'ITEM_PURCHASED', timestamp: 21000, participantId: 1, itemId: 2003 }, { type: 'WARD_PLACED', timestamp: 200000 }];
+    const dc2 = deathContext(death, { frames: frames2, events: evs2, parts, me: parts[0], opp: parts[3], myTeam: 100, positionOf: (p) => posOf[p.participantId], champOf: {}, itemCost: (id) => ({ 1056: 400, 2003: 50 })[id] || 0, wardsKnown: false });
+    assert.strictEqual(dc2.or_non_depense, 2400 - 500 - 450); assert.ok(dc2.or_non_depense_estime);
+    assert.strictEqual(dc2.wards_posees_2_min_avant, null);
     // Comparaison avec soi-même : sur ce champion, à ce poste, victoires contre défaites
     const hist = []; const det = {};
     for (let i = 0; i < 12; i++) {

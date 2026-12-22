@@ -47,7 +47,7 @@ Ce fichier a été généré par Rift Pulse, mon tracker. Il contient les chiffr
 
 ## Règles
 - Réponds en français et tutoie-moi.
-- Chaque constat s'appuie sur un chiffre du fichier (ex. « 48 CS à 10 min contre 61 d'habitude sur ce champion »). N'invente aucune donnée ; s'il manque une information pour conclure, dis-le.
+- Chaque constat s'appuie sur un chiffre du fichier (ex. « 48 CS à 10 min contre 61 d'habitude sur ce champion »). N'invente aucune donnée ; s'il manque une information pour conclure, dis-le. La section « Limites des données » liste ce que Rift Pulse ne peut pas savoir pour cette partie : n'en tire pas de conclusion (une donnée absente n'est pas une erreur, ni un zéro), et traite les valeurs marquées « estimé » comme des ordres de grandeur. Les postes de chaque joueur ont été vérifiés (sorts, objets, positions sur la carte) : fais-leur confiance.
 - Le poste indiqué est vérifié par Rift Pulse (poste du client, Châtiment, position sur la carte) : fie-toi à lui, ne le déduis pas du champion. Mon adversaire direct est le joueur ennemi au même poste.
 - Adapte tout à mon rôle et à mon champion : un support ne farme pas, un tank fait peu de dégâts, un jungler se juge sur son tempo et ses objectifs.
 - **Aucun conseil vague.** Interdit : « warde plus », « farme mieux », « joue plus safe ». Chaque conseil dit **quoi faire, à quel moment** (timer ou situation précise), **comment**, et **pourquoi ça rapporte**. Exemple : « Vers 2:45, avant que le jungler ennemi ne finisse ses camps, pose ton ward au buisson de la rivière côté top et pousse ta vague seulement si elle est visible. Tu évites le gank de niveau 3 qui t'a tué à 3:12. »

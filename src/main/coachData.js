@@ -23,7 +23,7 @@ async function loadStatic() {
       out.items[id] = it.name;
       const gold = (it.gold && it.gold.total) || 0;
       // Objet légendaire : fin de chaîne (n'améliore plus rien), cher, pas des bottes
-      out.itemInfo[id] = { name: it.name, gold, legendary: gold >= 2200 && !(it.into && it.into.length) && !(it.tags || []).includes('Boots') && !(it.tags || []).includes('Consumable') };
+      out.itemInfo[id] = { name: it.name, gold, base: (it.gold && it.gold.base) || gold, legendary: gold >= 2200 && !(it.into && it.into.length) && !(it.tags || []).includes('Boots') && !(it.tags || []).includes('Consumable') };
     }
     staticData = out;
   } catch (_) { /* hors ligne : on garde les identifiants */ }
@@ -35,6 +35,9 @@ const itemName = (s, id) => s.items[id] || `Objet #${id}`;
 const { assignPositions, riotPosition } = require('./positions');
 
 const r1 = (x) => Math.round(x * 10) / 10;
+const APP_VERSION = (() => { try { return require('../../package.json').version; } catch (_) { return null; } })();
+// Qui a posé la ward (selon la version de la chronologie)
+const wardOwner = (x) => x.creatorId || x.participantId || null;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -50,7 +53,7 @@ function mapSide(pos, teamId) {
 // Les positions de la chronologie sont relevées une fois par minute : celles
 // des joueurs autour de la mort sont donc approximatives (± 30 s).
 const dist = (a, b) => (a && b && a.x != null && b.x != null ? Math.hypot(a.x - b.x, a.y - b.y) : null);
-function deathContext(e, { frames, events, parts, me, opp, myTeam, positionOf, champOf }) {
+function deathContext(e, { frames, events, parts, me, opp, myTeam, positionOf, champOf, itemCost = null, wardsKnown = true }) {
   const t = e.timestamp;
   const pid = me.participantId;
   const at = frames[Math.min(frames.length - 1, Math.round(t / 60000))] || {};
@@ -68,6 +71,21 @@ function deathContext(e, { frames, events, parts, me, opp, myTeam, positionOf, c
   };
   const lastBuy = events.filter((x) => x.type === 'ITEM_PURCHASED' && x.participantId === pid && x.timestamp < t).pop();
   const mb = pf(before, pid);
+  let unspent = mb && mb.currentGold != null ? mb.currentGold : null;
+  let unspentEstimated = false;
+  if (unspent == null && mb && mb.totalGold != null && itemCost) {
+    // Or gagné jusqu'ici moins le prix des achats (moins les annulations) : estimation
+    const atMs = Math.floor(t / 60000) * 60000;
+    let spent = 0;
+    for (const x of events) {
+      if (x.timestamp > atMs || x.participantId !== pid) continue;
+      if (x.type === 'ITEM_PURCHASED') spent += itemCost(x.itemId);
+      else if (x.type === 'ITEM_UNDO') spent -= itemCost(x.beforeId || x.itemId);
+      else if (x.type === 'ITEM_SOLD') spent -= Math.round(itemCost(x.itemId) * 0.7);
+    }
+    unspent = Math.max(0, mb.totalGold - 500 - spent);
+    unspentEstimated = true;
+  }
   const out = {
     temps: mmss(t),
     phase: t < 14 * 60000 ? 'phase de lane' : t < 25 * 60000 ? 'milieu de partie' : 'fin de partie',
@@ -78,9 +96,10 @@ function deathContext(e, { frames, events, parts, me, opp, myTeam, positionOf, c
     endroit: mapSide(e.position, myTeam),
     ton_jungler: junglerDistance(allies),
     jungler_ennemi: junglerDistance(enemies),
-    or_non_depense: mb && mb.currentGold != null ? mb.currentGold : null,
+    or_non_depense: unspent,
+    ...(unspentEstimated ? { or_non_depense_estime: true } : {}),
     dernier_achat_il_y_a_s: lastBuy ? Math.round((t - lastBuy.timestamp) / 1000) : null,
-    wards_posees_2_min_avant: events.filter((x) => x.type === 'WARD_PLACED' && x.creatorId === pid && x.timestamp <= t && x.timestamp > t - 120000).length,
+    wards_posees_2_min_avant: wardsKnown ? events.filter((x) => x.type === 'WARD_PLACED' && wardOwner(x) === pid && x.timestamp <= t && x.timestamp > t - 120000).length : null,
   };
   if (mineAt && killerAt) {
     out.niveau_toi_vs_tueur = `${mineAt.level} vs ${killerAt.level}`;
@@ -144,6 +163,8 @@ async function buildGamePayload(lcu, gameId, ctx) {
 
   const payload = {
     type: 'analyse_partie',
+    rift_pulse_version: APP_VERSION,
+    limites_des_donnees: [],
     partie: {
       file: QUEUES[game.queueId] || game.gameMode, duree: mmss(game.gameDuration * 1000),
       date: new Date(game.gameCreation).toLocaleString('fr-FR'), resultat: st.win ? 'Victoire' : 'Défaite',
@@ -164,7 +185,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
   // Repères (estimations par rang et poste, et moyennes du joueur)
   const rates = Benchmarks.getRates(ctx.ownTier || 'GOLD', { role: myPos, ownTier: ctx.ownTier }).rates;
   payload.reperes_rang_par_minute = { rang: ctx.rankLabel || 'Or (par défaut)', cs: r1(rates.cs), or: Math.round(rates.gold), vision: r1(rates.vision), note: 'estimations, pas des données officielles' };
-  if (ctx.mine && ctx.mine.games) {
+  if (ctx.mine && ctx.mine.games && !ctx.history) {
     payload.moyennes_du_joueur_par_minute = { parties: ctx.mine.games, cs: r1(ctx.mine.cs), or: Math.round(ctx.mine.gold), vision: r1(ctx.mine.vision) };
   }
 
@@ -205,8 +226,14 @@ async function buildGamePayload(lcu, gameId, ctx) {
 
     const events = timeline.frames.flatMap((f) => f.events || []);
     const me_ = mine.participantId;
+    // Certaines chronologies ne disent pas qui pose les wards : on ne l'invente pas
+    const wardsKnown = events.some((e) => e.type === 'WARD_PLACED' && wardOwner(e));
+    if (!wardsKnown) payload.limites_des_donnees.push(`La chronologie ne dit pas quand les wards ont été posées : seul le total (${(mine.stats || {}).wardsPlaced || 0}) est connu.`);
+    const hasCurrentGold = timeline.frames.some((f) => Object.values(f.participantFrames || {}).some((x) => x && x.currentGold != null));
+    if (!hasCurrentGold) payload.limites_des_donnees.push('L\'or non dépensé au moment des morts est estimé (or gagné moins prix des achats).');
+    const itemCost = (id) => (s.itemInfo && s.itemInfo[id] ? s.itemInfo[id].base : 0);
     payload.morts = events.filter((e) => e.type === 'CHAMPION_KILL' && e.victimId === me_)
-      .map((e) => deathContext(e, { frames: timeline.frames, events, parts, me: mine, opp, myTeam, positionOf, champOf }));
+      .map((e) => deathContext(e, { frames: timeline.frames, events, parts, me: mine, opp, myTeam, positionOf, champOf, itemCost, wardsKnown }));
     if (payload.morts.length) {
       const m = payload.morts;
       payload.morts_resume = {
@@ -214,7 +241,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
         en_phase_de_lane: m.filter((x) => x.phase === 'phase de lane').length,
         avec_1000_or_ou_plus_non_depense: m.filter((x) => (x.or_non_depense || 0) >= 1000).length,
         en_inferiorite_numerique: m.filter((x) => x.ennemis_impliques > 1 + (x.allies_proches || 0)).length,
-        sans_ward_posee_dans_les_2_min: m.filter((x) => x.wards_posees_2_min_avant === 0).length,
+        ...(wardsKnown ? { sans_ward_posee_dans_les_2_min: m.filter((x) => x.wards_posees_2_min_avant === 0).length } : {}),
         dans_la_moitie_ennemie: m.filter((x) => /ennemie/.test(x.endroit || '')).length,
       };
     }
@@ -226,11 +253,15 @@ async function buildGamePayload(lcu, gameId, ctx) {
       const team = e.type === 'BUILDING_KILL' ? (e.teamId === myTeam ? 'ennemie' : 'alliée') : (teamOfPid(e.killerId) === myTeam ? 'alliée' : 'ennemie');
       return { temps: mmss(e.timestamp), objectif: e.monsterType || e.buildingType, pris_par_equipe: team, toi_implique: e.killerId === me_ };
     });
-    payload.wards_posees_par_tranche = [0, 10, 20, 30].map((from) => ({
-      de: `${from}min`, a: `${from + 10}min`,
-      nombre: events.filter((e) => e.type === 'WARD_PLACED' && e.creatorId === me_ && e.timestamp >= from * 60000 && e.timestamp < (from + 10) * 60000).length,
-    })).filter((x) => x.nombre > 0 || timeline.frames.length > Number(x.de.replace('min', '')));
+    if (wardsKnown) {
+      payload.wards_posees_par_tranche = [0, 10, 20, 30].map((from) => ({
+        de: `${from}min`, a: `${from + 10}min`,
+        nombre: events.filter((e) => e.type === 'WARD_PLACED' && wardOwner(e) === me_ && e.timestamp >= from * 60000 && e.timestamp < (from + 10) * 60000).length,
+      })).filter((x) => x.nombre > 0 || timeline.frames.length > Number(x.de.replace('min', '')));
+    }
   }
+  if (!timeline || !Array.isArray(timeline.frames)) payload.limites_des_donnees.push('Pas de chronologie pour cette partie : pas de détail minute par minute ni de contexte des morts.');
+  if (!payload.limites_des_donnees.length) delete payload.limites_des_donnees;
   const title = `${me.champion} — ${payload.partie.resultat} (${payload.partie.file}, ${payload.partie.date})`;
   return { payload, title };
 }
