@@ -689,6 +689,24 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     const cp = new CoachProject('/tmp/x');
     assert.notStrictEqual(cp.profilePath('A#1'), cp.profilePath('B#2'));
     assert.ok(/plusieurs comptes/.test(cp.instructions()));
+    {
+      // Clips : un combat qui s'enchaîne = un seul clip ; au-delà de 3 min, la suite sans images en double
+      const { ClipRecorder } = require('../src/main/clipRecorder');
+      const rec = new ClipRecorder({}); rec.proc = {}; rec.session = { clips: [] };
+      const T = 1e6;
+      const a = rec.clip({ at: T, before: 8, after: 3, type: 'kill', label: 'Kill' });
+      rec.clip({ at: T + 12000, before: 8, after: 3, type: 'death', label: 'Mort' });
+      rec.clip({ at: T + 24000, before: 10, after: 5, type: 'fight', label: 'Combat' });
+      rec.clip({ at: T + 36000, before: 12, after: 4, type: 'objective', label: 'Dragon' });
+      assert.strictEqual(rec.pending.length, 1, 'actions enchaînées = 1 clip');
+      assert.strictEqual(a.moments.length, 4); assert.strictEqual(a.to - a.from, 48000);
+      rec.clip({ at: T + 120000, before: 8, after: 3, type: 'kill', label: 'Kill isolé' });
+      assert.strictEqual(rec.pending.length, 2, 'action isolée = clip à part');
+      for (let k = 1; k <= 20; k++) rec.clip({ at: T + 120000 + k * 12000, before: 8, after: 3, type: 'kill', label: 'K' });
+      const long = rec.pending.slice(1);
+      assert.ok(long.every((c) => c.to - c.from <= 180000), 'jamais plus de 3 min');
+      assert.ok(long.length === 2 && long[1].from >= long[0].to, 'suite sans chevauchement');
+    }
     console.log(`✓ Coaching : morts expliquées (or en poche, junglers, niveau), comparaison avec soi, objectifs de Claude importés, ${texts.length} rappels en jeu, profil du projet Claude`);
   }
   console.log('Tous les tests passent.');

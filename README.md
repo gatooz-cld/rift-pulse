@@ -79,7 +79,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
   - tes kills, assistances et multi-kills ;
   - les objectifs (dragon, Nashor, Héraut, larves, Atakhan), pris ou perdus : 12 s avant ;
   - les combats d'équipe : dès 3 kills en 20 s, le clip démarre 10 s avant le premier kill (le placement avant le combat) et va jusqu'à la fin du combat.
-- Les moments proches sont regroupés en un seul clip. Les clips (MP4, sans son) sont rangés par partie dans `Documents\Rift Pulse\Clips`, nommés par l'heure de jeu et le moment (ex. `12m34 Combat d'équipe (ta mort).mp4`).
+- **Une action qui s'enchaîne = un seul clip** : tant que moins de 15 s séparent deux moments (kill, mort, combat, objectif), ils restent dans le même clip, jusqu'à 3 min. Au-delà, la suite part dans un 2ᵉ clip qui commence exactement où le 1er s'arrête. Un clip ne dépasse jamais 400 Mo (environ 180 Mo au maximum en 1080p, 90 Mo en 720p). Les clips (MP4, sans son) sont rangés par partie dans `Documents\Rift Pulse\Clips`, nommés par l'heure de jeu et le moment (ex. `12m34 Combat d'équipe (ta mort).mp4`).
 - Ils apparaissent dans le **récap** de la partie (bouton ▶ Voir), et le fichier pour Claude les liste avec leur heure et ce qu'ils montrent : glisse les clips dans la conversation avec le fichier.
 - L'encodeur de ta carte graphique (NVIDIA, AMD, Intel) est utilisé s'il y en a un, sinon le processeur en priorité basse. Réglages : activer ou non, moments à filmer, qualité (720p ou 1080p), place maximale (les plus anciens clips sont effacés au-delà).
 

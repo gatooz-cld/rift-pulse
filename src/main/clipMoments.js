@@ -29,7 +29,7 @@ class MomentDetector {
   /**
    * @param data  allgamedata de l'API du jeu
    * @param opts  { moments: { deaths, kills, objectives, fights } }
-   * @returns liste de moments { type, gameTime, label, before, after, maxLength }
+   * @returns liste de moments { type, gameTime, label, before, after }
    */
   update(data, opts = {}) {
     const on = { deaths: true, kills: true, objectives: true, fights: true, ...(opts.moments || {}) };
@@ -65,7 +65,7 @@ class MomentDetector {
         this.kills.push(t);
         if (on.fights && (this.kills.length >= 3 || t <= this.fightUntil)) {
           const first = t <= this.fightUntil ? t : this.kills[0];
-          out.push({ type: 'fight', gameTime: first, before: 10, after: 5 + (t - first), label: 'Combat d\'équipe', maxLength: 60 });
+          out.push({ type: 'fight', gameTime: first, before: 10, after: 5 + (t - first), label: 'Combat d\'équipe' });
           this.fightUntil = t + 15;
         }
       } else if (e.EventName === 'Multikill' && on.kills && isMe(e.KillerName) && e.KillStreak >= 2) {

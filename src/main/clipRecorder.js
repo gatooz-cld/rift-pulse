@@ -18,6 +18,11 @@ const EventEmitter = require('events');
 
 const SEGMENT = 2; // secondes par morceau (une image clé toutes les 2 s)
 const BUFFER_SECONDS = 90; // mémoire tampon gardée sur le disque
+// Actions qui s'enchaînent (moins de 15 s entre deux) = un seul clip, jusqu'à 3 min
+const CHAIN_GAP = 15;
+const MAX_CLIP_SECONDS = 180;
+// Taille maximale garantie d'un clip (FFmpeg arrête d'écrire au-delà)
+const MAX_CLIP_BYTES = 400 * 1000 * 1000;
 
 function ffmpegBinary() {
   try {
@@ -206,7 +211,8 @@ class ClipRecorder extends EventEmitter {
     const now = Date.now();
     const lastEnd = this.segments.length ? this.segments[this.segments.length - 1].end : 0;
     // Clips prêts : tous les morceaux nécessaires sont terminés
-    for (const c of this.pending.slice()) if (lastEnd >= c.to || (!this.proc && c.to <= now)) this._finish(c);
+    // On attend un peu après la dernière action : si une autre arrive, elle rejoint le même clip
+    for (const c of this.pending.slice()) if (lastEnd >= c.to + CHAIN_GAP * 1000 || (!this.proc && c.to <= now)) this._finish(c);
     // Mémoire tampon : on efface ce qui est trop vieux et ne sert à aucun clip en attente
     const keepFrom = Math.min(now - BUFFER_SECONDS * 1000, ...this.pending.map((c) => c.from - 3000));
     while (this.segments.length > 2 && this.segments[0].end < keepFrom) {
@@ -219,11 +225,16 @@ class ClipRecorder extends EventEmitter {
    * Demande un clip autour d'un moment (heure réelle en ms).
    * Les moments proches se fusionnent en un seul clip (un combat = un clip).
    */
-  clip({ at, before = 8, after = 4, type, label, gameTime, maxLength = 45 }) {
+  clip({ at, before = 8, after = 4, type, label, gameTime }) {
     if (!this.proc || !this.session) return null;
-    const from = at - before * 1000;
+    let from = at - before * 1000;
     const to = at + after * 1000;
-    const merge = this.pending.find((c) => from <= c.to + 2000 && to >= c.from - 2000 && (Math.max(c.to, to) - Math.min(c.from, from)) <= maxLength * 1000);
+    const gap = CHAIN_GAP * 1000;
+    const touching = (c) => from <= c.to + gap && to >= c.from - gap;
+    const merge = this.pending.find((c) => touching(c) && (Math.max(c.to, to) - Math.min(c.from, from)) <= MAX_CLIP_SECONDS * 1000);
+    // Trop long pour un seul clip : la suite commence là où le précédent s'arrête (pas d'images en double)
+    const prev = merge ? null : this.pending.find(touching);
+    if (prev) from = Math.max(from, prev.to);
     if (merge) {
       merge.from = Math.min(merge.from, from);
       merge.to = Math.max(merge.to, to);
@@ -252,7 +263,7 @@ class ClipRecorder extends EventEmitter {
     const listFile = path.join(this.tmp, `concat-${Date.now()}.txt`);
     fs.writeFileSync(listFile, parts.map((s) => `file '${path.join(this.tmp, s.file).replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
     const out = path.join(session.dir, file);
-    const r = await run(this.bin, ['-hide_banner', '-loglevel', 'warning', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', '-movflags', '+faststart', out], 60000);
+    const r = await run(this.bin, ['-hide_banner', '-loglevel', 'warning', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', '-fs', String(MAX_CLIP_BYTES), '-movflags', '+faststart', out], 120000);
     fs.promises.unlink(listFile).catch(() => {});
     if (!r.ok) { this.emit('warn', `Clip non créé : ${r.out.trim().split('\n').slice(-3).join(' ')}`); return; }
     const entry = {
