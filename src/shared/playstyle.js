@@ -325,6 +325,7 @@
     { key: 'cs10', label: 'CS à 10 min', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.cs10 != null ? d.cs10 : null) },
     { key: 'csPerMin', label: 'CS par minute', dir: 'min', unit: '', digits: 1, get: (g) => g.cs / (g.duration / 60) },
     { key: 'csd10', label: 'Écart de CS à 10 min', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.csDiff10 != null ? d.csDiff10 : null) },
+    { key: 'gd10', label: 'Écart d\'or à 10 min', dir: 'min', unit: '', digits: 0, get: (g, d) => (d && d.goldDiff10 != null ? d.goldDiff10 : null) },
     { key: 'deaths', label: 'Morts (au plus)', dir: 'max', unit: '', digits: 0, get: (g) => g.deaths },
     { key: 'earlyDeaths', label: 'Morts avant 14 min (au plus)', dir: 'max', unit: '', digits: 0, get: (g, d) => (d && d.earlyDeaths != null ? d.earlyDeaths : null) },
     { key: 'visionPerMin', label: 'Vision par minute', dir: 'min', unit: '', digits: 2, get: (g) => g.vision / (g.duration / 60) },
@@ -365,5 +366,89 @@
     return { results, hits, total: results.length, rate: results.length ? hits / results.length : null, avgValue };
   }
 
-  return { matchupStats, pairRecord, lobbyRates, GOAL_TYPES, goalAppliesTo, evaluateGoal, goalProgress, perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
+  // ---------- Comparaison avec toi-même ----------
+  // Chiffres clés d'une partie (null quand la donnée manque)
+  function gameMetrics(g, d) {
+    const min = g.duration / 60;
+    return {
+      cs_min: g.cs / min, cs10: d && d.cs10 != null ? d.cs10 : null,
+      ecart_cs10: d && d.csDiff10 != null ? d.csDiff10 : null, ecart_or10: d && d.goldDiff10 != null ? d.goldDiff10 : null,
+      morts: g.deaths, morts_avant_14min: d && d.earlyDeaths != null ? d.earlyDeaths : null,
+      kda: (g.kills + g.assists) / Math.max(1, g.deaths),
+      participation_kills_pct: d && d.kp != null ? d.kp * 100 : null,
+      part_degats_pct: d && d.damageShare != null ? d.damageShare * 100 : null,
+      vision_min: g.vision / min, or_min: g.gold / min,
+    };
+  }
+  const METRIC_DIGITS = { cs_min: 1, cs10: 0, ecart_cs10: 0, ecart_or10: 0, morts: 1, morts_avant_14min: 1, kda: 1, participation_kills_pct: 0, part_degats_pct: 0, vision_min: 2, or_min: 0 };
+  function averageMetrics(list) {
+    const out = {};
+    for (const k of Object.keys(METRIC_DIGITS)) {
+      const vals = list.map((x) => x[k]).filter((v) => v != null && Number.isFinite(v));
+      if (vals.length) { const f = 10 ** METRIC_DIGITS[k]; out[k] = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * f) / f; }
+    }
+    return out;
+  }
+
+  /**
+   * Tes moyennes habituelles (parties de la Faille, sans la partie analysée) :
+   * sur ce champion, à ce poste, et l'écart entre tes victoires et tes défaites.
+   */
+  function selfBaseline(games, details = {}, { championId, position, excludeGameId, limit = 30 } = {}) {
+    const pool = srGames(games).filter((g) => String(g.gameId) !== String(excludeGameId));
+    const posOf = (g) => (details[g.gameId] && details[g.gameId].position) || positionOfGame(g);
+    const summary = (list) => {
+      const l = list.slice(0, limit);
+      if (!l.length) return null;
+      const wins = l.filter((g) => g.win).length;
+      return { parties: l.length, victoires_pct: Math.round((wins / l.length) * 100), moyennes: averageMetrics(l.map((g) => gameMetrics(g, details[g.gameId]))) };
+    };
+    const atPos = position ? pool.filter((g) => posOf(g) === position) : pool;
+    const out = {
+      sur_ce_champion: championId ? summary(pool.filter((g) => g.championId === championId)) : null,
+      a_ce_poste: summary(atPos),
+    };
+    // Ce qui change entre tes victoires et tes défaites (à ce poste)
+    const recent = atPos.slice(0, limit);
+    const w = recent.filter((g) => g.win); const lo = recent.filter((g) => !g.win);
+    if (w.length >= 3 && lo.length >= 3) {
+      const aw = averageMetrics(w.map((g) => gameMetrics(g, details[g.gameId])));
+      const al = averageMetrics(lo.map((g) => gameMetrics(g, details[g.gameId])));
+      out.victoires_vs_defaites = { victoires: { parties: w.length, ...aw }, defaites: { parties: lo.length, ...al } };
+    }
+    return out;
+  }
+
+  /**
+   * Objectifs écrits par Claude dans un bloc « rift-pulse-objectifs » :
+   * [{ "type": "cs10", "poste": "MIDDLE", "cible": 65, "pourquoi": "…" }]
+   * Renvoie { goals: [{ type, target, position, note }], errors: [] }.
+   */
+  function parseClaudeGoals(text) {
+    const errors = [];
+    const src = String(text || '');
+    let json = null;
+    const block = src.match(/```\s*rift-pulse-objectifs\s*([\s\S]*?)```/i) || src.match(/rift-pulse-objectifs[^\[]*(\[[\s\S]*?\])/i);
+    const candidates = [block && block[1], ...(src.match(/\[[\s\S]*?\]/g) || [])].filter(Boolean);
+    for (const c of candidates) {
+      try { const v = JSON.parse(c.trim().replace(/,\s*([\]}])/g, '$1')); if (Array.isArray(v)) { json = v; break; } } catch (_) { /* suivant */ }
+    }
+    if (!json) return { goals: [], errors: ['Aucun bloc d\'objectifs trouvé : copie toute la réponse de Claude, ou seulement le bloc « rift-pulse-objectifs ».'] };
+    const POS_ALIASES = { MID: 'MIDDLE', MILIEU: 'MIDDLE', ADC: 'BOTTOM', BOT: 'BOTTOM', SUPPORT: 'UTILITY', SUP: 'UTILITY', JUNGLER: 'JUNGLE', TOUS: 'ALL', ALL: 'ALL' };
+    const goals = [];
+    for (const raw of json) {
+      const type = String(raw.type || '').trim();
+      const t = GOAL_BY_KEY[type];
+      if (!t) { errors.push(`Type d'objectif inconnu : « ${type} »`); continue; }
+      const target = Number(String(raw.cible != null ? raw.cible : raw.target).replace(',', '.'));
+      if (!Number.isFinite(target)) { errors.push(`Cible invalide pour « ${t.label} »`); continue; }
+      let position = String(raw.poste || raw.position || 'ALL').toUpperCase();
+      position = POS_ALIASES[position] || position;
+      if (position !== 'ALL' && !POSITIONS.includes(position)) position = 'ALL';
+      goals.push({ type, target, position, note: raw.pourquoi ? String(raw.pourquoi).slice(0, 300) : '' });
+    }
+    return { goals, errors };
+  }
+
+  return { gameMetrics, averageMetrics, selfBaseline, parseClaudeGoals, matchupStats, pairRecord, lobbyRates, GOAL_TYPES, goalAppliesTo, evaluateGoal, goalProgress, perPositionStats, AXES, POSITIONS, POSITION_LABELS, CLASS_LABELS, SR_QUEUES, positionOfGame, srGames, championStats, computeProfile, describeStyle, styleFit, recommendPool };
 });

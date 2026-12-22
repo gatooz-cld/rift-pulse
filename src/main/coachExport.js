@@ -5,34 +5,32 @@
 const fs = require('fs');
 const path = require('path');
 
-const INSTRUCTIONS = `Tu es mon coach League of Legends. Ce fichier a été généré par Rift Pulse, mon tracker : il contient les statistiques chiffrées d'une ou plusieurs de mes parties. Analyse-les et dis-moi clairement ce qui va et ce qui ne va pas, comme un bon coach : honnête, précis, bienveillant, sans flatterie.
+const { COACH_INSTRUCTIONS } = require('./coachPrompt');
 
-Règles :
-- Réponds en français et tutoie-moi.
-- Appuie chaque constat sur un chiffre du fichier (ex. « 5,8 CS/min contre 6,6 attendus »). N'invente aucune donnée ; si une information manque pour conclure, dis-le.
-- Si des clips vidéo sont joints (voir « Clips vidéo »), regarde-les : chaque clip est nommé par l'heure de jeu et le moment (ma mort, un combat, un objectif). Sers-t'en pour juger mon placement, ma mini-carte, mes sorts et mes décisions juste avant le moment, et cite le clip concerné. Si tu ne peux pas lire les vidéos, dis-le et appuie-toi sur les chiffres.
-- Sans clip pour un moment, tu ne l'as pas vu : ne prétends pas l'avoir vu. Pour mes morts, sers-toi alors de l'heure, du nombre d'ennemis impliqués et du côté de la carte.
-- Les repères par rang sont des estimations : utilise-les comme ordre de grandeur. La comparaison avec mon adversaire direct et avec mes propres moyennes est plus fiable.
-- Tiens compte de mon poste et de mon champion (un support ne farme pas, un tank fait peu de dégâts).
-- Le poste indiqué entre parenthèses est vérifié par Rift Pulse (poste du client, Châtiment, position sur la carte) : fie-toi à lui, ne le déduis pas du champion (un champion peut se jouer à plusieurs postes). Mon adversaire direct est le joueur ennemi au même poste.
-- Va à l'essentiel : priorise ce qui fait le plus gagner ou perdre.
-
-Format de ta réponse :
-## En bref
-2 à 3 phrases : le verdict et la raison principale du résultat.
-## Ce qui est bon
-3 à 5 points chiffrés.
-## Ce qui me coûte des parties
-3 à 5 points chiffrés, avec pourquoi ça compte et ce qui s'est probablement passé.
-## Mes 3 objectifs pour la prochaine partie
-3 objectifs concrets et mesurables (ex. « 60 CS à 10 min »).
-
-Pour une analyse de plusieurs parties, garde la même structure mais parle de récurrences (ce qui revient d'une partie à l'autre), des champions qui marchent ou non, et de l'évolution récente.
-
-Ensuite, je te poserai sans doute des questions : réponds toujours à partir des données de ce fichier.`;
+const INSTRUCTIONS = COACH_INSTRUCTIONS;
 
 const num = (v, d = 0) => (v == null || Number.isNaN(v) ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d }));
 const signed = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${num(Math.abs(v))}`);
+
+// Moyennes lisibles (comparaison avec mes habitudes)
+const METRIC_LABELS = {
+  cs_min: ['CS/min', 1], cs10: ['CS à 10 min', 0], ecart_cs10: ['écart CS à 10 min', 0], ecart_or10: ['écart d\'or à 10 min', 0],
+  morts: ['morts', 1], morts_avant_14min: ['morts avant 14 min', 1], kda: ['KDA', 1], participation_kills_pct: ['participation aux kills %', 0],
+  part_degats_pct: ['part des dégâts %', 0], vision_min: ['vision/min', 2], or_min: ['or/min', 0],
+};
+function metricsLine(m) {
+  if (!m) return '—';
+  return Object.entries(METRIC_LABELS).filter(([k]) => m[k] != null).map(([k, [label, d]]) => `${label} ${num(m[k], d)}`).join(' · ');
+}
+function goalsSection(list) {
+  const out = ['', '## Mes objectifs en cours'];
+  for (const g of list) {
+    const cur = typeof g.cette_partie === 'object' ? ` · cette partie : ${g.cette_partie.atteint ? '✓ tenu' : '✗ raté'} (${num(g.cette_partie.valeur, 2)})` : '';
+    const last = typeof g.dernieres_parties === 'object' ? ` · dernières parties : ${g.dernieres_parties.atteint} (moyenne ${num(g.dernieres_parties.moyenne, 2)})` : ' · pas encore de partie';
+    out.push(`- **${g.objectif}** (${g.poste}, fixé par ${g.fixe_par})${cur}${last}${g.pourquoi ? ` — ${g.pourquoi}` : ''}`);
+  }
+  return out;
+}
 
 function line(p) {
   if (!p) return '—';
@@ -60,10 +58,38 @@ function gameSummary(d) {
       out.push(`- **${t}** : ${num(v.cs)} CS, ${num(v.or)} or, niveau ${num(v.niveau)}${vs}`);
     }
   }
+  if (d.objectifs_en_cours && d.objectifs_en_cours.length) out.push(...goalsSection(d.objectifs_en_cours));
+  const cmp = d.comparaison_avec_toi;
+  if (cmp) {
+    out.push('', '## Comparaison avec mes habitudes');
+    out.push(`- **Cette partie** : ${metricsLine(cmp.cette_partie)}`);
+    if (cmp.sur_ce_champion) out.push(`- **Mes moyennes sur ${j.champion}** (${cmp.sur_ce_champion.parties} parties, ${cmp.sur_ce_champion.victoires_pct} % de victoires) : ${metricsLine(cmp.sur_ce_champion.moyennes)}`);
+    else out.push(`- Première partie sur ${j.champion} dans mon historique récent.`);
+    if (cmp.a_ce_poste) out.push(`- **Mes moyennes à ce poste** (${cmp.a_ce_poste.parties} parties, ${cmp.a_ce_poste.victoires_pct} % de victoires) : ${metricsLine(cmp.a_ce_poste.moyennes)}`);
+    if (cmp.victoires_vs_defaites) {
+      out.push(`- **Mes victoires** à ce poste (${cmp.victoires_vs_defaites.victoires.parties}) : ${metricsLine(cmp.victoires_vs_defaites.victoires)}`);
+      out.push(`- **Mes défaites** à ce poste (${cmp.victoires_vs_defaites.defaites.parties}) : ${metricsLine(cmp.victoires_vs_defaites.defaites)}`);
+    }
+  }
   if (d.morts) {
     out.push('', `## Mes morts (${d.morts.length})`);
-    for (const m of d.morts) out.push(`- ${m.temps} — tué par ${m.tue_par}, ${m.ennemis_impliques} ennemi(s) impliqué(s)${m.endroit ? `, ${m.endroit}` : ''}`);
+    if (d.morts_resume) {
+      const r = d.morts_resume;
+      out.push(`- En résumé : ${r.en_phase_de_lane} en phase de lane, ${r.en_inferiorite_numerique} en infériorité numérique, ${r.avec_1000_or_ou_plus_non_depense} avec 1 000 or ou plus non dépensé, ${r.sans_ward_posee_dans_les_2_min} sans ward posée dans les 2 min d'avant, ${r.dans_la_moitie_ennemie} dans la moitié ennemie.`);
+    }
+    for (const m of d.morts) {
+      const bits = [`${m.phase}`, `tué par ${m.tue_par}${m.tue_par_ton_adversaire_direct ? ' (mon adversaire direct)' : ''}`, `${m.ennemis_impliques} ennemi(s) contre ${m.allies_proches != null ? m.allies_proches : '?'} allié(s) proche(s)`];
+      if (m.endroit) bits.push(m.endroit);
+      if (m.ton_jungler) bits.push(`mon jungler ${m.ton_jungler}`);
+      if (m.jungler_ennemi) bits.push(`jungler ennemi ${m.jungler_ennemi}`);
+      if (m.niveau_toi_vs_tueur) bits.push(`niveau ${m.niveau_toi_vs_tueur}, écart d'or ${signed(m.ecart_or_total_vs_tueur)}`);
+      if (m.or_non_depense != null) bits.push(`${num(m.or_non_depense)} or non dépensé`);
+      if (m.dernier_achat_il_y_a_s != null) bits.push(`dernier achat il y a ${Math.floor(m.dernier_achat_il_y_a_s / 60)} min ${m.dernier_achat_il_y_a_s % 60} s`);
+      bits.push(`${m.wards_posees_2_min_avant} ward(s) posée(s) dans les 2 min d'avant`);
+      out.push(`- **${m.temps}** — ${bits.join(' · ')}`);
+    }
     if (!d.morts.length) out.push('- Aucune');
+    out.push('- *Positions des joueurs relevées une fois par minute (± 30 s) : « proche » et « loin » sont des estimations.*');
   }
   if (d.objectifs_chronologie && d.objectifs_chronologie.length) {
     out.push('', '## Objectifs');
@@ -83,9 +109,26 @@ function trendsSummary(d) {
   const out = [`## Résumé : ${d.categorie}`];
   out.push(`- ${d.bilan.parties} parties : ${d.bilan.victoires} victoires, ${d.bilan.defaites} défaites`);
   out.push(`- Rang Solo/Duo : ${d.rang_solo}`);
+  if (d.serie_recente) out.push(`- Série récente (la plus récente d'abord) : ${d.serie_recente}`);
+  if (d.objectifs_en_cours && d.objectifs_en_cours.length) out.push(...goalsSection(d.objectifs_en_cours));
+  if (d.par_poste && d.par_poste.length) {
+    out.push('', '## Par poste');
+    for (const p of d.par_poste) {
+      out.push(`- **${p.poste}** (${p.parties} parties, ${p.victoires_pct} % de victoires) : ${metricsLine(p.moyennes)}`);
+      if (p.victoires_vs_defaites) {
+        out.push(`  - victoires (${p.victoires_vs_defaites.victoires.parties}) : ${metricsLine(p.victoires_vs_defaites.victoires)}`);
+        out.push(`  - défaites (${p.victoires_vs_defaites.defaites.parties}) : ${metricsLine(p.victoires_vs_defaites.defaites)}`);
+      }
+    }
+  }
+  if (d.par_champion && d.par_champion.length) {
+    out.push('', '## Par champion');
+    for (const c of d.par_champion) out.push(`- **${c.champion}** : ${c.victoires}/${c.parties} victoires · ${metricsLine(c.moyennes)}`);
+  }
   out.push('', '## Parties (de la plus récente à la plus ancienne)');
   for (const g of d.parties) {
-    out.push(`- ${g.date} · ${g.resultat === 'V' ? 'Victoire' : 'Défaite'} · ${g.champion}${g.poste ? ` (${g.poste})` : ''} · ${g.file} · ${g.duree_min} min · KDA ${g.kda} · ${num(g.cs_min, 1)} CS/min · ${num(g.or_min)} or/min · vision ${num(g.vision_min, 1)}/min`);
+    const early = [g.cs10 != null ? `${g.cs10} CS à 10 min` : null, g.ecart_cs10 != null ? `écart CS ${signed(g.ecart_cs10)}` : null, g.ecart_or10 != null ? `écart or ${signed(g.ecart_or10)}` : null, g.morts_avant_14min != null ? `${g.morts_avant_14min} mort(s) avant 14 min` : null].filter(Boolean).join(', ');
+    out.push(`- ${g.date} · ${g.resultat === 'V' ? 'Victoire' : 'Défaite'} · ${g.champion}${g.poste ? ` (${g.poste})` : ''} · ${g.file} · ${g.duree_min} min · KDA ${g.kda} · ${num(g.cs_min, 1)} CS/min · ${num(g.or_min)} or/min · vision ${num(g.vision_min, 1)}/min${early ? ` · ${early}` : ''}`);
   }
   return out.join('\n');
 }

@@ -604,3 +604,15 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .clip-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 .clip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coach-clips { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(200, 155, 60, .08); }
+
+/* Projet Claude et import des objectifs */
+.coach-project > summary { cursor: pointer; list-style: none; }
+.coach-project > summary::-webkit-details-marker { display: none; }
+.coach-project > summary h3 { display: inline; }
+.coach-project > summary::before { content: '▸ '; color: var(--muted); }
+.coach-project[open] > summary::before { content: '▾ '; }
+.goal-import-text { width: 100%; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 8px; font: 12px/1.4 ui-monospace, Consolas, monospace; resize: vertical; margin: 6px 0; }
+.gi-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.gi-row { padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, .03); }
+.goal-note { font-size: 11px; }
+.goal-src { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: rgba(200, 155, 60, .15); color: var(--gold); margin-left: 6px; }

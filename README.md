@@ -67,6 +67,11 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - Envoie-le sur **[claude.ai](https://claude.ai)** avec ton compte : glisse le fichier dans la conversation, ou clique **Copier tout le texte** puis colle-le. Claude répond avec : *En bref*, *Ce qui est bon*, *Ce qui me coûte des parties*, *Mes 3 objectifs*, et tu peux lui poser tes questions.
 - **Postes vérifiés** : l'historique Riot devine le poste de chacun d'après ses déplacements, et se trompe souvent (un mid qui passe par la jungle y est noté jungler). Rift Pulse ne s'y fie pas : il note le poste donné par le client pendant la sélection et la partie, et le vérifie avec Châtiment, la position de chaque joueur sur la carte entre 2 et 10 min, l'objet de support et les sbires tués à 10 min. Chaque joueur reçoit un poste unique dans son équipe, et ton adversaire direct est le joueur ennemi au même poste. Ces postes servent aussi aux statistiques par poste, aux match-ups et aux objectifs.
 - Aucune clé API ni frais supplémentaires : rien n'est envoyé automatiquement, c'est toi qui choisis ce que tu partages.
+- **Un vrai coach** : les instructions demandent à Claude de raisonner comme un coach expert des 5 rôles (micro : échanges, vagues, spacing ; macro : tempo, rotations, vision, préparation des objectifs), de trouver **le levier principal**, de bannir les conseils vagues (chaque conseil dit quoi faire, quand, comment et pourquoi) et de fixer **3 objectifs clairs, faisables et ambitieux** (partant de ta moyenne actuelle) plus un focus de jeu.
+- **Comparé à toi-même** : le fichier donne tes moyennes sur ce champion et à ce poste, et ce qui change entre tes victoires et tes défaites (CS et or à 10 min, morts avant 14 min, participation…).
+- **Chaque mort expliquée** : phase de jeu, ennemis impliqués contre alliés proches, où étaient les deux junglers, or non dépensé, temps depuis ton dernier achat, wards posées juste avant, écart de niveau et d'or avec ton tueur. Claude classe chaque mort (évitable ou non, et pourquoi).
+- **Objectifs suivis** : Claude termine par un bloc « rift-pulse-objectifs ». Dans l'onglet Analyse Claude, **📥 Importer les objectifs de Claude** (colle sa réponse) : ils sont suivis automatiquement (Statistiques, récap, overlay), et le fichier suivant dit à Claude s'ils ont été tenus pour qu'il monte la barre ou ajuste.
+- **Projet Claude « Coach LoL »** : à créer une fois sur claude.ai (onglet Analyse Claude → 🧠). Tu y colles les instructions du coach et tu ajoutes ton **profil de joueur** (rang, style, postes, champion pool, match-ups, objectifs), mis à jour à chaque fichier préparé (dans `Documents\Rift Pulse\Projet Claude`). Chaque analyse se fait ensuite dans ce projet.
 
 ### Clips vidéo des moments clés
 - Pendant tes parties, Rift Pulse **filme l'écran en continu** mais ne garde que la dernière minute et demie (mémoire tampon). À chaque moment clé, il enregistre le passage **avec les secondes d'avant** :
@@ -79,6 +84,7 @@ Aucune clé API Riot n'est nécessaire : tout est lu en local sur ton PC, via l'
 - L'encodeur de ta carte graphique (NVIDIA, AMD, Intel) est utilisé s'il y en a un, sinon le processeur en priorité basse. Réglages : activer ou non, moments à filmer, qualité (720p ou 1080p), place maximale (les plus anciens clips sont effacés au-delà).
 
 ### Overlay en jeu
+- **Rappels au bon moment** (quelques secondes, en haut de l'overlay) : ton plan de lane et tes objectifs au début, le premier gank possible du jungler ennemi (vers 2:50), qui atteint le niveau 2 et le niveau 6 en premier entre toi et ton adversaire (moment d'échanger ou de reculer), un objet légendaire terminé (le tien ou le sien), et tes CS à 10:00 comparés à ton objectif. Désactivables (case « Rappels » quand l'overlay est déverrouillé).
 - Petite fenêtre transparente au-dessus du jeu ; les clics la traversent, elle ne gêne pas.
 - Comparaison **en temps réel** de tes CS, or, kills et vision avec **la moyenne du rang choisi** et **la moyenne des autres joueurs de ta partie**, plus l'écart avec **ton adversaire direct**.
 - **CS en temps réel** : le jeu ne publie les CS que par paliers de 10. Rift Pulse lit ton or 4 fois par seconde et compte chaque gain qui correspond à un sbire. Le compteur se recale sur le chiffre officiel à chaque palier (écart maximum : 9 CS, en pratique 0 à 1). Le « ~ » à côté des CS/min signale une valeur estimée.
@@ -174,6 +180,8 @@ npm run dist
 | `src/main/lcuData.js` | Historique, sélection des champions, rang des joueurs |
 | `src/main/liveGame.js` | Interroge `liveclientdata/allgamedata` : états `none`, `loading` puis `ingame` |
 | `src/main/overlayWindow.js` | Fenêtre overlay transparente, traversable par les clics |
+| `src/main/coachPrompt.js`, `src/main/coachProject.js` | Instructions du coach Claude (expert, objectifs suivis) et projet Claude « Coach LoL » (profil de joueur) |
+| `src/main/reminders.js` | Rappels en jeu dans l'overlay (niveaux 2 et 6, objets, gank, objectifs) |
 | `src/main/clipRecorder.js`, `src/main/clipMoments.js` | Clips vidéo : mémoire tampon FFmpeg, découpe des moments clés, repérage des moments (morts, kills, objectifs, combats) |
 | `src/main/positions.js` | Poste réel de chaque joueur (poste du client, Châtiment, carte, objet de support) et adversaire direct |
 | `src/main/coachData.js`, `src/main/coachExport.js` | Données d'une partie (détail + chronologie du client) et fichier d'analyse pour Claude |

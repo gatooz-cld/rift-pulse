@@ -2,13 +2,14 @@
 // d'une partie (détail + chronologie lus dans le client League) ou de tes
 // tendances sur plusieurs parties.
 const Benchmarks = require('../shared/benchmarks');
+const Playstyle = require('../shared/playstyle');
 const { QUEUES, POSITIONS, groupGames, QUEUE_GROUPS } = require('../shared/common');
 
 // ---------- Noms des champions / objets (Data Dragon, en cache) ----------
 let staticData = null;
 async function loadStatic() {
   if (staticData) return staticData;
-  const out = { champs: {}, items: {} };
+  const out = { champs: {}, items: {}, itemInfo: {} };
   try {
     const versions = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
     const v = versions[0];
@@ -17,7 +18,13 @@ async function loadStatic() {
       fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/fr_FR/item.json`).then((r) => r.json()),
     ]);
     for (const ch of Object.values(c.data || {})) out.champs[ch.key] = ch.name;
-    for (const [id, it] of Object.entries(i.data || {})) out.items[id] = it.name;
+    out.itemInfo = {};
+    for (const [id, it] of Object.entries(i.data || {})) {
+      out.items[id] = it.name;
+      const gold = (it.gold && it.gold.total) || 0;
+      // Objet légendaire : fin de chaîne (n'améliore plus rien), cher, pas des bottes
+      out.itemInfo[id] = { name: it.name, gold, legendary: gold >= 2200 && !(it.into && it.into.length) && !(it.tags || []).includes('Boots') && !(it.tags || []).includes('Consumable') };
+    }
     staticData = out;
   } catch (_) { /* hors ligne : on garde les identifiants */ }
   return out;
@@ -37,6 +44,49 @@ function mapSide(pos, teamId) {
   const blueSide = pos.x + pos.y < 14800;
   const own = teamId === 100 ? blueSide : !blueSide;
   return own ? 'moitié alliée de la carte' : 'moitié ennemie de la carte';
+}
+
+// ---------- Contexte d'une mort (calculé depuis la chronologie) ----------
+// Les positions de la chronologie sont relevées une fois par minute : celles
+// des joueurs autour de la mort sont donc approximatives (± 30 s).
+const dist = (a, b) => (a && b && a.x != null && b.x != null ? Math.hypot(a.x - b.x, a.y - b.y) : null);
+function deathContext(e, { frames, events, parts, me, opp, myTeam, positionOf, champOf }) {
+  const t = e.timestamp;
+  const pid = me.participantId;
+  const at = frames[Math.min(frames.length - 1, Math.round(t / 60000))] || {};
+  const before = frames[Math.min(frames.length - 1, Math.floor(t / 60000))] || {};
+  const pf = (f, id) => (f.participantFrames || {})[String(id)] || null;
+  const mineAt = pf(at, pid); const killerAt = e.killerId ? pf(at, e.killerId) : null;
+  const allies = parts.filter((p) => p.teamId === myTeam && p.participantId !== pid);
+  const enemies = parts.filter((p) => p.teamId !== myTeam);
+  const near = (list, r) => list.filter((p) => { const d = dist(pf(at, p.participantId) && pf(at, p.participantId).position, e.position); return d != null && d < r; }).length;
+  const junglerDistance = (team) => {
+    const j = team.find((p) => positionOf(p) === 'JUNGLE');
+    if (!j || j.participantId === pid) return null;
+    const d = dist(pf(at, j.participantId) && pf(at, j.participantId).position, e.position);
+    return d == null ? null : d < 1500 ? 'à côté' : d < 3500 ? 'proche' : 'loin';
+  };
+  const lastBuy = events.filter((x) => x.type === 'ITEM_PURCHASED' && x.participantId === pid && x.timestamp < t).pop();
+  const mb = pf(before, pid);
+  const out = {
+    temps: mmss(t),
+    phase: t < 14 * 60000 ? 'phase de lane' : t < 25 * 60000 ? 'milieu de partie' : 'fin de partie',
+    tue_par: champOf[e.killerId] || 'tour/sbires',
+    tue_par_ton_adversaire_direct: Boolean(opp && e.killerId === opp.participantId),
+    ennemis_impliques: 1 + (e.assistingParticipantIds || []).length,
+    allies_proches: near(allies, 2500),
+    endroit: mapSide(e.position, myTeam),
+    ton_jungler: junglerDistance(allies),
+    jungler_ennemi: junglerDistance(enemies),
+    or_non_depense: mb && mb.currentGold != null ? mb.currentGold : null,
+    dernier_achat_il_y_a_s: lastBuy ? Math.round((t - lastBuy.timestamp) / 1000) : null,
+    wards_posees_2_min_avant: events.filter((x) => x.type === 'WARD_PLACED' && x.creatorId === pid && x.timestamp <= t && x.timestamp > t - 120000).length,
+  };
+  if (mineAt && killerAt) {
+    out.niveau_toi_vs_tueur = `${mineAt.level} vs ${killerAt.level}`;
+    out.ecart_or_total_vs_tueur = (mineAt.totalGold || 0) - (killerAt.totalGold || 0);
+  }
+  return out;
 }
 
 // ---------- Une partie ----------
@@ -118,6 +168,21 @@ async function buildGamePayload(lcu, gameId, ctx) {
     payload.moyennes_du_joueur_par_minute = { parties: ctx.mine.games, cs: r1(ctx.mine.cs), or: Math.round(ctx.mine.gold), vision: r1(ctx.mine.vision) };
   }
 
+  // Comparaison avec toi-même (tes parties habituelles) et objectifs en cours
+  if (ctx.history && ctx.history.games) {
+    const { games, details } = ctx.history;
+    const row = games.find((g) => String(g.gameId) === String(gameId));
+    const base = Playstyle.selfBaseline(games, details, { championId: mine.championId, position: myPos, excludeGameId: gameId });
+    payload.comparaison_avec_toi = {
+      note: 'Mes moyennes habituelles (mes dernières parties de la Faille, sans celle-ci) : la référence la plus fiable pour juger cette partie.',
+      cette_partie: row ? Playstyle.averageMetrics([Playstyle.gameMetrics(row, details[row.gameId])]) : null,
+      ...base,
+    };
+    if (ctx.goals && ctx.goals.length) {
+      payload.objectifs_en_cours = ctx.goals.map((goal) => goalStatus(goal, games, details, row));
+    }
+  }
+
   // Chronologie
   if (timeline && Array.isArray(timeline.frames)) {
     const pid = String(mine.participantId);
@@ -140,10 +205,19 @@ async function buildGamePayload(lcu, gameId, ctx) {
 
     const events = timeline.frames.flatMap((f) => f.events || []);
     const me_ = mine.participantId;
-    payload.morts = events.filter((e) => e.type === 'CHAMPION_KILL' && e.victimId === me_).map((e) => ({
-      temps: mmss(e.timestamp), tue_par: champOf[e.killerId] || 'tour/sbires',
-      ennemis_impliques: 1 + (e.assistingParticipantIds || []).length, endroit: mapSide(e.position, myTeam),
-    }));
+    payload.morts = events.filter((e) => e.type === 'CHAMPION_KILL' && e.victimId === me_)
+      .map((e) => deathContext(e, { frames: timeline.frames, events, parts, me: mine, opp, myTeam, positionOf, champOf }));
+    if (payload.morts.length) {
+      const m = payload.morts;
+      payload.morts_resume = {
+        total: m.length,
+        en_phase_de_lane: m.filter((x) => x.phase === 'phase de lane').length,
+        avec_1000_or_ou_plus_non_depense: m.filter((x) => (x.or_non_depense || 0) >= 1000).length,
+        en_inferiorite_numerique: m.filter((x) => x.ennemis_impliques > 1 + (x.allies_proches || 0)).length,
+        sans_ward_posee_dans_les_2_min: m.filter((x) => x.wards_posees_2_min_avant === 0).length,
+        dans_la_moitie_ennemie: m.filter((x) => /ennemie/.test(x.endroit || '')).length,
+      };
+    }
     payload.kills_et_assistances = events.filter((e) => e.type === 'CHAMPION_KILL' && (e.killerId === me_ || (e.assistingParticipantIds || []).includes(me_))).map((e) => ({
       temps: mmss(e.timestamp), role: e.killerId === me_ ? 'kill' : 'assistance', victime: champOf[e.victimId],
     }));
@@ -159,6 +233,22 @@ async function buildGamePayload(lcu, gameId, ctx) {
   }
   const title = `${me.champion} — ${payload.partie.resultat} (${payload.partie.file}, ${payload.partie.date})`;
   return { payload, title };
+}
+
+// État d'un objectif : résultat sur la partie analysée et sur les 10 dernières
+function goalStatus(goal, games, details, row) {
+  const t = Playstyle.GOAL_TYPES.find((x) => x.key === goal.type) || { label: goal.type, dir: 'min', digits: 0, unit: '' };
+  const p = Playstyle.goalProgress(goal, games, details, 10);
+  const r = row ? Playstyle.evaluateGoal(goal, row, details[row.gameId]) : null;
+  const fmt = (v) => (v == null ? null : Math.round(v * 10 ** t.digits) / 10 ** t.digits);
+  return {
+    objectif: `${t.label.replace(' (au plus)', '')} ${t.dir === 'max' ? '≤' : '≥'} ${goal.target}${t.unit}`,
+    type: goal.type, cible: goal.target, poste: goal.position && goal.position !== 'ALL' ? POSITIONS[goal.position] : 'tous',
+    fixe_par: goal.source === 'claude' ? 'Claude (analyse précédente)' : 'moi',
+    ...(goal.note ? { pourquoi: goal.note } : {}),
+    cette_partie: r ? { valeur: fmt(r.value), atteint: r.hit } : 'non concerné (autre poste ou donnée absente)',
+    dernieres_parties: p.total ? { atteint: `${p.hits}/${p.total}`, moyenne: fmt(p.avgValue) } : 'pas encore de partie',
+  };
 }
 
 // ---------- Tendances sur plusieurs parties ----------
@@ -184,7 +274,35 @@ async function buildTrendsPayload(games, groupKey, ctx) {
     reperes_rang_par_minute: { cs: r1(rates.cs), or: Math.round(rates.gold), vision: r1(rates.vision), note: 'estimations tous postes confondus' },
     parties: rows,
   };
+  if (ctx.history) {
+    const details = ctx.history.details || {};
+    // Détail par partie : CS et or à 10 min contre l'adversaire, morts avant 14 min
+    rows.forEach((row, i) => {
+      const d = details[list[i].gameId];
+      if (!d) return;
+      if (d.cs10 != null) row.cs10 = d.cs10;
+      if (d.csDiff10 != null) row.ecart_cs10 = d.csDiff10;
+      if (d.goldDiff10 != null) row.ecart_or10 = d.goldDiff10;
+      if (d.earlyDeaths != null) row.morts_avant_14min = d.earlyDeaths;
+    });
+    // Par poste joué : moyennes, et victoires contre défaites
+    const positions = [...new Set(list.map((g) => g.position).filter(Boolean))];
+    payload.par_poste = positions.map((pos) => {
+      const b = Playstyle.selfBaseline(list, details, { position: pos, limit: 20 });
+      return { poste: POSITIONS[pos], ...(b.a_ce_poste || {}), ...(b.victoires_vs_defaites ? { victoires_vs_defaites: b.victoires_vs_defaites } : {}) };
+    }).filter((x) => x.parties);
+    // Par champion
+    const champs = {};
+    for (const g of list) (champs[g.championId] = champs[g.championId] || []).push(g);
+    payload.par_champion = Object.entries(champs).sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([id, gs]) => ({
+      champion: champName(s, id), parties: gs.length, victoires: gs.filter((g) => g.win).length,
+      moyennes: Playstyle.averageMetrics(gs.map((g) => Playstyle.gameMetrics(g, details[g.gameId]))),
+    }));
+    // Série : résultats dans l'ordre (la plus récente d'abord), pour repérer le tilt
+    payload.serie_recente = list.slice(0, 10).map((g) => (g.win ? 'V' : 'D')).join(' ');
+    if (ctx.goals && ctx.goals.length) payload.objectifs_en_cours = ctx.goals.map((goal) => goalStatus(goal, ctx.history.games, details, null));
+  }
   return { payload, title: `Tendances — ${group.label} (${list.length} parties)` };
 }
 
-module.exports = { buildGamePayload, buildTrendsPayload, positionOf: riotPosition, mapSide };
+module.exports = { buildGamePayload, buildTrendsPayload, positionOf: riotPosition, mapSide, deathContext, goalStatus, loadStatic, champName };

@@ -299,6 +299,7 @@ function gameTimeline(gameId) {
         participantId: p.participantId, level: Math.min(18, 1 + Math.floor(k / 1.8)), xp: k * 520,
         totalGold: 500 + Math.floor(p.stats.goldEarned * share), minionsKilled: Math.floor(p.stats.totalMinionsKilled * share * (p.participantId === 1 ? 0.92 : 1)),
         jungleMinionsKilled: Math.floor((p.stats.neutralMinionsKilled || 0) * share), position: lanePosition(p.participantId, k),
+        currentGold: (k * 173 + p.participantId * 61) % 1500,
       };
     }
     const events = [];
@@ -308,6 +309,7 @@ function gameTimeline(gameId) {
     if (k === 16) events.push({ type: 'CHAMPION_KILL', timestamp: 16 * 60000 + 5000, killerId: 8, victimId: 1, assistingParticipantIds: [6, 7, 9], position: { x: 11000, y: 9000 } });
     if (k === 20) events.push({ type: 'BUILDING_KILL', timestamp: 20 * 60000, killerId: 3, teamId: 200, buildingType: 'TOWER_BUILDING' });
     if (k % 3 === 0) events.push({ type: 'WARD_PLACED', timestamp: k * 60000 + 3000, creatorId: 1, wardType: 'YELLOW_TRINKET' });
+    if (k === 0 || k % 6 === 4) for (const p of d.participants) events.push({ type: 'ITEM_PURCHASED', timestamp: k * 60000 + 20000, participantId: p.participantId, itemId: 1055 });
     frames.push({ timestamp: k * 60000, participantFrames, events });
   }
   return { frames };

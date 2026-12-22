@@ -91,3 +91,11 @@ body.interactive .camp:hover { border-color: var(--gold); }
 .camp.running .c-time { color: var(--ok); }
 .camp.blue .c-name { color: #6fb6ff; } .camp.red .c-name { color: #ff7d6b; } .camp.scuttle .c-name { color: #9be1c9; }
 .camp.enemy { border-color: rgba(255, 90, 95, .35); } .camp.ally { border-color: rgba(74, 158, 255, .35); }
+
+/* Rappels au bon moment */
+.ov-reminders { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+.ov-reminders:not(:empty) { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ov-rem { font-size: 12px; line-height: 1.35; padding: 5px 8px; border-radius: 6px; border-left: 3px solid #7aa2ff; background: rgba(122, 162, 255, .12); animation: ov-rem-in .25s ease-out; }
+.ov-rem.good { border-left-color: #3ddc97; background: rgba(61, 220, 151, .12); }
+.ov-rem.warn { border-left-color: #ffb547; background: rgba(255, 181, 71, .13); }
+@keyframes ov-rem-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

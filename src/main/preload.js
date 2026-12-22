@@ -69,6 +69,13 @@ contextBridge.exposeInMainWorld('riftPulse', {
     champions: () => ipcRenderer.invoke('lane:champions'),
     onAdvice: (cb) => subscribe('lane:advice', cb),
   },
+  project: {
+    status: () => ipcRenderer.invoke('project:status'),
+    generate: () => ipcRenderer.invoke('project:generate'),
+    copyInstructions: () => ipcRenderer.invoke('project:copy-instructions'),
+    showProfile: () => ipcRenderer.invoke('project:show-profile'),
+  },
+  readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   clips: {
     status: () => ipcRenderer.invoke('clips:status'),
     forGame: (id) => ipcRenderer.invoke('clips:for-game', id),
@@ -94,5 +101,6 @@ contextBridge.exposeInMainWorld('riftPulse', {
   onChampSelect: (cb) => subscribe('champselect', cb),
   onPlayersInfo: (cb) => subscribe('players:info', cb),
   onJungleTimers: (cb) => subscribe('jungle:timers', cb),
+  onReminder: (cb) => subscribe('overlay:reminder', cb),
   onOverlayInteractive: (cb) => subscribe('overlay:interactive', cb),
 });

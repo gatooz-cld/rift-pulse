@@ -194,6 +194,22 @@ api.onJungleTimers((t) => { state.jungleTimers = t; render(); });
 api.onHotkeys((h) => { state.hotkeys = h; renderHotkeyHints(); render(); });
 api.onOverlayInteractive((v) => { state.interactive = v; render(); });
 
+// ---------- Rappels (quelques secondes, au plus 3 à la fois) ----------
+const shownReminders = [];
+function renderReminders() {
+  const now = Date.now();
+  for (let i = shownReminders.length - 1; i >= 0; i--) if (shownReminders[i].until <= now) shownReminders.splice(i, 1);
+  const off = (state.settings.overlaySections || {}).reminders === false || state.gameStatus !== 'ingame';
+  $('ov-reminders').innerHTML = off ? '' : shownReminders.map((r) => `<div class="ov-rem ${r.kind}">${esc(r.text)}</div>`).join('');
+}
+api.onReminder((r) => {
+  if (shownReminders.some((x) => x.id === r.id)) return;
+  shownReminders.push({ ...r, until: Date.now() + (r.ttl || 10) * 1000 });
+  while (shownReminders.length > 3) shownReminders.shift();
+  renderReminders();
+});
+setInterval(renderReminders, 1000);
+
 (async () => {
   const init = await api.getState();
   Object.assign(state, {

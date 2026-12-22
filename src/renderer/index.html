@@ -350,6 +350,19 @@
               <p class="muted">Rift Pulse prépare <b>un fichier</b> avec tes statistiques et les instructions de coaching. Tu l'envoies dans <b>Claude</b> (claude.ai, avec ton compte habituel) : il te dit ce qui est bon, ce qui te coûte des parties, et quoi travailler. Ensuite tu peux lui poser toutes tes questions.</p>
             </div>
 
+            <details class="card coach-project" id="coach-project">
+              <summary><h3>🧠 Ton projet Claude « Coach LoL » <span id="proj-badge" class="small muted"></span></h3></summary>
+              <p class="muted small">À faire <b>une seule fois</b> : un projet sur claude.ai garde les consignes du coach (expert des 5 rôles, macro et micro, objectifs clairs et faisables pour progresser au maximum) et ton profil de joueur. Ensuite, chaque analyse se fait dans ce projet : Claude connaît ton niveau, tes champions et tes objectifs d'une fois sur l'autre.</p>
+              <ol class="coach-steps">
+                <li><button class="btn" data-external="https://claude.ai/projects">Ouvrir claude.ai/projects</button> puis <b>Créer un projet</b>, nommé « Coach LoL ».</li>
+                <li><button class="btn" id="proj-copy">📋 Copier les instructions</button> et colle-les dans <b>Instructions du projet</b> (« Set project instructions »).</li>
+                <li><button class="btn" id="proj-profile">📂 Afficher mon profil de joueur</button> et glisse le fichier dans les <b>connaissances du projet</b> (« Project knowledge »).</li>
+                <li>Pour chaque analyse, ouvre une <b>nouvelle conversation dans le projet</b> et envoie le fichier préparé ici.</li>
+              </ol>
+              <div class="btn-row"><button class="btn" id="proj-refresh">🔄 Mettre à jour mon profil</button><span id="proj-msg" class="small muted"></span></div>
+              <p class="muted small">Le profil se met à jour tout seul à chaque fichier préparé. Remplace-le dans le projet de temps en temps (par exemple chaque semaine).</p>
+            </details>
+
             <div id="coach-ready" class="card coach-ready hidden">
               <div class="row-between"><h3>✅ Fichier prêt : <span id="coach-ready-title"></span></h3><span id="coach-ready-size" class="small muted"></span></div>
               <ol class="coach-steps">
@@ -368,6 +381,14 @@
                 <summary>Aperçu de ce qui sera envoyé à Claude</summary>
                 <div id="coach-preview" class="msg coach"></div>
               </details>
+            </div>
+
+            <div class="card coach-import" id="coach-import">
+              <h3>📥 Importer les objectifs de Claude</h3>
+              <p class="muted small">À la fin de chaque analyse, Claude écrit un bloc « rift-pulse-objectifs ». Copie sa réponse (ou seulement ce bloc), puis importe-la : les objectifs sont suivis automatiquement dans tes parties, dans le récap et dans les prochains fichiers pour Claude.</p>
+              <textarea id="goal-import-text" class="goal-import-text" rows="4" placeholder="Colle ici la réponse de Claude…" spellcheck="false"></textarea>
+              <div class="btn-row"><button class="btn" id="goal-import-paste">📋 Coller depuis le presse-papiers</button><button class="btn primary" id="goal-import-read">Lire les objectifs</button></div>
+              <div id="goal-import-preview"></div>
             </div>
 
             <div class="card">

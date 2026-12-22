@@ -701,7 +701,7 @@ function goalItemHtml(goal, games, details) {
   const last = p.results[0];
   const where = goal.position && goal.position !== 'ALL' ? `en ${Playstyle.POSITION_LABELS[goal.position]}` : '';
   return `<div class="goal-item">
-    <div class="goal-main"><b>${esc(goalText(goal))}</b>
+    <div class="goal-main"><b>${esc(goalText(goal))}</b>${goal.source === 'claude' ? '<span class="goal-src" title="Objectif fixé par Claude">Claude</span>' : ''}${goal.note ? `<div class="goal-note muted">${esc(goal.note)}</div>` : ''}
       <div class="small muted">${p.total ? `atteint <b class="${p.rate >= 0.6 ? 'good' : p.rate >= 0.3 ? 'ok' : 'bad'}">${p.hits}/${p.total}</b> sur tes dernières parties ${where} · moyenne ${p.avgValue.toFixed(t.digits)}${t.unit}${last ? ` · dernière : <span class="${last.hit ? 'good' : 'bad'}">${last.hit ? '✓' : '✗'} ${last.value.toFixed(t.digits)}${t.unit}</span>` : ''}` : `pas encore de partie ${where || ''} avec cette donnée`}</div>
       <div class="goal-dots">${dots}</div></div>
     <select class="select goal-role" data-goal-role="${esc(goal.id)}" title="Poste concerné">${roleOptions(goal.position || 'ALL')}</select>
@@ -710,7 +710,7 @@ function goalItemHtml(goal, games, details) {
 }
 
 // Exemples de valeurs selon le type d'objectif
-const GOAL_PLACEHOLDER = { cs10: 'ex. 70', csPerMin: 'ex. 7,5', csd10: 'ex. 5', deaths: 'ex. 4', earlyDeaths: 'ex. 1', visionPerMin: 'ex. 1,2', wardsPlaced: 'ex. 15', kp: 'ex. 55' };
+const GOAL_PLACEHOLDER = { cs10: 'ex. 70', csPerMin: 'ex. 7,5', csd10: 'ex. 5', gd10: 'ex. 200', deaths: 'ex. 4', earlyDeaths: 'ex. 1', visionPerMin: 'ex. 1,2', wardsPlaced: 'ex. 15', kp: 'ex. 55' };
 
 // Formulaire construit une seule fois (jamais redessiné : la saisie n'est pas effacée)
 (function initGoalForm() {
@@ -1707,3 +1707,58 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
   await DDragon.ready;
   render();
 })();
+
+
+// ===================== PROJET CLAUDE ET OBJECTIFS DE CLAUDE =====================
+async function renderProjectCard() {
+  const st = await api.project.status();
+  $('proj-badge').textContent = st.exists ? `· profil du ${new Date(st.updatedAt).toLocaleDateString('fr-FR')}` : '· à créer';
+}
+$('proj-copy').addEventListener('click', async () => { await api.project.copyInstructions(); $('proj-msg').textContent = '✓ Instructions copiées : colle-les dans le projet Claude.'; });
+$('proj-profile').addEventListener('click', async () => { await api.project.showProfile(); renderProjectCard(); });
+$('proj-refresh').addEventListener('click', async () => {
+  $('proj-msg').textContent = 'Mise à jour…';
+  const r = await api.project.generate();
+  $('proj-msg').textContent = r.ok ? '✓ Profil mis à jour : remplace-le dans les connaissances du projet.' : `⚠️ ${r.error}`;
+  renderProjectCard();
+});
+$('coach-project').addEventListener('toggle', () => { if ($('coach-project').open) renderProjectCard(); });
+renderProjectCard();
+
+let importedGoals = [];
+function renderGoalImport(res) {
+  const el = $('goal-import-preview');
+  importedGoals = res.goals;
+  if (!res.goals.length) { el.innerHTML = `<div class="small bad">${esc(res.errors[0] || 'Aucun objectif trouvé.')}</div>`; return; }
+  const existing = state.settings.goals || [];
+  const games = state.stats ? state.stats.games : []; const details = state.stats ? state.stats.details : {};
+  const rows = res.goals.map((g) => {
+    const t = Playstyle.GOAL_TYPES.find((x) => x.key === g.type);
+    const p = Playstyle.goalProgress(g, games, details, 10);
+    const replaces = existing.some((x) => x.type === g.type && (x.position || 'ALL') === g.position);
+    const where = g.position === 'ALL' ? 'tous les postes' : Playstyle.POSITION_LABELS[g.position];
+    return `<div class="gi-row"><b>${esc(goalText(g))}</b> <span class="muted small">(${esc(where)})</span>
+      ${p.total ? `<span class="small muted"> · aujourd'hui : moyenne ${p.avgValue.toFixed(t.digits)}${t.unit}, atteint ${p.hits}/${p.total}</span>` : ''}
+      ${replaces ? '<span class="small ok"> · remplace ton objectif actuel du même type</span>' : ''}
+      ${g.note ? `<div class="small muted">${esc(g.note)}</div>` : ''}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="gi-list">${rows}</div>
+    ${res.errors.length ? `<div class="small bad">${res.errors.map(esc).join('<br>')}</div>` : ''}
+    <div class="btn-row"><button class="btn primary" id="goal-import-apply">✓ Suivre ces ${res.goals.length} objectif${res.goals.length > 1 ? 's' : ''}</button><span id="goal-import-msg" class="small muted"></span></div>`;
+}
+$('goal-import-paste').addEventListener('click', async () => {
+  $('goal-import-text').value = await api.readClipboard();
+  renderGoalImport(Playstyle.parseClaudeGoals($('goal-import-text').value));
+});
+$('goal-import-read').addEventListener('click', () => renderGoalImport(Playstyle.parseClaudeGoals($('goal-import-text').value)));
+document.addEventListener('click', async (e) => {
+  if (e.target.id !== 'goal-import-apply' || !importedGoals.length) return;
+  const key = (g) => `${g.type}|${g.position || 'ALL'}`;
+  const incoming = new Set(importedGoals.map(key));
+  const kept = (state.settings.goals || []).filter((g) => !incoming.has(key(g)));
+  const added = importedGoals.map((g, i) => ({ id: `c${Date.now().toString(36)}${i}`, type: g.type, target: g.target, position: g.position, note: g.note, source: 'claude', createdAt: Date.now() }));
+  await api.setSettings({ goals: [...kept, ...added] });
+  $('goal-import-msg').textContent = `✓ ${added.length} objectif(s) suivi(s) : retrouve-les dans Statistiques → Mes objectifs.`;
+  $('goal-import-text').value = '';
+  importedGoals = [];
+});

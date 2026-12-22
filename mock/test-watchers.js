@@ -175,7 +175,7 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
   assert.ok(md.includes('## Instructions pour Claude'));
   assert.ok(md.includes('## Chronologie (moi vs adversaire direct)'));
   assert.ok(md.includes('## Mes morts (2)'));
-  assert.ok(md.includes('4 ennemi(s) impliqué(s), moitié ennemie de la carte'));
+  assert.ok(/4 ennemi\(s\) contre \d+ allié\(s\) proche\(s\) · moitié ennemie de la carte/.test(md), 'contexte de la mort');
   // Le bloc JSON est complet et relisible
   const json = JSON.parse(md.split('```json\n')[1].split('\n```')[0]);
   assert.deepStrictEqual(json, JSON.parse(JSON.stringify(payload)));
@@ -585,6 +585,91 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     assert.strictEqual(off.update(data(320, ev), { moments: { kills: false, fights: false } }).filter((m) => m.type === 'kill' || m.type === 'fight').length, 0);
     assert.strictEqual(summarize([{ type: 'fight' }, { type: 'kill' }, { type: 'death' }, { type: 'objective', label: 'Nashor volé par l\'ennemi' }]), 'Combat d\'équipe (1 kill, ta mort, Nashor volé par l\'ennemi)');
     console.log(`✓ Clips : ${got.length} moments repérés (mort, kills, dragon, Nashor volé, combat d'équipe), réglages respectés`);
+  }
+  {
+    // ---------- Coaching : morts expliquées, comparaison avec soi, objectifs de Claude, rappels, projet ----------
+    const Playstyle = require('../src/shared/playstyle');
+    const { deathContext } = require('../src/main/coachData');
+    const { buildMarkdown } = require('../src/main/coachExport');
+    const { ReminderEngine } = require('../src/main/reminders');
+    const { buildProfileMarkdown } = require('../src/main/coachProject');
+    const { COACH_INSTRUCTIONS } = require('../src/main/coachPrompt');
+
+    // Une mort à 6:40 : 2 ennemis, jungler ennemi à côté, le mien loin, 1 300 or en poche, dernier achat à 0:20
+    const parts = [1, 2, 3, 6, 7].map((id) => ({ participantId: id, teamId: id <= 5 ? 100 : 200 }));
+    const posOf = { 1: 'MIDDLE', 2: 'JUNGLE', 3: 'TOP', 6: 'MIDDLE', 7: 'JUNGLE' };
+    const fr = (k, extra = {}) => ({ participantFrames: {
+      1: { position: { x: 9000, y: 9000 }, level: 5, totalGold: 2400, currentGold: 1300 },
+      2: { position: { x: 3000, y: 3000 }, level: 4 }, 3: { position: { x: 1500, y: 10000 } },
+      6: { position: { x: 9200, y: 9100 }, level: 6, totalGold: 2900 }, 7: { position: { x: 9500, y: 8800 }, level: 5 }, ...extra } });
+    const frames = Array.from({ length: 8 }, (_, k) => fr(k));
+    const evs = [
+      { type: 'ITEM_PURCHASED', timestamp: 20000, participantId: 1 },
+      { type: 'WARD_PLACED', timestamp: 200000, creatorId: 1 },
+    ];
+    const death = { type: 'CHAMPION_KILL', timestamp: 400000, victimId: 1, killerId: 6, assistingParticipantIds: [7], position: { x: 9100, y: 9050 } };
+    const dc = deathContext(death, { frames, events: evs, parts, me: parts[0], opp: parts[3], myTeam: 100, positionOf: (p) => posOf[p.participantId], champOf: { 6: 'Zed', 7: 'Lee Sin' } });
+    assert.strictEqual(dc.temps, '6:40'); assert.strictEqual(dc.phase, 'phase de lane');
+    assert.ok(dc.tue_par_ton_adversaire_direct); assert.strictEqual(dc.ennemis_impliques, 2); assert.strictEqual(dc.allies_proches, 0);
+    assert.strictEqual(dc.ton_jungler, 'loin'); assert.strictEqual(dc.jungler_ennemi, 'à côté');
+    assert.strictEqual(dc.or_non_depense, 1300); assert.strictEqual(dc.dernier_achat_il_y_a_s, 380);
+    assert.strictEqual(dc.wards_posees_2_min_avant, 0); assert.strictEqual(dc.niveau_toi_vs_tueur, '5 vs 6'); assert.strictEqual(dc.ecart_or_total_vs_tueur, -500);
+
+    // Comparaison avec soi-même : sur ce champion, à ce poste, victoires contre défaites
+    const hist = []; const det = {};
+    for (let i = 0; i < 12; i++) {
+      const win = i % 2 === 0;
+      hist.push({ gameId: 100 + i, queueId: 420, duration: 1800, createdAt: Date.now() - i * 3.6e6, championId: i < 8 ? 136 : 103, win, kills: 5, deaths: win ? 3 : 7, assists: 6, cs: 210, gold: 11000, vision: 25, position: 'MIDDLE' });
+      det[100 + i] = { v: 3, position: 'MIDDLE', cs10: win ? 70 : 55, csDiff10: win ? 8 : -10, goldDiff10: win ? 300 : -400, earlyDeaths: win ? 0 : 2, kp: 0.5 };
+    }
+    const base = Playstyle.selfBaseline(hist, det, { championId: 136, position: 'MIDDLE', excludeGameId: 100 });
+    assert.strictEqual(base.sur_ce_champion.parties, 7); assert.strictEqual(base.a_ce_poste.parties, 11);
+    assert.ok(base.victoires_vs_defaites.victoires.cs10 > base.victoires_vs_defaites.defaites.cs10);
+    assert.strictEqual(base.victoires_vs_defaites.defaites.morts_avant_14min, 2);
+
+    // Bloc d'objectifs écrit par Claude → objectifs suivis
+    const reply = `## Mon plan\nblabla\n\`\`\`rift-pulse-objectifs\n[\n { "type": "cs10", "poste": "MIDDLE", "cible": 63, "pourquoi": "Tu fais 55 en défaite" },\n { "type": "earlyDeaths", "poste": "mid", "cible": 1 },\n { "type": "gd10", "poste": "ALL", "cible": "0" },\n { "type": "pentakills", "cible": 1 }\n]\n\`\`\``;
+    const parsed = Playstyle.parseClaudeGoals(reply);
+    assert.deepStrictEqual(parsed.goals.map((g) => `${g.type}:${g.position}:${g.target}`), ['cs10:MIDDLE:63', 'earlyDeaths:MIDDLE:1', 'gd10:ALL:0']);
+    assert.strictEqual(parsed.errors.length, 1);
+    assert.ok(Playstyle.parseClaudeGoals('rien ici').errors.length);
+    // Le prompt liste exactement les types reconnus
+    for (const t of Playstyle.GOAL_TYPES) assert.ok(COACH_INSTRUCTIONS.includes(`\`${t.key}\``), `type ${t.key} absent du prompt`);
+    assert.ok(/rift-pulse-objectifs/.test(COACH_INSTRUCTIONS) && /Aucun conseil vague/.test(COACH_INSTRUCTIONS));
+
+    // Fichier pour Claude : objectifs en cours, comparaison, morts détaillées
+    const goals = parsed.goals.map((g, i) => ({ id: `t${i}`, ...g, source: 'claude' }));
+    const { goalStatus } = require('../src/main/coachData');
+    const md = buildMarkdown({ title: 'Test', payload: {
+      type: 'analyse_partie', partie: { resultat: 'Défaite', file: 'Classée', duree: '30:00', date: 'x' },
+      joueur: { champion: 'Aurelion Sol', poste: 'Mid', kda: '2/7/3', cs: 180, cs_min: 6, or: 9000, or_min: 300, degats_champions: 10000, vision: 20, rang_solo: 'Or II', participation_kills_pct: 40, part_degats_equipe_pct: 20 },
+      adversaire_direct: null, equipe: [], ennemis: [], morts: [dc], morts_resume: { total: 1, en_phase_de_lane: 1, avec_1000_or_ou_plus_non_depense: 1, en_inferiorite_numerique: 1, sans_ward_posee_dans_les_2_min: 1, dans_la_moitie_ennemie: 0 },
+      comparaison_avec_toi: { cette_partie: { cs10: 50 }, ...base },
+      objectifs_en_cours: goals.map((g) => goalStatus(g, hist, det, hist[1])),
+    } });
+    for (const needle of ['## Mes objectifs en cours', 'fixé par Claude', '## Comparaison avec mes habitudes', 'Mes moyennes sur Aurelion Sol', 'Mes défaites', '1 300 or non dépensé', 'jungler ennemi à côté', 'rift-pulse-objectifs']) assert.ok(md.replace(/[\u202f\u00a0]/g, ' ').includes(needle), `export : « ${needle} » absent`);
+
+    // Rappels en jeu
+    const rem = new ReminderEngine();
+    const pl = (name, team, pos, level, items = []) => ({ riotIdGameName: name, summonerName: `${name}#EUW`, championName: name === 'Moi' ? 'Aurelion Sol' : name, team, position: pos, level, items, scores: { creepScore: 60 } });
+    const g = (t, meLvl, oppLvl, oppItems = []) => ({ gameData: { gameTime: t }, activePlayer: { riotIdGameName: 'Moi', summonerName: 'Moi#EUW' }, riftPulse: { cs: 66 },
+      allPlayers: [pl('Moi', 'ORDER', 'MIDDLE', meLvl), pl('Zed', 'CHAOS', 'MIDDLE', oppLvl, oppItems), pl('Lee Sin', 'CHAOS', 'JUNGLE', 3)] });
+    const info = (id) => ({ 6692: { name: 'Éclipse', legendary: true }, 1036: { name: 'Épée longue', legendary: false } })[id] || null;
+    const ctx = { itemInfo: info, goals: [{ type: 'cs10', target: 65, position: 'MIDDLE' }], laneAdvice: { opp: { name: 'Zed' }, plan: [{ kind: 'bad', text: 'Zed a l\'avantage en lane : joue prudemment.' }] } };
+    const texts = [];
+    for (const [t, a, b, items] of [[10, 1, 1], [100, 2, 1], [170, 3, 3], [400, 5, 6, [{ itemID: 1036 }]], [420, 6, 6, [{ itemID: 1036 }]], [500, 7, 7, [{ itemID: 6692 }]], [605, 8, 8, [{ itemID: 6692 }]], [606, 8, 8, [{ itemID: 6692 }]]]) {
+      texts.push(...rem.update(g(t, a, b, items), ctx).map((r) => r.text));
+    }
+    const has = (re) => assert.ok(texts.some((x) => re.test(x)), `rappel absent : ${re}\n${texts.join('\n')}`);
+    has(/Plan : Zed a l'avantage/); has(/Tes objectifs : CS à 10 min ≥ 65/); has(/niveau 2 avant Zed/); has(/jungler ennemi \(Lee Sin\)/);
+    has(/Zed est niveau 6 et pas toi/); has(/Zed a fini Éclipse \(1er objet\)/); has(/66 CS à 10 min : objectif de 65 atteint/);
+    assert.strictEqual(texts.filter((x) => /Éclipse/.test(x)).length, 1, 'un rappel par objet');
+    assert.ok(!texts.some((x) => /Épée longue/.test(x)), 'pas de rappel pour un composant');
+
+    // Profil de joueur du projet Claude
+    const prof = await buildProfileMarkdown({ games: hist, details: det, goals, rankLabel: 'Or II (40 LP)', roles: {} });
+    for (const needle of ['# Mon profil de joueur', 'Or II (40 LP)', '## Mes postes', 'victoires vs défaites', '## Mon champion pool', '## Mes objectifs en cours']) assert.ok(prof.includes(needle), `profil : « ${needle} » absent`);
+    console.log(`✓ Coaching : morts expliquées (or en poche, junglers, niveau), comparaison avec soi, objectifs de Claude importés, ${texts.length} rappels en jeu, profil du projet Claude`);
   }
   console.log('Tous les tests passent.');
   process.exit(0);

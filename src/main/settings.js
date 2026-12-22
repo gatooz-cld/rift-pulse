@@ -10,7 +10,7 @@ const DEFAULTS = {
   overlayOpacity: 0.92,
   overlayScale: 1, // taille de l'overlay (0,8 à 1,5)
   hotkeys: {}, // raccourcis personnalisés (sinon valeurs par défaut)
-  overlaySections: { benchmarks: true, objectives: true, jungle: true },
+  overlaySections: { benchmarks: true, objectives: true, jungle: true, reminders: true },
   autoStartConfigured: false,
   autoBorderless: true, // passe le jeu en « Fenêtré sans bordure » pour que l'overlay soit visible
   previousWindowMode: null,
