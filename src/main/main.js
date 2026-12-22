@@ -627,11 +627,11 @@ let coachExport = null;
 let coachProject = null;
 function projectContext() {
   const c = coachContext();
-  return { games: c.history.games, details: c.history.details, goals: c.goals, rankLabel: c.rankLabel, roles: championRoles() };
+  return { games: c.history.games, details: c.history.details, goals: c.goals, rankLabel: c.rankLabel, account: c.account, roles: championRoles() };
 }
 // Le profil du projet Claude suit tes parties : régénéré à chaque export
 function refreshProjectProfile() {
-  if (coachProject && coachProject.status().exists) coachProject.generate(projectContext()).catch(() => {});
+  if (coachProject && coachProject.status(coachContext().account).exists) coachProject.generate(projectContext()).catch(() => {});
 }
 
 // ---------- Clips vidéo des moments clés ----------
@@ -698,7 +698,9 @@ function coachContext() {
   const rankLabel = solo && solo.tier && solo.tier !== 'NONE'
     ? `${TIER_LABELS[solo.tier] || solo.tier}${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(solo.tier) ? '' : ' ' + solo.division} (${solo.leaguePoints} LP)`
     : null;
-  return { puuid: st.summoner && st.summoner.puuid, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates, hints: (id) => positionHints.get(id),
+  const sm = st.summoner || {};
+  const account = sm.gameName ? `${sm.gameName}#${sm.tagLine || ''}`.replace(/#$/, '') : (sm.displayName || null);
+  return { puuid: sm.puuid, account, ownTier: solo && solo.tier !== 'NONE' ? solo.tier : null, rankLabel, mine: shared.history.rates, hints: (id) => positionHints.get(id),
     history: { games: gamesWithPositions(), details: store.details() }, goals: settings.get().goals || [] };
 }
 
@@ -948,14 +950,15 @@ ipcMain.handle('display:auto', async (_e, enabled) => {
 });
 ipcMain.handle('settings:set', (_e, patch) => settings.set(patch || {}));
 ipcMain.handle('clips:status', () => clipsStatus());
-ipcMain.handle('project:status', () => (coachProject ? coachProject.status() : { exists: false }));
+ipcMain.handle('project:status', () => (coachProject ? { ...coachProject.status(coachContext().account), account: coachContext().account } : { exists: false }));
 ipcMain.handle('project:generate', async () => {
   try { return { ok: true, ...(await coachProject.generate(projectContext())) }; } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('project:copy-instructions', () => { clipboard.writeText(coachProject.instructions()); return true; });
 ipcMain.handle('project:show-profile', async () => {
-  if (!coachProject.status().exists) await coachProject.generate(projectContext());
-  shell.showItemInFolder(coachProject.status().profile); return true;
+  const account = coachContext().account;
+  if (!coachProject.status(account).exists) await coachProject.generate(projectContext());
+  shell.showItemInFolder(coachProject.status(account).profile); return true;
 });
 ipcMain.handle('clipboard:read', () => clipboard.readText());
 ipcMain.handle('clips:for-game', (_e, gameId) => clipsForGame(gameId));

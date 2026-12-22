@@ -141,7 +141,7 @@ function buildMarkdown({ title, payload }) {
   return `# Rift Pulse — ${title}
 
 _Fichier préparé par Rift Pulse ${version}._
-
+${payload.compte_analyse ? `\n**Compte analysé : ${payload.compte_analyse}**${(payload.joueur && payload.joueur.rang_solo && payload.joueur.rang_solo !== 'inconnu') || (payload.rang_solo && payload.rang_solo !== 'inconnu') ? ` (rang Solo/Duo : ${(payload.joueur && payload.joueur.rang_solo) || payload.rang_solo})` : ''} — toutes les données de ce fichier (partie, moyennes, objectifs) concernent uniquement ce compte. Utilise le profil de joueur de ce même compte.\n` : ''}
 > **Pour Claude :** lis les instructions ci-dessous, puis analyse les données de ce fichier.
 
 ## Instructions pour Claude

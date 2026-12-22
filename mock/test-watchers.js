@@ -541,6 +541,11 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     // Rapport pour Claude : bon poste et bon adversaire direct
     const watcher = { request: async (p) => (p.includes('game-timelines') ? timeline : game) };
     const { payload } = await buildGamePayload({ watcher }, 123, { puuid: 'p1' });
+    // Partie d'un autre compte : pas refusée, mais le fichier dit quel compte l'a jouée et n'y mêle pas le rang du compte connecté
+    const other = await buildGamePayload({ watcher }, 123, { puuid: 'autre-compte', account: 'Autre#EUW', rankLabel: 'Diamant I' });
+    assert.ok(other.payload.compte_analyse && other.payload.compte_analyse !== 'Autre#EUW');
+    assert.strictEqual(other.payload.joueur.rang_solo, 'inconnu');
+    assert.ok(/pas sur le compte connecté dans le client \(Autre#EUW\)/.test(other.payload.limites_des_donnees[0]));
     assert.strictEqual(payload.joueur.poste, 'Mid');
     assert.strictEqual(payload.adversaire_direct.poste, 'Mid');
     assert.ok(/238|Zed/.test(payload.adversaire_direct.champion), payload.adversaire_direct.champion);
@@ -675,6 +680,15 @@ setTimeout(() => { console.error('✗ Tests bloqués depuis 120 s'); process.exi
     // Profil de joueur du projet Claude
     const prof = await buildProfileMarkdown({ games: hist, details: det, goals, rankLabel: 'Or II (40 LP)', roles: {} });
     for (const needle of ['# Mon profil de joueur', 'Or II (40 LP)', '## Mes postes', 'victoires vs défaites', '## Mon champion pool', '## Mes objectifs en cours']) assert.ok(prof.includes(needle), `profil : « ${needle} » absent`);
+    // Comptes : le fichier dit quel compte est analysé ; profil séparé par compte
+    const mdAcc = buildMarkdown({ title: 'T', payload: { type: 'analyse_partie', compte_analyse: 'Moi#EUW', partie: { resultat: 'Victoire', file: 'x', duree: '1', date: 'x' }, joueur: { champion: 'Ahri' }, equipe: [], ennemis: [] } });
+    assert.ok(mdAcc.includes('**Compte analysé : Moi#EUW**'));
+    const profAcc = await buildProfileMarkdown({ games: hist, details: det, goals: [], account: 'Moi#EUW', roles: {} });
+    assert.ok(profAcc.startsWith('# Mon profil de joueur (Rift Pulse) — compte Moi#EUW'));
+    const { CoachProject } = require('../src/main/coachProject');
+    const cp = new CoachProject('/tmp/x');
+    assert.notStrictEqual(cp.profilePath('A#1'), cp.profilePath('B#2'));
+    assert.ok(/plusieurs comptes/.test(cp.instructions()));
     console.log(`✓ Coaching : morts expliquées (or en poche, junglers, niveau), comparaison avec soi, objectifs de Claude importés, ${texts.length} rappels en jeu, profil du projet Claude`);
   }
   console.log('Tous les tests passent.');

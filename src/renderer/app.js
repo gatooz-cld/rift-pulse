@@ -1712,7 +1712,8 @@ api.onJungleTimers((t) => { state.jungleTimers = t || {}; render(); });
 // ===================== PROJET CLAUDE ET OBJECTIFS DE CLAUDE =====================
 async function renderProjectCard() {
   const st = await api.project.status();
-  $('proj-badge').textContent = st.exists ? `· profil du ${new Date(st.updatedAt).toLocaleDateString('fr-FR')}` : '· à créer';
+  const acc = st.account ? ` · compte ${st.account}` : '';
+  $('proj-badge').textContent = (st.exists ? `· profil du ${new Date(st.updatedAt).toLocaleDateString('fr-FR')}` : '· à créer') + acc;
 }
 $('proj-copy').addEventListener('click', async () => { await api.project.copyInstructions(); $('proj-msg').textContent = '✓ Instructions copiées : colle-les dans le projet Claude.'; });
 $('proj-profile').addEventListener('click', async () => { await api.project.showProfile(); renderProjectCard(); });

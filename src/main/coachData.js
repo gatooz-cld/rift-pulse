@@ -118,8 +118,18 @@ async function buildGamePayload(lcu, gameId, ctx) {
   const idents = {};
   for (const pi of game.participantIdentities || []) idents[pi.participantId] = pi.player || {};
   const parts = game.participants || [];
-  const mine = parts.find((p) => (idents[p.participantId] || {}).puuid === ctx.puuid) || parts[0];
-  if (!mine) throw new Error('Partie introuvable dans le client.');
+  if (!parts.length) throw new Error('Partie introuvable dans le client.');
+  // Le joueur analysé : le compte connecté s'il est dans la partie, sinon l'un de tes autres comptes
+  const identName = (id) => (id.gameName ? `${id.gameName}${id.tagLine ? `#${id.tagLine}` : ''}` : id.summonerName) || null;
+  const knownPuuids = new Set([ctx.puuid, ...(ctx.otherPuuids || [])].filter(Boolean));
+  const mine = parts.find((p) => (idents[p.participantId] || {}).puuid === ctx.puuid)
+    || parts.find((p) => knownPuuids.has((idents[p.participantId] || {}).puuid))
+    || parts[0];
+  const myIdent = idents[mine.participantId] || {};
+  const sameAccount = Boolean(ctx.puuid && myIdent.puuid === ctx.puuid);
+  // Toujours le compte qui a VRAIMENT joué la partie (rang et habitudes peuvent différer d'un compte à l'autre)
+  const accountName = identName(myIdent) || ctx.account || null;
+  if (!sameAccount) ctx = { ...ctx, rankLabel: null, ownTier: null, history: null, mine: null };
   const myTeam = mine.teamId;
   // Poste réel de chacun (pas le « lane » approximatif de Riot) : voir positions.js
   const assigned = assignPositions(game, timeline, ctx.hints ? ctx.hints(gameId) : {});
@@ -164,6 +174,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
   const payload = {
     type: 'analyse_partie',
     rift_pulse_version: APP_VERSION,
+    compte_analyse: accountName,
     limites_des_donnees: [],
     partie: {
       file: QUEUES[game.queueId] || game.gameMode, duree: mmss(game.gameDuration * 1000),
@@ -260,9 +271,10 @@ async function buildGamePayload(lcu, gameId, ctx) {
       })).filter((x) => x.nombre > 0 || timeline.frames.length > Number(x.de.replace('min', '')));
     }
   }
+  if (!sameAccount) payload.limites_des_donnees.unshift(`Partie jouée sur le compte ${accountName || 'inconnu'}, pas sur le compte connecté dans le client${ctx.account ? ` (${ctx.account})` : ''} : le rang, les moyennes et les objectifs de ce compte ne sont pas dans ce fichier.`);
   if (!timeline || !Array.isArray(timeline.frames)) payload.limites_des_donnees.push('Pas de chronologie pour cette partie : pas de détail minute par minute ni de contexte des morts.');
   if (!payload.limites_des_donnees.length) delete payload.limites_des_donnees;
-  const title = `${me.champion} — ${payload.partie.resultat} (${payload.partie.file}, ${payload.partie.date})`;
+  const title = `${accountName ? `${accountName} — ` : ''}${me.champion} — ${payload.partie.resultat} (${payload.partie.file}, ${payload.partie.date})`;
   return { payload, title };
 }
 
@@ -300,7 +312,7 @@ async function buildTrendsPayload(games, groupKey, ctx) {
   const wins = list.filter((g) => g.win).length;
   const rates = Benchmarks.getRates(ctx.ownTier || 'GOLD', { ownTier: ctx.ownTier }).rates;
   const payload = {
-    type: 'analyse_tendances', categorie: group.label, rang_solo: ctx.rankLabel || 'inconnu',
+    type: 'analyse_tendances', rift_pulse_version: APP_VERSION, compte_analyse: ctx.account || null, categorie: group.label, rang_solo: ctx.rankLabel || 'inconnu',
     bilan: { parties: list.length, victoires: wins, defaites: list.length - wins },
     reperes_rang_par_minute: { cs: r1(rates.cs), or: Math.round(rates.gold), vision: r1(rates.vision), note: 'estimations tous postes confondus' },
     parties: rows,
@@ -333,7 +345,7 @@ async function buildTrendsPayload(games, groupKey, ctx) {
     payload.serie_recente = list.slice(0, 10).map((g) => (g.win ? 'V' : 'D')).join(' ');
     if (ctx.goals && ctx.goals.length) payload.objectifs_en_cours = ctx.goals.map((goal) => goalStatus(goal, ctx.history.games, details, null));
   }
-  return { payload, title: `Tendances — ${group.label} (${list.length} parties)` };
+  return { payload, title: `${ctx.account ? `${ctx.account} — ` : ''}Tendances — ${group.label} (${list.length} parties)` };
 }
 
 module.exports = { buildGamePayload, buildTrendsPayload, positionOf: riotPosition, mapSide, deathContext, goalStatus, loadStatic, champName };

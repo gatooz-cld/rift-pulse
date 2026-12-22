@@ -12,16 +12,18 @@ const { loadStatic, champName, goalStatus } = require('./coachData');
 
 const PROJECT_INTRO = `Ce projet est mon coaching League of Legends. Le fichier « Mon profil de joueur » (dans les connaissances du projet) résume mon niveau, mes postes, mes champions, mes moyennes et mes objectifs : sers-t'en comme contexte dans chaque conversation. Dans chaque conversation, je t'envoie un fichier d'analyse Rift Pulse (une partie ou plusieurs), parfois avec des clips vidéo.
 
+J'ai peut-être plusieurs comptes. Chaque fichier d'analyse indique en tête le **compte analysé**, et chaque profil de joueur porte le nom de son compte. Mon rang, mes champions et ma façon de jouer ne sont pas forcément les mêmes d'un compte à l'autre : analyse chaque partie par rapport au rang et aux habitudes du compte qui l'a jouée. Utilise uniquement le profil du même compte que le fichier, ne mélange jamais les chiffres, objectifs ou habitudes de deux comptes, et rappelle le compte analysé dans la première ligne de ta réponse. S'il n'y a pas de profil pour ce compte, dis-le et base-toi seulement sur le fichier.
+
 `;
 
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const n = (v, d = 1) => (v == null || Number.isNaN(v) ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d }));
 
-async function buildProfileMarkdown({ games, details, goals, rankLabel, roles }) {
+async function buildProfileMarkdown({ games, details, goals, rankLabel, roles, account }) {
   const s = await loadStatic();
   const sr = Playstyle.srGames(games);
   const prof = Playstyle.computeProfile(games, { details, roles: roles || {} });
-  const out = [`# Mon profil de joueur (Rift Pulse)`, '', `_Mis à jour le ${new Date().toLocaleDateString('fr-FR')} · ${sr.length} parties de la Faille analysées._`, ''];
+  const out = [`# Mon profil de joueur (Rift Pulse)${account ? ` — compte ${account}` : ''}`, '', ...(account ? [`**Compte : ${account}.** Ce profil ne concerne que ce compte : n'utilise pas ces chiffres pour un fichier d'analyse d'un autre compte.`, ''] : []), `_Mis à jour le ${new Date().toLocaleDateString('fr-FR')} · ${sr.length} parties de la Faille analysées._`, ''];
   out.push('## Niveau', `- Rang Solo/Duo : ${rankLabel || 'non classé'}`);
   if (prof.games) out.push(`- Bilan récent : ${prof.wins} victoires sur ${prof.games} parties (${pct(prof.winRate)})`);
   if (prof.style) {
@@ -72,17 +74,23 @@ class CoachProject {
 
   instructions() { return PROJECT_INTRO + COACH_INSTRUCTIONS; }
 
+  // Un profil par compte : jamais de mélange entre deux comptes
+  profilePath(account) {
+    const safe = account ? String(account).replace(/[\\/:*?"<>|]/g, '-').trim() : '';
+    return path.join(this.dir, safe ? `Mon profil de joueur - ${safe}.md` : 'Mon profil de joueur.md');
+  }
+
   async generate(ctx) {
     fs.mkdirSync(this.dir, { recursive: true });
     const instr = path.join(this.dir, 'Instructions du projet.txt');
-    const profile = path.join(this.dir, 'Mon profil de joueur.md');
+    const profile = this.profilePath(ctx.account);
     fs.writeFileSync(instr, this.instructions(), 'utf8');
     fs.writeFileSync(profile, await buildProfileMarkdown(ctx), 'utf8');
     return { dir: this.dir, instructions: instr, profile, updatedAt: Date.now() };
   }
 
-  status() {
-    const profile = path.join(this.dir, 'Mon profil de joueur.md');
+  status(account) {
+    const profile = this.profilePath(account);
     try { return { exists: true, dir: this.dir, profile, updatedAt: fs.statSync(profile).mtimeMs }; } catch (_) { return { exists: false, dir: this.dir }; }
   }
 }
