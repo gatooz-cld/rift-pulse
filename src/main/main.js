@@ -699,7 +699,10 @@ function clipsForGame(gameId) {
   const g = store.games().find((x) => String(x.gameId) === String(gameId));
   if (!g || !g.createdAt) return null;
   const end = g.createdAt + (g.duration || 0) * 1000 + 10 * 60000;
-  return clips.listSessions().find((sess) => !sess.gameId && sess.startedAt >= g.createdAt - 5 * 60000 && sess.startedAt <= end) || null;
+  // Par l'heure : une séance sans numéro, ou avec un numéro qui ne correspond à aucune autre partie connue
+  const known = new Set(store.games().map((x) => String(x.gameId)));
+  return clips.listSessions().find((sess) => (!sess.gameId || !known.has(String(sess.gameId)))
+    && sess.startedAt >= g.createdAt - 5 * 60000 && sess.startedAt <= end) || null;
 }
 function coachContext() {
   const st = clientWatcher.getState();

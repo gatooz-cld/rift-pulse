@@ -35,6 +35,10 @@ const itemName = (s, id) => s.items[id] || `Objet #${id}`;
 const { assignPositions, riotPosition } = require('./positions');
 
 const r1 = (x) => Math.round(x * 10) / 10;
+const OBJECTIVE_NAMES = {
+  DRAGON: 'Dragon', HORDE: 'Larve du Néant', RIFTHERALD: 'Héraut', BARON_NASHOR: 'Baron Nashor', ATAKHAN: 'Atakhan',
+  TOWER_BUILDING: 'Tour', INHIBITOR_BUILDING: 'Inhibiteur',
+};
 const APP_VERSION = (() => { try { return require('../../package.json').version; } catch (_) { return null; } })();
 // Qui a posé la ward (selon la version de la chronologie)
 const wardOwner = (x) => x.creatorId || x.participantId || null;
@@ -242,6 +246,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
     if (!wardsKnown) payload.limites_des_donnees.push(`La chronologie ne dit pas quand les wards ont été posées : seul le total (${(mine.stats || {}).wardsPlaced || 0}) est connu.`);
     const hasCurrentGold = timeline.frames.some((f) => Object.values(f.participantFrames || {}).some((x) => x && x.currentGold != null));
     if (!hasCurrentGold) payload.limites_des_donnees.push('L\'or non dépensé au moment des morts est estimé (or gagné moins prix des achats).');
+    if (!events.some((e) => e.type === 'ITEM_PURCHASED')) payload.limites_des_donnees.push('La chronologie ne contient pas les achats : le temps depuis le dernier retour en base n\'est pas connu.');
     const itemCost = (id) => (s.itemInfo && s.itemInfo[id] ? s.itemInfo[id].base : 0);
     payload.morts = events.filter((e) => e.type === 'CHAMPION_KILL' && e.victimId === me_)
       .map((e) => deathContext(e, { frames: timeline.frames, events, parts, me: mine, opp, myTeam, positionOf, champOf, itemCost, wardsKnown }));
@@ -262,7 +267,7 @@ async function buildGamePayload(lcu, gameId, ctx) {
     const teamOfPid = (id) => (parts.find((p) => p.participantId === id) || {}).teamId;
     payload.objectifs_chronologie = events.filter((e) => e.type === 'ELITE_MONSTER_KILL' || e.type === 'BUILDING_KILL').map((e) => {
       const team = e.type === 'BUILDING_KILL' ? (e.teamId === myTeam ? 'ennemie' : 'alliée') : (teamOfPid(e.killerId) === myTeam ? 'alliée' : 'ennemie');
-      return { temps: mmss(e.timestamp), objectif: e.monsterType || e.buildingType, pris_par_equipe: team, toi_implique: e.killerId === me_ };
+      return { temps: mmss(e.timestamp), objectif: OBJECTIVE_NAMES[e.monsterType || e.buildingType] || e.monsterType || e.buildingType, pris_par_equipe: team, toi_implique: e.killerId === me_ };
     });
     if (wardsKnown) {
       payload.wards_posees_par_tranche = [0, 10, 20, 30].map((from) => ({
