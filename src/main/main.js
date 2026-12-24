@@ -682,6 +682,15 @@ function startClips(data) {
   const me = data && findMe(data);
   clips.start({ gameId: currentGameId, champion: me ? me.championName : null }).catch((e) => clips.emit('warn', e.message));
 }
+// Rattache les clips à la partie : numéro donné par le client en fin de partie
+async function linkClipsToGame() {
+  if (!clips) return;
+  if (currentGameId) { clips.setGameId(currentGameId); return; }
+  try {
+    const eog = await clientWatcher.request('/lol-end-of-game/v1/eog-stats-block');
+    if (eog && eog.gameId) clips.setGameId(eog.gameId);
+  } catch (_) { /* pas de récap de fin de partie */ }
+}
 // Clips d'une partie de l'historique (par numéro de partie, sinon par l'heure)
 function clipsForGame(gameId) {
   if (!clips) return null;
@@ -728,6 +737,7 @@ function wireWatchers() {
     if (phase === 'InProgress' || phase === 'GameStart') { loadPlayersInfo(); recordSessionPositions(); }
     if (phase === 'Lobby' || phase === 'None') { pendingMyPosition = null; currentGameId = null; }
     if (phase === 'EndOfGame' || (previous === 'InProgress' && phase !== 'InProgress')) setTimeout(refreshHistory, 3000);
+    if (phase === 'EndOfGame') linkClipsToGame();
   });
   clientWatcher.on('profile', (state) => {
     broadcast('client:state', state);
@@ -774,6 +784,7 @@ function wireWatchers() {
     if (clips && clips.proc) {
       const cs = clipSettings();
       if (clips.session && !clips.session.champion) { const meC = findMe(data); if (meC) clips.setChampion(meC.championName); }
+      if (clips.session && !clips.session.gameId) { if (currentGameId) clips.setGameId(currentGameId); else if (!recordSessionPositions.pending) { recordSessionPositions.pending = true; recordSessionPositions().finally(() => { recordSessionPositions.pending = false; }); } }
       for (const m of moments.update(data, cs)) {
         const at = Date.now() - (data.gameData.gameTime - m.gameTime) * 1000;
         clips.clip({ ...m, at });

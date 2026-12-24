@@ -292,10 +292,12 @@ class ClipRecorder extends EventEmitter {
     else this._saveIndex(this.session);
   }
 
+  // Numéro de la partie : peut arriver tard (même après la fin de l'enregistrement)
   setGameId(gameId) {
-    if (!this.session || !gameId || this.session.gameId) return;
-    this.session.gameId = gameId;
-    if (this.session.clips.length) this._saveIndex(this.session);
+    const session = this.session || this.lastSession;
+    if (!session || !gameId || session.gameId) return;
+    session.gameId = gameId;
+    if (session.clips.length) this._saveIndex(session);
   }
 
   // Fin de partie : on termine les clips en attente puis on arrête FFmpeg
@@ -316,6 +318,7 @@ class ClipRecorder extends EventEmitter {
     for (const c of this.pending.slice()) await this._finish(c);
     const session = this.session;
     this.session = null;
+    this.lastSession = session;
     fs.promises.rm(this.tmp, { recursive: true, force: true }).catch(() => {});
     this._setStatus('idle', session && session.clips.length ? `${session.clips.length} clip(s) enregistré(s) pendant la dernière partie` : 'En attente d\'une partie');
     this.enforceLimit();
