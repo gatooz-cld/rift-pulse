@@ -215,7 +215,8 @@ class ClipRecorder extends EventEmitter {
     const lastEnd = this.segments.length ? this.segments[this.segments.length - 1].end : 0;
     // Clips prêts : tous les morceaux nécessaires sont terminés
     // On attend un peu après la dernière action : si une autre arrive, elle rejoint le même clip
-    for (const c of this.pending.slice()) if (lastEnd >= c.to + CHAIN_GAP * 1000 || (!this.proc && c.to <= now)) this._finish(c);
+    if (this._stopping) return; // l'arrêt termine lui-même les clips en attente
+    for (const c of this.pending.slice()) if (lastEnd >= c.to + CHAIN_GAP * 1000) this._track(this._finish(c));
     // Mémoire tampon : on efface ce qui est trop vieux et ne sert à aucun clip en attente
     const keepFrom = Math.min(now - BUFFER_SECONDS * 1000, ...this.pending.map((c) => c.from - 3000));
     while (this.segments.length > 2 && this.segments[0].end < keepFrom) {
@@ -250,15 +251,24 @@ class ClipRecorder extends EventEmitter {
     return c;
   }
 
+  // Clips en cours d'assemblage : l'arrêt les attend avant d'effacer la mémoire tampon
+  _track(promise) {
+    if (!this._inflight) this._inflight = new Set();
+    const p = Promise.resolve(promise).catch((e) => this.emit('warn', `Clip non créé : ${e.message}`)).finally(() => this._inflight.delete(p));
+    this._inflight.add(p);
+    return p;
+  }
+
   async _finish(c) {
     this.pending = this.pending.filter((x) => x !== c);
+    const session = this.session;
+    if (!session) return;
     const parts = this.segments.filter((s) => s.end > c.from && s.start < c.to);
     if (!parts.length) {
       const span = this.segments.length ? `${new Date(this.segments[0].start).toISOString()} → ${new Date(this.segments[this.segments.length - 1].end).toISOString()}` : 'aucun';
       this.emit('warn', `Clip « ${summarize(c.moments)} » sans images (morceaux disponibles : ${span})`);
       return;
     }
-    const session = this.session;
     fs.mkdirSync(session.dir, { recursive: true });
     const mm = (t) => (t == null ? '' : `${String(Math.floor(t / 60)).padStart(2, '0')}m${String(Math.floor(t % 60)).padStart(2, '0')}`);
     const label = summarize(c.moments);
@@ -304,9 +314,11 @@ class ClipRecorder extends EventEmitter {
   async stop() {
     const proc = this.proc;
     if (!proc) { this.session = null; return; }
+    this._stopping = true;
     // Laisse le temps aux clips en attente d'avoir leurs dernières secondes
     const wait = Math.max(0, ...this.pending.map((c) => c.to - Date.now())) + SEGMENT * 1000;
     if (this.pending.length) await new Promise((r) => setTimeout(r, Math.min(wait, 15000)));
+    clearInterval(this._timer);
     this.proc = null;
     await new Promise((resolve) => {
       const t = setTimeout(() => { try { proc.kill(); } catch (_) {} resolve(); }, 4000);
@@ -315,7 +327,10 @@ class ClipRecorder extends EventEmitter {
     });
     clearInterval(this._timer);
     this._readList();
-    for (const c of this.pending.slice()) await this._finish(c);
+    // Clips déjà en cours d'assemblage, puis ceux encore en attente
+    if (this._inflight && this._inflight.size) await Promise.all([...this._inflight]);
+    for (const c of this.pending.slice()) await this._track(this._finish(c));
+    this._stopping = false;
     const session = this.session;
     this.session = null;
     this.lastSession = session;
