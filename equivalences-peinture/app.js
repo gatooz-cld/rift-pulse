@@ -223,5 +223,20 @@ addEventListener('popstate', () => {
 });
 cur = fromHash() || byId.get('citadel-base-mephiston-red') || P[0];
 url(cur); draw();
+// Téléchargement : appli.html est la version en un seul fichier. Le bouton n'apparaît que là où l'enregistrement est possible.
+window.claude?.use?.('downloads').then(dl => {
+  if (!dl) return;
+  $('dl').hidden = false;
+  $('dl').addEventListener('click', async () => {
+    $('dl').disabled = true; $('dlmsg').textContent = '';
+    try {
+      const r = await fetch('appli.html');
+      if (!r.ok) throw new Error(r.status);
+      await dl.save({filename: 'equivalences-peinture.html', data: new Blob([await r.arrayBuffer()], {type: 'text/html'})});
+      $('dlmsg').textContent = 'Fichier enregistré. Ouvre-le dans un navigateur : il marche sans connexion.';
+    } catch { $('dlmsg').textContent = "Le fichier n'a pas été enregistré. Appuie de nouveau sur le bouton pour réessayer."; }
+    $('dl').disabled = false;
+  });
+}).catch(() => {});
 window.APP = {de, search, matches, P, GROUPS};
 }
