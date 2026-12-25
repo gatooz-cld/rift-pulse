@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Équivalences de peinture</title>
+<meta name="claude:search" content="Convertisseur de peintures pour figurines. On tape un nom ou une référence de pot Citadel (Warhammer Colour), Vallejo, Army Painter, AK, Tamiya ou autre, et la page affiche les teintes les plus proches dans les autres marques. Le haut de page prend la couleur du pot choisi. Aussi appelé table de conversion ou tableau de correspondance de peintures.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f1f1f1);--soft:light-dark(#5a5a5a,#b0b0b0);--line:light-dark(#d9d9d9,#383838);--field:light-dark(#fff,#1f1f1f);--hover:light-dark(#f0f0f0,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+header{padding-block:20px 18px}
+header h1{font-size:26px;margin-bottom:12px}
+.find{display:flex;gap:10px;flex-wrap:wrap}
+.box{position:relative;flex:1 1 260px}
+#q{width:100%;height:52px;padding:0 16px;font-size:18px;border:2px solid var(--ink);border-radius:8px;background:var(--field)}
+#list{position:absolute;z-index:5;inset:58px 0 auto;margin:0;padding:6px;list-style:none;max-height:min(60vh,430px);overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px #0004}
+#list li{display:flex;align-items:center;gap:12px;padding:8px 10px;min-height:48px;border-radius:6px;cursor:pointer}
+#list li[aria-selected=true],#list li:hover{background:var(--hover)}
+#list li.none{cursor:default;background:none;display:block}
+#list i{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #8886}
+#list span{flex:1;line-height:1.25}
+small{display:block;font-size:14px;color:var(--soft)}
+.pick{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.pick input{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+#hero{transition:background .25s}
+#hero .w{display:grid;grid-template-columns:minmax(0,1fr) clamp(110px,26vw,250px);align-items:end;gap:20px;min-height:clamp(230px,36vw,330px)}
+#hero .t{align-self:center;padding-block:28px}
+#hero h2{font-size:clamp(38px,7.5vw,76px);overflow-wrap:break-word}
+#hero p{margin:0 0 6px;font-size:18px;font-weight:500}
+#hero p.d{margin:12px 0 0;font-size:16px}
+#pot{display:block;width:100%}
+#pot svg{display:block;width:100%;height:auto;max-height:300px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-block:20px 6px}
+.chips button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--soft);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:28px 24px;padding-block:18px 40px}
+#out h3{font-size:24px;padding-bottom:8px}
+.m{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;line-height:1.25}
+.m:hover{background:var(--hover)}
+.m i{display:block;width:64px;height:40px;border-radius:6px;border:1px solid #8886}
+.m b{font-weight:600}
+.m em{font-style:normal;font-size:14px;text-align:right;color:var(--soft)}
+.m:first-of-type i{width:104px;height:72px}.m:first-of-type b{font-size:19px}
+.no{border-top:1px solid var(--line);padding-top:10px;color:var(--soft);margin:0}
+footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:15px;color:var(--soft)}
+footer p{max-width:75ch;margin:0 0 10px}
+@media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;padding-bottom:10px}.chips button{flex:none}.pick{flex:1 1 100%}#q{font-size:16px}.m:first-of-type i{width:84px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="w">
+ <h1>Équivalences de peinture</h1>
+ <div class="find">
+  <div class="box">
+   <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-label="Nom ou référence du pot" placeholder="Nom ou référence, ex. 72.010">
+   <ul id="list" role="listbox" aria-label="Pots trouvés" hidden></ul>
+  </div>
+  <label class="pick"><input id="colour" type="color" value="#7a5c3e">Chercher une couleur</label>
+ </div>
+</header>
+<main>
+ <section id="hero" aria-live="polite"><div class="w"><div class="t"><p id="hb"></p><h2 id="hn"></h2><p class="d" id="hd"></p></div><div id="pot" aria-hidden="true"></div></div></section>
+ <div class="w"><div class="chips" id="chips" role="group" aria-label="Marques affichées"></div><div id="out"></div></div>
+</main>
+<footer><div class="w">
+ <p>Les équivalences sont calculées à partir de la couleur numérique de chaque pot. Dans chaque pastille, la moitié gauche est ta teinte et la moitié droite l'équivalent. Fais un essai avant de peindre une figurine : le rendu change selon l'opacité, le fini et la sous-couche, surtout pour les lavis, les Contrast et les métalliques.</p>
+ <p>Les références sont disponibles pour Vallejo Model Color, Game Color, True Metallic Metal et les pots acryliques Tamiya. Pour les autres gammes, cherche par nom. Vérifie la référence sur le flacon avant d'acheter : les fabricants renomment parfois leurs teintes.</p>
+ <p>Données : paquets miniature-paints (Ben Kelly, Miniature Painter Pro) et minipainter (Artur Skowronski), licence MIT. Page indépendante, sans lien avec les marques citées.</p>
+</div></footer>
+<script src="paints.js"></script>
+<script src="app.js"></script>
+</body></html>
