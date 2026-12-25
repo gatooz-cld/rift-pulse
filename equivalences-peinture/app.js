@@ -29,7 +29,7 @@ function de(A, B) {
 }
 
 // ---------- catalogue ----------
-const vGroup = r => /^Game Color/.test(r) ? 'Vallejo Game Color' : /^Model Color|Model Wash|Panzer Aces/.test(r) ? 'Vallejo Model Color'
+const vGroup = r => /^Xpress/.test(r) ? 'Vallejo Xpress Color' : /^Game Color/.test(r) ? 'Vallejo Game Color' : /^Model Color|Model Wash|Panzer Aces/.test(r) ? 'Vallejo Model Color'
   : /Air|Mecha/.test(r) ? 'Vallejo Air' : 'Vallejo, autres gammes';
 const used = {};
 const P = PAINTS.map(([brand, range, name, hex, kind, code]) => {
@@ -40,7 +40,7 @@ const P = PAINTS.map(([brand, range, name, hex, kind, code]) => {
     codes: code.split(' / ').filter(Boolean).map(c => norm(c).replace(/ /g, '')), group: brand === 'Vallejo' ? vGroup(range) : brand};
 });
 const byId = new Map(P.map(p => [p.id, p]));
-const FIRST = ['Citadel', 'Vallejo Game Color', 'Vallejo Model Color', 'Vallejo Air', 'Vallejo, autres gammes', 'Army Painter', 'AK Interactive', 'Scale75', 'Pro Acryl', 'Tamiya', 'Ammo Mig', 'Reaper', 'P3 Formula', 'Green Stuff World'];
+const FIRST = ['Citadel', 'Vallejo Game Color', 'Vallejo Xpress Color', 'Vallejo Model Color', 'Vallejo Air', 'Vallejo, autres gammes', 'Army Painter', 'AK Interactive', 'Scale75', 'Pro Acryl', 'Tamiya', 'Ammo Mig', 'Reaper', 'P3 Formula', 'Green Stuff World'];
 const present = [...new Set(P.map(p => p.group))];
 const GROUPS = [...FIRST.filter(g => present.includes(g)), ...present.filter(g => !FIRST.includes(g)).sort()];
 
@@ -52,6 +52,9 @@ const WASHES = [
   ['Druchii Violet', 'Purple Tone'], ['Carroburg Crimson', 'Red Tone', 'Red Wash']
 ].map(g => new Set(g.map(norm)));
 const washOf = p => p.kind === 'w' && /^(Citadel|Army Painter|Vallejo Game Color)$/.test(p.group) ? WASHES.find(g => g.has(p.n.replace(/ gloss$/, ''))) : null;
+
+// Xpress Color et Contrast : équivalents publiés, ignorés si les teintes sont vraiment différentes
+const advised = (a, b) => [[a, b], [b, a]].some(([x, c]) => x.group === 'Vallejo Xpress Color' && c.brand === 'Citadel' && c.kind === 'c' && norm(XPRESS[x.code] || '') === c.n) && de(a.lab, b.lab) < 20;
 
 // ---------- recherche ----------
 function typo(a, b) { // distance d'édition
@@ -89,6 +92,9 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 const DEFAULT = GROUPS.filter(g => FIRST.includes(g) && g !== 'Vallejo, autres gammes');
 const saved = store.get('marques');
 let shown = new Set(Array.isArray(saved) ? saved.filter(g => GROUPS.includes(g)) : DEFAULT);
+// Marque ajoutée depuis le dernier passage : visible, sans toucher aux autres choix enregistrés
+if (saved && !store.get('xpress')) { shown.add('Vallejo Xpress Color'); store.set('marques', [...shown]); }
+store.set('xpress', 1);
 let cur = null;
 const label = p => [p.code, p.range, KIND[p.kind]].filter(Boolean).join(', ');
 // Dessin du pot : une forme par type de flacon, teinte réelle du catalogue, étiquette au nom du pot.
@@ -128,10 +134,10 @@ function matches(src, group) {
   const kind = src.kind === 'c' && !has(group, 'c') ? 'o' : src.kind; // pas de contraste dans la gamme : teinte opaque
   const wash = src.id && washOf(src), names = new Set(), out = [];
   const pool = P.filter(p => p.group === group && p.kind === kind && p !== src)
-    .map(p => ({p, d: de(src.lab, p.lab), u: !!wash && wash === washOf(p)})).sort((a, b) => b.u - a.u || a.d - b.d);
+    .map(p => ({p, d: de(src.lab, p.lab), u: !!wash && wash === washOf(p) ? 'même usage' : src.id && advised(src, p) ? 'conseillé' : ''})).sort((a, b) => !!b.u - !!a.u || a.d - b.d);
   for (const m of pool) {
     if ((m.d > 18 && !m.u) || out.length === 4) break;
-    const k = m.p.n + m.p.code;
+    const k = m.p.brand === 'Citadel' ? m.p.n : m.p.n + m.p.code;
     if (!names.has(k)) { names.add(k); out.push(m); }
   }
   return out;
@@ -150,11 +156,11 @@ function draw() {
   const left = $('chips').scrollLeft;
   $('chips').innerHTML = GROUPS.map((g, i) => `<button id="c${i}" data-g="${i}" aria-pressed="${shown.has(g)}">${esc(g)}</button>`).join('');
   $('chips').scrollLeft = left;
-  const groups = GROUPS.filter(g => shown.has(g) && g !== cur.group);
+  const groups = GROUPS.filter(g => shown.has(g) && g !== cur.group && (g !== 'Vallejo Xpress Color' || cur.kind === 'c'));
   $('out').innerHTML = groups.map(g => {
     const m = matches(cur, g);
     return `<section><h3>${esc(g)}</h3>` + (m.length ? m.map(({p, d, u}) =>
-      `<button class="m" data-id="${p.id}"><span class="pic">${pot(p, true)}</span><i style="background:linear-gradient(90deg,#${h} 50%,#${p.hex} 50%)"></i><span><b>${esc(p.name)}</b><small>${esc(label(p))}</small></span><em>${u ? 'même usage' : cur.kind === 'c' && p.kind === 'o' ? 'teinte seule, opaque' : word(d)}</em></button>`).join('')
+      `<button class="m" data-id="${p.id}"><span class="pic">${pot(p, true)}</span><i style="background:linear-gradient(90deg,#${h} 50%,#${p.hex} 50%)"></i><span><b>${esc(p.name)}</b><small>${esc(label(p))}</small></span><em>${u ? u : cur.kind === 'c' && p.kind === 'o' ? 'teinte seule, opaque' : word(d)}</em></button>`).join('')
       : `<p class="no">${has(g, cur.kind) || cur.kind === 'c' ? 'Rien d\'assez proche dans cette gamme.' : `Aucun pot de type « ${KIND[cur.kind]} » répertorié ici pour cette gamme.`}</p>`) + '</section>';
   }).join('') || '<p class="no">Choisis au moins une marque ci-dessus.</p>';
 }
@@ -214,7 +220,7 @@ $('colour').addEventListener('input', e => {
   const hex = e.target.value.slice(1).toUpperCase();
   show({brand: 'Couleur choisie', range: '', name: '#' + hex, hex, kind: 'o', code: '', lab: lab(hex)});
 });
-const fromHash = () => byId.get(decodeURIComponent(location.hash.slice(1)));
+const fromHash = () => byId.get(location.hash.slice(1)); // les identifiants sont en ASCII
 // Bouton ou geste « précédent » du navigateur
 addEventListener('popstate', () => {
   const id = location.hash.slice(1), top = past[past.length - 1];
@@ -238,5 +244,22 @@ window.claude?.use?.('downloads').then(dl => {
     $('dl').disabled = false;
   });
 }).catch(() => {});
+$('boot').remove();
+
+// Version hébergée : installation sur l'écran d'accueil et usage hors ligne
+if (/\.github\.io$|^localhost$/.test(location.hostname) && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let ask = null;
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('add').hidden = !!installed;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+  addEventListener('appinstalled', () => { $('add').hidden = true; $('dlmsg').textContent = "C'est fait : l'icône est sur ton écran d'accueil."; });
+  $('add').addEventListener('click', () => {
+    if (ask) { ask.prompt(); ask = null; return; }
+    $('dlmsg').textContent = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
+      ? "Dans Safari, appuie sur Partager, puis sur « Sur l'écran d'accueil »."
+      : "Ouvre le menu du navigateur (⋮), puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».";
+  });
+}
 window.APP = {de, search, matches, P, GROUPS};
 }

@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Équivalences de peinture</title>
 <meta name="claude:search" content="Convertisseur de peintures pour figurines. On tape un nom ou une référence de pot Citadel (Warhammer Colour), Vallejo, Army Painter, AK, Tamiya ou autre, et la page affiche les teintes les plus proches dans les autres marques. Le haut de page prend la couleur du pot choisi, dessiné avec son étiquette, et un bouton ramène au pot précédent. Aussi appelé table de conversion ou tableau de correspondance de peintures.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-title" content="Peintures"><meta name="theme-color" content="#960c09">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f1f1f1);--soft:light-dark(#5a5a5a,#b0b0b0);--line:light-dark(#d9d9d9,#383838);--field:light-dark(#fff,#1f1f1f);--hover:light-dark(#f0f0f0,#2a2a2a)}
@@ -15,7 +16,7 @@ button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid currentColor;outline-offset:2px}
 header{padding-block:20px 18px}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}header h1{font-size:26px}
-#dl{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}#dl[hidden]{display:none}#dl:disabled{opacity:.6}
+#dl,#add{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}#dl[hidden],#add[hidden]{display:none}#dl:disabled{opacity:.6}
 #dlmsg{margin:0 0 12px}#dlmsg:empty{display:none}
 .find{display:flex;gap:10px;flex-wrap:wrap}
 .box{position:relative;flex:1 1 260px}
@@ -57,28 +58,30 @@ footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:15px;c
 footer p{max-width:75ch;margin:0 0 10px}
 @media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;padding-bottom:10px}.chips button{flex:none}.pick{flex:1 1 100%}#q{font-size:16px}.m:first-of-type i{width:60px}.m em{max-width:84px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#boot{margin:0;padding:18px 16px;background:#960c09;color:#fff;font-size:17px;visibility:hidden;animation:boot 0s 1.5s forwards}@keyframes boot{to{visibility:visible}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="shine"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".16" stop-color="#fff" stop-opacity=".34"/><stop offset=".32" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient></svg>
 <header class="w">
- <div class="top"><h1>Équivalences de peinture</h1><button id="dl" type="button" hidden>Télécharger l'appli</button></div>
+ <div class="top"><h1>Équivalences de peinture</h1><button id="add" type="button" hidden>Mettre sur l'écran d'accueil</button><button id="dl" type="button" hidden>Télécharger l'appli</button></div>
  <p id="dlmsg" role="status"></p>
  <div class="find">
   <div class="box">
-   <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-label="Nom ou référence du pot" placeholder="Nom ou référence, ex. 72.010">
+   <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-label="Nom ou référence du pot" placeholder="Nom ou référence, ex. 21-03">
    <ul id="list" role="listbox" aria-label="Pots trouvés" hidden></ul>
   </div>
   <label class="pick"><input id="colour" type="color" value="#7a5c3e">Chercher une couleur</label>
  </div>
 </header>
+<p id="boot"><b>L'appli n'a pas démarré.</b> Ce lecteur ne fait qu'un aperçu du fichier. Ouvre-le avec un navigateur (Chrome, Firefox, Edge), ou utilise le lien de l'appli.</p>
 <main>
  <section id="hero" aria-live="polite"><div class="w"><div class="t"><button id="back" type="button" hidden></button><p id="hb"></p><h2 id="hn"></h2><p class="d" id="hd"></p><a id="photo" target="_blank" rel="noopener">Voir de vraies photos du pot</a></div><div id="pot" aria-hidden="true"></div></div></section>
  <div class="w"><div class="chips" id="chips" role="group" aria-label="Marques affichées"></div><div id="out"></div></div>
 </main>
 <footer><div class="w">
  <p>Les équivalences sont calculées à partir de la couleur numérique de chaque pot. Dans chaque pastille, la moitié gauche est ta teinte et la moitié droite l'équivalent. Fais un essai avant de peindre une figurine : le rendu change selon l'opacité, le fini et la sous-couche, surtout pour les lavis, les Contrast et les métalliques.</p>
- <p>Les références sont disponibles pour Vallejo Model Color, Game Color, True Metallic Metal et les pots acryliques Tamiya. Pour les autres gammes, cherche par nom. Vérifie la référence sur le flacon avant d'acheter : les fabricants renomment parfois leurs teintes.</p>
+ <p>Les références sont disponibles pour Citadel, Vallejo (Model Color, Game Color, Xpress Color, True Metallic Metal) et les pots acryliques Tamiya. Pour les autres gammes, cherche par nom. Vérifie la référence sur le flacon avant d'acheter : les fabricants renomment parfois leurs teintes. « Conseillé » signale une correspondance entre Xpress Color et Contrast tirée d'un guide de magasin.</p>
  <p>Les pots sont des dessins : la forme rappelle le type de flacon de la marque, pas son étiquette exacte.</p>
- <p>Données : paquets miniature-paints (Ben Kelly, Miniature Painter Pro) et minipainter (Artur Skowronski), licence MIT. Page indépendante, sans lien avec les marques citées.</p>
+ <p>Données : paquets miniature-paints (Ben Kelly, Miniature Painter Pro) et minipainter (Artur Skowronski), licence MIT. Références Citadel et équivalences Xpress : guides de Wheels &amp; Wings Hobbies. Couleurs Xpress : lexmechanic.com et mech9.com. Page indépendante, sans lien avec les marques citées.</p>
 </div></footer>
 <script src="paints.js"></script>
 <script src="app.js"></script>

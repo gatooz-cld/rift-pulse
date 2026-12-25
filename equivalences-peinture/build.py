@@ -125,11 +125,27 @@ for n, h, k, role, al, roles in S["Vallejo"]:
 # La version Air de Citadel porte le même nom que le pot normal : inutile de l'afficher deux fois.
 base = {norm(r[2]) for r in rows if r[0] == "Citadel" and r[1] != "Air"}
 rows = [r for r in rows if not (r[0] == "Citadel" and r[1] == "Air" and norm(r[2]) in base)]
-rows = [r for r in rows if not (r[0] == "Citadel" and r[1] == "Dry" and
-        any(q[0] == "Citadel" and q[1] in ("Base","Layer") and norm(q[2]) == norm(r[2]) for q in rows))]
+
+# Références Citadel : d'abord dans la gamme du pot, sinon dans la seule gamme où ce nom existe.
+CIT = {k.split("|")[1]: v for k, v in REF.items() if k.startswith("Citadel|")}
+for r in rows:
+    if r[0] != "Citadel" or r[5]: continue
+    n = norm(re.sub(r"^Color of the ", "", r[2]))
+    if n in CIT.get(r[1], {}): r[5] = CIT[r[1]][n][0]
+    elif r[1] != "Air":
+        found = [(g, m[n][0]) for g, m in CIT.items() if n in m]
+        if len(found) == 1:
+            print("gamme corrigée :", r[2], r[1], "->", *found[0])
+            r[1], r[5] = found[0]
+
+add("Citadel", "Contrast", "Bad Moon Yellow", "#FBAD18", "c", "29-53")  # absent des deux paquets ; teinte de lexmechanic.com
+XP = json.loads((HERE / "xpress.json").read_text())
+for x in XP: add("Vallejo", x["gamme"], x["nom"], x["hex"], "c", x["code"])
 
 (HERE / "paints.js").write_text("// Généré par build.py : marque, gamme, nom, couleur, type (o opaque, m métal, w lavis, c contraste, x effet), référence\n"
-    "window.PAINTS=[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n];\n")
+    "window.PAINTS=[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n];\n"
+    "// Équivalent Citadel Contrast de chaque Xpress Color d'après un guide publié\n"
+    "window.XPRESS=" + json.dumps({x["code"]: x["contrast"] for x in XP if x["contrast"]}, ensure_ascii=False, separators=(",", ":")) + ";\n")
 
 from collections import Counter
 print(len(rows), Counter(r[0] for r in rows))

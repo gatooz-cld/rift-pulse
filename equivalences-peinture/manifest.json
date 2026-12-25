@@ -1,0 +1,2 @@
+{"name":"Équivalences de peinture","short_name":"Peintures","lang":"fr","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#960c09","theme_color":"#960c09",
+"icons":[{"src":"icone-192.png","sizes":"192x192","type":"image/png"},{"src":"icone-512.png","sizes":"512x512","type":"image/png"},{"src":"icone-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
