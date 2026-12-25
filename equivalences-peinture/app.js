@@ -91,12 +91,35 @@ const saved = store.get('marques');
 let shown = new Set(Array.isArray(saved) ? saved.filter(g => GROUPS.includes(g)) : DEFAULT);
 let cur = null;
 const label = p => [p.code, p.range, KIND[p.kind]].filter(Boolean).join(', ');
-const dropper = g => !/^(Citadel|Tamiya|P3|Humbrol|Revell|Coat|Foundry)/.test(g);
-function pot(hex, bottle) {
-  const body = bottle
-    ? '<path d="M99 20h22l8 62H91z" fill="#f4f4f4"/><path d="M110 20h11l8 62h-19z" fill="#cfcfcf"/><rect x="80" y="82" width="60" height="22" rx="3" fill="#e4e4e4"/><path d="M80 104h60q24 8 24 38v118H56V142q0-30 24-38z" fill="#fff"/><path d="M62 150h96v110H62z" fill="#C"/><path d="M130 104h10q24 8 24 38v118h-34z" fill="#0002"/><rect x="56" y="176" width="108" height="54" fill="#fff"/><rect x="68" y="190" width="56" height="7" fill="#222"/><rect x="68" y="205" width="36" height="6" fill="#888"/>'
-    : '<path d="M46 96h128v-26q0-14-14-14H60q-14 0-14 14z" fill="#2a2a2a"/><path d="M130 56h30q14 0 14 14v26h-44z" fill="#111"/><rect x="92" y="38" width="36" height="20" rx="4" fill="#2a2a2a"/><path d="M40 96h140l-12 164H52z" fill="#f2f2f2"/><path d="M45 112h130l-10.500 148H55.500z" fill="#C"/><path d="M140 96h40l-12 164h-28z" fill="#0002"/><path d="M47 150h126l-4 58H51z" fill="#161616"/><rect x="66" y="168" width="60" height="8" fill="#fff"/><rect x="66" y="184" width="38" height="6" fill="#aaa"/>';
-  return `<svg viewBox="30 14 160 246"><ellipse cx="116" cy="260" rx="74" ry="7" fill="#0004"/>${body.replace(/#C"/g, `#${hex}"`)}</svg>`;
+// Dessin du pot : une forme par type de flacon, teinte réelle du catalogue, étiquette au nom du pot.
+const SHAPES = {
+  // pot à clapet
+  flip: {box: '0 0 160 170', label: [24, 78, 112, 58, '#17181a', '#fff'], art: '<path d="M14 48h132l-9 116q-1 6-7 6H30q-6 0-7-6z" fill="#e9ecee"/><path d="M19 62h122l-8 98q0 4-5 4H32q-5 0-5-4z" fill="#C"/><path d="M12 50V34q0-14 14-14h108q14 0 14 14v16z" fill="#1d1e20"/><path d="M22 26h116" stroke="#fff4" stroke-width="3" stroke-linecap="round"/><path d="M58 20V9q0-5 5-5h34q5 0 5 5v11z" fill="#2c2d30"/>@<path d="M14 48h132l-9 116q-1 6-7 6H30q-6 0-7-6z" fill="url(#shine)"/>'},
+  // flacon compte-gouttes
+  drop: {box: '0 0 110 240', label: [8, 128, 94, 76, '#fff', '#151515'], art: '<path d="M46 6q9-6 18 0l9 60H37z" fill="#f3f3f1"/><path d="M37 34h36l5 38H32z" fill="#dcdcd9"/><rect x="28" y="70" width="54" height="14" rx="3" fill="#ececea"/><path d="M30 84h50q22 8 22 32v114q0 10-10 10H18q-10 0-10-10V116q0-24 22-32z" fill="#C"/>@<path d="M30 84h50q22 8 22 32v114q0 10-10 10H18q-10 0-10-10V116q0-24 22-32z" fill="url(#shine)"/><path d="M46 6q9-6 18 0l9 60H37z" fill="url(#shine)"/>'},
+  // bocal en verre à couvercle vissé
+  jar: {box: '0 0 150 160', label: [12, 78, 126, 56, '#fff', '#151515'], art: '<path d="M26 44h98q18 6 18 24v80q0 12-12 12H20q-12 0-12-12V68q0-18 18-24z" fill="#dfe6e8"/><path d="M28 56h94q14 4 14 18v70q0 10-10 10H24q-10 0-10-10V74q0-14 14-18z" fill="#C"/><rect x="18" y="4" width="114" height="42" rx="7" fill="#f4f4f2"/><path d="M30 10v30M42 10v30M54 10v30M66 10v30M78 10v30M90 10v30M102 10v30M114 10v30" stroke="#0002" stroke-width="3"/>@<path d="M26 44h98q18 6 18 24v80q0 12-12 12H20q-12 0-12-12V68q0-18 18-24z" fill="url(#shine)"/><rect x="18" y="4" width="114" height="42" rx="7" fill="url(#shine)"/>'},
+  // petite boîte en métal
+  tin: {box: '0 0 150 150', label: [12, 58, 126, 62, '#fff', '#151515'], art: '<path d="M12 24h126v112q0 12-63 12T12 136z" fill="#C"/><ellipse cx="75" cy="24" rx="66" ry="17" fill="#c9cccf"/><ellipse cx="75" cy="22" rx="56" ry="12" fill="#eceeef"/><ellipse cx="75" cy="23" rx="46" ry="8.500" fill="#C"/>@<path d="M12 24h126v112q0 12-63 12T12 136z" fill="url(#shine)"/>'}
+};
+const shapeOf = b => /^(Citadel|P3|Coat|Foundry)/.test(b) ? 'flip' : b === 'Tamiya' ? 'jar' : /^(Humbrol|Revell)/.test(b) ? 'tin' : 'drop';
+function lines(name) { // nom coupé en 3 lignes au plus
+  const out = [''], max = Math.max(11, ...name.split(' ').map(w => w.length));
+  for (const w of name.split(' ')) { const l = out[out.length - 1]; if (l && (l + ' ' + w).length > max && out.length < 3) out.push(w); else out[out.length - 1] = (l + ' ' + w).trim(); }
+  return out;
+}
+function pot(p, small) {
+  const s = SHAPES[shapeOf(p.brand)], [x, y, w, h, paper, ink] = s.label;
+  let text = '';
+  if (small) text = `<path d="M${x + 10} ${y + h * .4}h${w * .6}M${x + 10} ${y + h * .68}h${w * .38}" stroke="${ink}" stroke-width="7"/>`;
+  else {
+    const L = lines(p.name), size = Math.min(17, (w - 14) / (.5 * Math.max(...L.map(l => l.length))), (h - 30) / L.length), mid = x + w / 2;
+    text = `<g fill="${ink}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif"><text x="${mid}" y="${y + 12}" font-size="9">${esc(p.brand)}</text>`
+      + L.map((l, i) => `<text x="${mid}" y="${y + 14 + (h - 28 - L.length * size) / 2 + size * (i + .85)}" font-size="${size}" font-weight="700">${esc(l)}</text>`).join('')
+      + `<text x="${mid}" y="${y + h - 5}" font-size="9">${esc(p.code || p.range)}</text></g>`;
+  }
+  const label = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${paper}"/>${text}`;
+  return `<svg viewBox="${s.box}">${s.art.replace(/#C"/g, `#${p.hex}"`).replace('@', () => label)}</svg>`;
 }
 const word = d => d < 2 ? 'quasi identique' : d < 5 ? 'très proche' : d < 10 ? 'proche' : 'approchant';
 
@@ -118,7 +141,12 @@ function draw() {
   hero.style.background = '#' + h; hero.style.color = dark ? '#fff' : '#000';
   $('hb').textContent = cur.brand; $('hn').textContent = cur.name;
   $('hd').textContent = [label(cur), '#' + h].filter(Boolean).join(', ');
-  $('pot').innerHTML = pot(h, dropper(cur.group || ''));
+  $('pot').innerHTML = cur.id ? pot(cur) : '';
+  $('photo').hidden = !cur.id;
+  if (cur.id) $('photo').href = 'https://www.google.com/search?udm=2&q=' + encodeURIComponent([cur.brand.replace(/ \(.*/, ''), cur.range, cur.name, cur.code, 'paint'].filter(Boolean).join(' '));
+  const prev = past[past.length - 1];
+  $('back').hidden = !prev;
+  if (prev) $('back').textContent = '← Retour à ' + prev.p.name;
   const left = $('chips').scrollLeft;
   $('chips').innerHTML = GROUPS.map((g, i) => `<button id="c${i}" data-g="${i}" aria-pressed="${shown.has(g)}">${esc(g)}</button>`).join('');
   $('chips').scrollLeft = left;
@@ -126,14 +154,24 @@ function draw() {
   $('out').innerHTML = groups.map(g => {
     const m = matches(cur, g);
     return `<section><h3>${esc(g)}</h3>` + (m.length ? m.map(({p, d, u}) =>
-      `<button class="m" data-id="${p.id}"><i style="background:linear-gradient(90deg,#${h} 50%,#${p.hex} 50%)"></i><span><b>${esc(p.name)}</b><small>${esc(label(p))}</small></span><em>${u ? 'même usage' : cur.kind === 'c' && p.kind === 'o' ? 'teinte seule, opaque' : word(d)}</em></button>`).join('')
+      `<button class="m" data-id="${p.id}"><span class="pic">${pot(p, true)}</span><i style="background:linear-gradient(90deg,#${h} 50%,#${p.hex} 50%)"></i><span><b>${esc(p.name)}</b><small>${esc(label(p))}</small></span><em>${u ? 'même usage' : cur.kind === 'c' && p.kind === 'o' ? 'teinte seule, opaque' : word(d)}</em></button>`).join('')
       : `<p class="no">${has(g, cur.kind) || cur.kind === 'c' ? 'Rien d\'assez proche dans cette gamme.' : `Aucun pot de type « ${KIND[cur.kind]} » répertorié ici pour cette gamme.`}</p>`) + '</section>';
   }).join('') || '<p class="no">Choisis au moins une marque ci-dessus.</p>';
 }
-function show(p, hash) {
-  cur = p;
-  if (hash) try { history.replaceState(null, '', '#' + p.id); } catch {}
-  draw();
+const past = []; // pots consultés avant celui affiché, avec la position dans la page
+function url(p, push) { try { history[push ? 'pushState' : 'replaceState'](null, '', '#' + (p.id || 'couleur')); } catch {} }
+function show(p) { // nouvelle consultation
+  if (cur && p !== cur) {
+    if (cur.id || p.id) past.push({p: cur, y: scrollY}); // glisser dans le sélecteur de couleur = une seule étape
+    if (past.length > 50) past.shift();
+    url(p, !!(cur.id || p.id));
+  }
+  cur = p; draw();
+}
+function back(fromBrowser) {
+  const b = past.pop(); if (!b) return;
+  cur = b.p; if (!fromBrowser) url(cur);
+  draw(); scrollTo({top: b.y});
 }
 
 let hits = [], sel = 0;
@@ -152,8 +190,9 @@ function suggest() {
   $('list').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   mark();
 }
-function choose(p) { if (!p) return; $('q').value = ''; close(); $('q').blur(); show(p, true); }
+function choose(p) { if (!p) return; $('q').value = ''; close(); $('q').blur(); show(p); scrollTo({top: 0}); }
 
+$('back').addEventListener('click', () => { back(); $($('back').hidden ? 'q' : 'back').focus({preventScroll: true}); });
 $('q').addEventListener('input', suggest);
 $('q').addEventListener('focus', suggest);
 $('q').addEventListener('keydown', e => {
@@ -170,13 +209,19 @@ $('chips').addEventListener('click', e => {
   shown.has(g) ? shown.delete(g) : shown.add(g);
   store.set('marques', [...shown]); draw(); $(b.id).focus();
 });
-$('out').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { show(byId.get(b.dataset.id), true); scrollTo({top: 0}); } });
+$('out').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { show(byId.get(b.dataset.id)); scrollTo({top: 0}); } });
 $('colour').addEventListener('input', e => {
   const hex = e.target.value.slice(1).toUpperCase();
   show({brand: 'Couleur choisie', range: '', name: '#' + hex, hex, kind: 'o', code: '', lab: lab(hex)});
 });
 const fromHash = () => byId.get(decodeURIComponent(location.hash.slice(1)));
-addEventListener('hashchange', () => { const p = fromHash(); if (p) show(p); });
-show(fromHash() || byId.get('citadel-base-mephiston-red') || P[0]);
+// Bouton ou geste « précédent » du navigateur
+addEventListener('popstate', () => {
+  const id = location.hash.slice(1), top = past[past.length - 1];
+  if (top && (top.p.id || 'couleur') === id) return back(true);
+  const p = fromHash(); if (p && p !== cur) { cur = p; draw(); }
+});
+cur = fromHash() || byId.get('citadel-base-mephiston-red') || P[0];
+url(cur); draw();
 window.APP = {de, search, matches, P, GROUPS};
 }
