@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,13 +8,14 @@ using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace StormAdvisor
 {
     [BepInPlugin("gatooz.stormadvisor", "Storm Advisor", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
 
         class Slot { public object Option; public RectTransform Rect; public Rating Rating; }
         class Root { public Component Comp; public Kind? Kind; }
@@ -29,7 +31,7 @@ namespace StormAdvisor
         float messageUntil;
 
         ConfigEntry<KeyCode> keyToggle, keyDetails, keyDiag;
-        ConfigEntry<bool> showLetters, showDetails, topLeftOnly;
+        ConfigEntry<bool> autoUpdate, showLetters, showDetails, topLeftOnly;
         ConfigEntry<float> size;
         string overridesPath; DateTime overridesTime;
 
@@ -43,6 +45,7 @@ namespace StormAdvisor
             keyToggle = Config.Bind("Touches", "AfficherMasquer", KeyCode.F7, "Afficher ou masquer les notes.");
             keyDetails = Config.Bind("Touches", "Details", KeyCode.F8, "Afficher ou masquer les raisons.");
             keyDiag = Config.Bind("Touches", "Diagnostic", KeyCode.F10, "Écrire le fichier de diagnostic.");
+            autoUpdate = Config.Bind("Mise à jour", "Automatique", true, "Installer seul les nouvelles versions (actives au lancement suivant).");
             overridesPath = Path.Combine(Paths.ConfigPath, "StormAdvisor-notes-perso.txt");
             try
             {
@@ -51,6 +54,31 @@ namespace StormAdvisor
             }
             catch (Exception e) { Logger.LogWarning(e.Message); }
             Logger.LogInfo("Storm Advisor " + Version + " chargé. F7 : notes, F8 : raisons, F10 : diagnostic.");
+            Updater.Clean(Info.Location);
+            if (autoUpdate.Value) StartCoroutine(AutoUpdate());
+        }
+
+        IEnumerator AutoUpdate()
+        {
+            string version, sha;
+            using (var rq = UnityWebRequest.Get(Updater.InfoUrl))
+            {
+                rq.timeout = 20; yield return rq.SendWebRequest();
+                if (rq.result != UnityWebRequest.Result.Success) { Logger.LogInfo("Mise à jour non vérifiée : " + rq.error); yield break; }
+                if (!Updater.IsNewer(rq.downloadHandler.text, Version, out version, out sha)) { Logger.LogInfo("Storm Advisor est à jour."); yield break; }
+            }
+            using (var rq = UnityWebRequest.Get(Updater.DllUrl(version)))
+            {
+                rq.timeout = 120; yield return rq.SendWebRequest();
+                if (rq.result != UnityWebRequest.Result.Success) { Logger.LogWarning("Téléchargement impossible : " + rq.error); yield break; }
+                try
+                {
+                    Updater.Install(Info.Location, rq.downloadHandler.data, sha);
+                    Say("Storm Advisor " + version + " installé : relance le jeu pour l'activer", 15);
+                    Logger.LogInfo("Version " + version + " installée, active au prochain lancement.");
+                }
+                catch (Exception e) { Say("Mise à jour " + version + " impossible (voir le journal BepInEx)", 15); Logger.LogWarning(e); }
+            }
         }
 
         static bool Down(KeyCode k) { try { return UnityInput.Current.GetKeyDown(k); } catch { return false; } }
@@ -73,7 +101,7 @@ namespace StormAdvisor
             }
         }
 
-        void Say(string s) { message = s; messageUntil = Time.unscaledTime + 4; }
+        void Say(string s, float seconds = 4) { message = s; messageUntil = Time.unscaledTime + seconds; }
 
         // ------------------------------------------------------------------ Détection des fenêtres de choix
         static readonly Regex Ignored = new Regex("Button|Tooltip|Config|Marker|Alert|Notification|Counter|Icon|Tutorial", RegexOptions.IgnoreCase);

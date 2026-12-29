@@ -62,6 +62,15 @@ static class T
         p = Layout.Place(card, 46, 1920, 1080, new List<Box> { new Box(400, 700, 300, 40) }, none).Value; Ok(p.Y > 700 && !p.Hits(new Box(400, 700, 300, 40)), "évite un texte sous la carte");
         p = Layout.Place(new Box(400, 500, 300, 575), 46, 1920, 1080, none, none).Value; Ok(p.Y < 500, "carte en bas d'écran : au-dessus");
         Ok(Layout.Place(new Box(0, 0, 1920, 1080), 46, 1920, 1080, new List<Box> { new Box(0, 0, 1920, 1080) }, none) == null, "pas de place : panneau");
+        // Mise à jour
+        var data = new byte[] { 77, 90, 1, 2 }; var sha = Updater.Sha(data); string v, h;
+        Ok(Updater.IsNewer("0.10.0 " + sha + "\n", "0.9.0", out v, out h) && v == "0.10.0" && h == sha, "0.10.0 > 0.9.0");
+        Ok(!Updater.IsNewer("0.2.0 " + sha, "0.2.0", out v, out h) && !Updater.IsNewer("0.1.0 " + sha, "0.2.0", out v, out h) && !Updater.IsNewer("<html>404", "0.2.0", out v, out h), "pas de mise à jour");
+        var dir = System.IO.Directory.CreateTempSubdirectory().FullName; var dll = System.IO.Path.Combine(dir, "StormAdvisor.dll"); System.IO.File.WriteAllText(dll, "ancien");
+        bool refused = false; try { Updater.Install(dll, data, new string('0', 64)); } catch { refused = true; }
+        Ok(refused && System.IO.File.ReadAllText(dll) == "ancien", "fichier altéré refusé, ancien conservé");
+        Updater.Install(dll, data, sha); Ok(System.IO.File.ReadAllBytes(dll).SequenceEqual(data), "nouvelle DLL en place");
+        Updater.Clean(dll); Ok(System.IO.Directory.GetFiles(dir).Length == 1, "ménage"); System.IO.Directory.Delete(dir, true);
         Console.WriteLine($"{n - fail}/{n} tests réussis"); Environment.Exit(fail > 0 ? 1 : 0);
     }
 }

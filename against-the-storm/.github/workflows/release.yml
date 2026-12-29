@@ -1,0 +1,25 @@
+# À chaque push sur main : tests, compilation, puis Release si ce numéro de version n'existe pas encore.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests
+      - run: dotnet build StormAdvisor.csproj -c Release
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(python3 tools/pack.py)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V existe déjà"; exit 0; fi
+          gh release create "v$V" dist/* --target "$GITHUB_SHA" --title "Storm Advisor $V" --generate-notes
