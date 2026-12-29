@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0414;CS0169</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Fakes.cs;Tests.cs;../src/Db.cs;../src/Refl.cs;../src/Scorer.cs;../src/GameReader.cs;../src/Layout.cs" />
+    <EmbeddedResource Include="../data/*.tsv" />
+  </ItemGroup>
+</Project>

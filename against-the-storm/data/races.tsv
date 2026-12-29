@@ -1,0 +1,8 @@
+# espece	nom affiche	besoins (produit=bonus de moral[:service])	specialites (metier fort / prefere)
+Human	Humains	[Food Processed] Porridge=4;[Food Processed] Biscuits=5;[Food Processed] Pie=5;[Needs] Coats=5;[Needs] Ale=8:Leisure;[Needs] Incense=8:Religion	Farming,Brewing
+Beaver	Castors	[Food Processed] Biscuits=5;[Food Processed] Pickled Goods=8;[Needs] Coats=5;[Needs] Ale=8:Leisure;[Needs] Scrolls=10:Education;[Needs] Wine=10:Luxury	Wood,Tech
+Lizard	Lézards	[Food Processed] Jerky=4;[Food Processed] Skewers=5;[Food Processed] Pie=5;[Food Processed] Pickled Goods=8;[Needs] Boots=5;[Needs] Training Gear=8:Brawling	Animals,Warmth
+Harpy	Harpies	[Food Processed] Jerky=4;[Food Processed] Paste=6;[Needs] Boots=5;[Needs] Coats=5;[Needs] Scrolls=10:Education;[Needs] Tea=10:Treatment	Alchemy,Cloth
+Foxes	Renards	[Food Processed] Porridge=4;[Food Processed] Skewers=5;[Food Processed] Pickled Goods=8;[Needs] Boots=5;[Needs] Incense=8:Religion;[Needs] Tea=10:Treatment	Forest
+Frog	Grenouilles	[Food Processed] Porridge=4;[Food Processed] Paste=6;[Food Processed] Pie=5;[Needs] Boots=5;[Needs] Training Gear=8:Brawling;[Needs] Incense=8:Religion;[Needs] Wine=10:Luxury	Stone,Rainwater
+Bat	Chauves-souris	[Food Processed] Biscuits=5;[Food Processed] Paste=6;[Food Processed] Skewers=5;[Needs] Coats=5;[Needs] Training Gear=8:Brawling;[Needs] Scrolls=10:Education	Metallurgy

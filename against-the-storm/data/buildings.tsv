@@ -1,0 +1,93 @@
+# batiment	nom anglais	type	specialites	services
+Academy	Academy	Institution		Education,Brawling
+Advanced Rain Catcher	Advanced Rain Collector	RainCatcher	Rainwater	
+Alchemist Hut	Alchemist's Hut	Workshop	Alchemy,Brewing	
+Apothecary	Apothecary	Workshop	Alchemy,Rainwater	
+Artisan	Artisan	Workshop	Cloth	
+Bakery	Bakery	Workshop	Warmth	
+Bath House	Bath House	Institution	Rainwater	Treatment
+Beanery	Beanery	Workshop	Warmth,Rainwater	
+Brewery	Brewery	Workshop	Brewing	
+Brick Oven	Brick Oven	Workshop	Warmth	
+Brickyard	Brickyard	Workshop	Stone	
+Brineworks	Brineworks	Farm	Farming	
+Butcher	Butcher	Workshop	Animals	
+Cannery	Cannery	Workshop		
+Carpenter	Carpenter	Workshop	Wood	
+Cellar	Cellar	Workshop	Brewing	
+Clan Hall	Clan Hall	Institution	Warmth	Brawling
+Clay Pit Workshop	Clay Pit	Workshop	Stone	
+Clothier	Clothier	Workshop	Cloth	
+Cobbler	Cobbler	Workshop	Cloth	
+Cookhouse	Cookhouse	Workshop	Warmth	
+Cooperage	Cooperage	Workshop	Wood,Metallurgy	
+Crude Workstation	Crude Workstation	Workshop		
+Distillery	Distillery	Workshop	Brewing,Rainwater	
+Druid	Druid's Hut	Workshop	Alchemy	
+Feast Hall	Feast Hall	Institution		Treatment,Brawling
+Field Kitchen	Field Kitchen	Workshop		
+Finesmith	Finesmith	Workshop	Metallurgy,Tech	
+Fishing Hut	Fishing Hut	FishingHut		
+Flawless Brewery	Flawless Brewery	Workshop	Brewing	
+Flawless Cellar	Flawless Cellar	Workshop	Brewing	
+Flawless Cooperage	Flawless Cooperage	Workshop	Wood,Metallurgy	
+Flawless Druid	Flawless Druid's Hut	Workshop	Alchemy	
+Flawless Leatherworks	Flawless Leatherworker	Workshop	Cloth,Animals	
+Flawless Rain Mill	Flawless Rain Mill	Workshop	Tech,Farming	
+Flawless Smelter	Flawless Smelter	Workshop	Metallurgy,Warmth	
+Forager's Camp	Foragers' Camp	GathererHut	Farming	
+Forum	Forum	Institution		Luxury,Brawling
+Furnace	Furnace	Workshop	Metallurgy,Warmth	
+Granary	Granary	Workshop	Farming	
+Greenhouse Workshop	Greenhouse	Workshop	Farming	
+Grill	Grill	Workshop	Animals,Warmth	
+Grove	Forester's Hut	Farm	Wood	
+Guild House	Guild House	Institution		Education,Luxury
+Hallowed Herb Garden	Hallowed Herb Garden	Farm	Farming	
+Hallowed SmallFarm	Hallowed Small Farm	Farm	Farming	
+Harvester Camp	Harvesters' Camp	GathererHut		
+Herb Garden	Herb Garden	Farm	Farming	
+Herbalist's Camp	Herbalists' Camp	GathererHut	Alchemy	
+Holy Guild House	Holy Guild House	Institution		Education,Luxury
+Holy Market	Holy Market	Institution		Leisure,Treatment
+Holy Temple	Holy Temple	Institution	Warmth	Education,Religion
+Homestead	Homestead	Farm	Farming	
+Kiln	Kiln	Workshop	Warmth,Stone	
+Leatherworks	Leatherworker	Workshop	Cloth,Animals	
+Lumbermill	Lumber Mill	Workshop	Wood	
+Makeshift Post	Makeshift Post	Workshop		
+Manufactory	Manufactory	Workshop	Cloth	
+Market	Market	Institution		Leisure,Treatment
+Mine	Mine	Mine	Metallurgy,Tech	
+Monastery	Monastery	Institution	Warmth,Brewing	Leisure,Religion
+Pantry	Pantry	Workshop	Farming	
+Plantation	Plantation	Farm	Farming	
+Press	Press	Workshop	Tech	
+Primitive Fishing Hut	Small Fishing Hut	FishingHut		
+Primitive Forager's Camp	Small Foragers' Camp	GathererHut	Farming	
+Primitive Herbalist's Camp	Small Herbalists' Camp	GathererHut	Alchemy	
+Primitive Trapper's Camp	Small Trappers' Camp	GathererHut	Animals	
+Provisioner	Provisioner	Workshop		
+Rain Catcher	Rain Collector	RainCatcher	Rainwater	
+Rain Mill	Rain Mill	Workshop	Tech,Farming	
+Rainpunk Foundry	Rainpunk Foundry	Workshop	Metallurgy,Tech,Rainwater	
+Ranch	Ranch	Workshop	Animals	
+Scribe	Scribe	Workshop	Brewing	
+SmallFarm	Small Farm	Farm	Farming	
+Smelter	Smelter	Workshop	Metallurgy,Warmth	
+Smithy	Smithy	Workshop	Tech,Metallurgy,Warmth	
+Smokehouse	Smokehouse	Workshop	Warmth,Animals	
+Stamping Mill	Stamping Mill	Workshop	Metallurgy,Tech,Stone	
+Stonecutter's Camp	Stonecutters' Camp	GathererHut	Stone	
+Supplier	Supplier	Workshop	Cloth	
+Tavern	Tavern	Institution	Brewing	Leisure,Luxury
+Tea Doctor	Tea Doctor	Institution		Religion,Treatment
+Tea House	Teahouse	Workshop	Alchemy,Rainwater	
+Temple	Temple	Institution	Warmth	Education,Religion
+Temporary Engineering Station	Field Engineering Station	Workshop	Tech	
+Tinctury	Tinctury	Workshop	Brewing,Alchemy	
+Tinkerer	Tinkerer	Workshop	Metallurgy,Tech	
+Toolshop	Toolshop	Workshop	Tech	
+Trapper's Camp	Trappers' Camp	GathererHut	Animals	
+Weaver	Weaver	Workshop	Cloth	
+Workshop	Workshop	Workshop		

@@ -1,0 +1,870 @@
+# effet (nom interne)	note de base 0-100	conditions	nom anglais
+0_10 On Roads	38		Shovels
+2 Hauling Carts in Main Warehouse	68		Dual Carriage System
+Accidental Barrels	68	src:[Mat Processed] Planks|gain:[Vessel] Barrels|scale	Over-Diligent Woodworkers
+Accidental Bricks	50	src:[Vessel] Pottery|gain:[Mat Processed] Bricks|scale	Repurposed Clay
+Accidental Crystalized Dew	50	src:[Food Raw] Berries|gain:[Metal] Crystalized Dew|scale	Accumulated Dew
+Accidental Harpy	38	src:[Food Raw] Eggs|scale	Chicken or Egg?
+Accidental Jerky	68	src:[Food Processed] Pie|gain:[Food Processed] Jerky|scale	Sahilda's Secret Cookbook
+Accidental Lizard	38	src:[Food Raw] Eggs|scale	Surprise Child
+Accidental Oil	50	src:[Crafting] Flour|gain:[Crafting] Oil|scale	Small Press
+Accidental Pigment	50	src:[Food Raw] Insects|gain:[Crafting] Dye|scale	Dye Extractor
+Accidental Provisions	76	gain:[Packs] Pack of Provisions|scale	Peasant Supplies
+Accidental Skewers	84	src:[Food Processed] Pickled Goods|gain:[Food Processed] Skewers|scale	Zhorg's Secret Ingredient
+Accidental Wine	50	src:[Needs] Ale|gain:[Needs] Wine|scale	Dual Brewing Tools
+Alarm Bells	50	scale	Alarm Bells
+Ale +1	50	src:[Needs] Ale	Bigger Barrels
+Ale +2	55	src:[Needs] Ale	Bigger Barrels
+Ale +3	55	src:[Needs] Ale	Bigger Barrels
+Ale +5	55	src:[Needs] Ale	Bigger Barrels
+Ale 3pm	62	gain:[Needs] Ale	Ale Delivery Line
+Ale 5pm	62	gain:[Needs] Ale	Ale Delivery Line
+Algae +1	50	src:[Mat Raw] Algae	Microfilter Net
+All Camps Unlock	84	camp	Master Blueprint
+Altar of Decay Negative	50	scale	Blight Incantation
+Amber 3pm	62	gain:[Valuable] Amber	Amber Tax
+Amber 3pm Blight	62	gain:[Valuable] Amber	Amber Tax
+Amber 5pm	62	gain:[Valuable] Amber	Amber Tax
+Amber For Archeology	68	gain:[Valuable] Amber|scale	Scientific Grant
+Amber Worth More	60	trade	Enriched Amber
+Amber Worth More For Relics	60	trade|scale|glade	Respected Business Partner
+Amber for Newcomers	76	gain:[Valuable] Amber|lose:amber|scale	Stormwalker Tax
+Amber for Sea Marrow	60	src:[Crafting] Sea Marrow|gain:[Valuable] Amber|scale	Golden Marrow
+Amber for Trade Packs	60	src:[Packs] Pack of Trade Goods|gain:[Valuable] Amber|scale	Royal Subsidy
+Amber for Trade Routes	68	gain:[Valuable] Amber|trade|scale	Deep Pockets
+Amber for Trader Visit	76	gain:[Valuable] Amber|trade|scale	Bed and Breakfast
+Amber for Water	60	gain:[Valuable] Amber|engine|scale	Counterfeit Amber
+Amber for Wood	60	src:[Mat Raw] Wood|gain:[Valuable] Amber|scale	Lumber Tax
+AmberForLuxury	68	need:Luxury|scale	Luxury Tax
+AncientGate_Hardships	76		Survivor Bonding
+Apothecary +50	38	bld:Apothecary	Reinforced Stoves
+Artifact for Dangerous Relic	60	gain:Hearth Parts|scale|glade	From the Ashes
+Back To Nature	60	farm|lose:food	Back to Nature
+Bait for crafting	38	scale	Fish Scraps
+Bakery +50	38	bld:Bakery	Reinforced Stoves
+Bakery Speed +50	50	bld:Bakery	Bread Peels
+Barrel Recipes	38		Barrel Schematics
+Barrels +1	50	src:[Vessel] Barrels	Advanced Coopering
+Barrels +2	55	src:[Vessel] Barrels	Advanced Coopering
+Barrels +3	55	src:[Vessel] Barrels	Advanced Coopering
+Barrels +5	55	src:[Vessel] Barrels	Advanced Coopering
+Barrels 3pm	62	gain:[Vessel] Barrels	Barrel Delivery Line
+Barrels 5pm	62	gain:[Vessel] Barrels	Barrel Delivery Line
+Barrels in Lumber Mill	38		Barrel Schematics
+Barrels in Smithy	38		Barrel Schematics
+Bat Resolve For Frog Death	38	race:Frog|race:Bat|death|scale	Festering Wounds
+Bat Resolve For Frog Death - child	38	race:Bat	Festering Wounds
+Bats Dedication	60	race:Bat	Dedication
+Bats Shrine Global Extra Prod	68		Diligence
+Beaver Resolve For Harpies	50	race:Beaver|race:Harpy|scale	Spirit of Cooperation
+Beaver Resolve For Harpies - child	50	race:Beaver	Spirit of Cooperation
+Beaver Resolve for Wine Prod	50	src:[Needs] Wine|race:Beaver|scale	Vineyard Town
+Berries +1	50	src:[Food Raw] Berries	Large Berry Baskets
+Berries +2	55	src:[Food Raw] Berries	Large Berry Baskets
+Berries +3	55	src:[Food Raw] Berries	Large Berry Baskets
+Berries +5	55	src:[Food Raw] Berries	Large Berry Baskets
+Berries 10pm	62	gain:[Food Raw] Berries	Berry Delivery Line
+Berries 5pm	62	gain:[Food Raw] Berries	Berry Delivery Line
+Bigger Storage	50		Orderly Storage
+Biscuit Recipes	38		Biscuit Recipes
+Biscuits +1	50	src:[Food Processed] Biscuits	Bigger Pans
+Biscuits +2	55	src:[Food Processed] Biscuits	Bigger Pans
+Biscuits +3	55	src:[Food Processed] Biscuits	Bigger Pans
+Biscuits +5	55	src:[Food Processed] Biscuits	Bigger Pans
+Biscuits 3pm	62	gain:[Food Processed] Biscuits	Biscuit Delivery Line
+Biscuits 5pm	62	gain:[Food Processed] Biscuits	Biscuit Delivery Line
+Biscuits in Kiln	38		Biscuit Recipes
+Biscuits in Rain Mill	38		Biscuit Recipes
+Biscuits in Rain Mill Haunted	38		Biscuit Recipes
+Blight Fighter Speed	42		The Sparkcaster
+Blight Fuel +1	50	src:Blight Fuel	Fuel Mix
+Blight Fuel +2	55	src:Blight Fuel	Fuel Mix
+Blight Fuel +3	55	src:Blight Fuel	Fuel Mix
+Blight Fuel +5	55	src:Blight Fuel	Fuel Mix
+Blight Rate for Resolve Reputation	38	engine	Blight Filter
+Blightrot over Time - Rainpunk Foundry - impossible	50		Overcharged Rainpunk Technology
+Blightrot over Time - Rainpunk Foundry - normal	50		Overcharged Rainpunk Technology
+Blood Price	38	gain:[Valuable] Amber|death|scale	Blood Price Contract
+Boots +2	55	src:[Needs] Boots	Shoe Mold
+Boots +3	55	src:[Needs] Boots	Shoe Mold
+Boots +5	55	src:[Needs] Boots	Shoe Mold
+Boots 5pm	62	gain:[Needs] Boots	Boot Delivery Line
+Brewery +50	46	bld:Brewery	Efficient Brewing
+Brewery +60	46	bld:Brewery	Advanced Brewing
+Brewery Haunted +50	46	bld:Flawless Brewery	Efficient Brewing
+Brewery Haunted +60	46	bld:Flawless Brewery	Advanced Brewing
+Brewery Speed +50	38	bld:Brewery	Rain Pumps
+Brewery Speed +50 (Composite)	38	bld:Brewery	Rain Pumps
+Brewery Speed Haunted +50	38	bld:Brewery	Rain Pumps
+Bricks +1	50	src:[Mat Processed] Bricks	Reinforced Brick Mold
+Bricks +2	55	src:[Mat Processed] Bricks	Reinforced Brick Mold
+Bricks +3	55	src:[Mat Processed] Bricks	Reinforced Brick Mold
+Bricks +5	55	src:[Mat Processed] Bricks	Reinforced Brick Mold
+Brineworks +50	46	bld:Brineworks	Industrialized Agriculture
+Brineworks -50	46	bld:Brineworks	Reinforced Tools
+Builder +1	38		Builder's Pack
+Builder +10	38		Builder's Pack
+Builder +15	38		Builder's Pack
+Builder +5	38		Builder's Pack
+Building Materials for Planks	68	src:[Mat Processed] Planks|gain:[Packs] Pack of Building Materials|scale	Carpenter's Tools
+Butcher +50	46	bld:Butcher	Meat Cleavers
+Cannibalism	38	gain:[Food Raw] Meat|death|scale	Cannibalism
+Clay +1	50	src:[Mat Raw] Clay	Steel Shovels
+Clay +2	55	src:[Mat Raw] Clay	Steel Shovels
+Clay +3	55	src:[Mat Raw] Clay	Steel Shovels
+Clay +5	55	src:[Mat Raw] Clay	Steel Shovels
+Clay 10pm	68	gain:[Mat Raw] Clay	Clay Delivery Line
+Clay 3pm	68	gain:[Mat Raw] Clay	Clay Delivery Line
+Clay 5pm	68	gain:[Mat Raw] Clay	Clay Delivery Line
+Clay Pit +50	46	bld:Clay Pit Workshop	Reinforced Tools
+Clay Pit -50	46	bld:Clay Pit Workshop	Reinforced Tools
+Clothier +50	38	bld:Clothier	Reinforced Stoves
+Coal +1	50	src:[Crafting] Coal	Specialized Mining
+Coal +2	55	src:[Crafting] Coal	Specialized Mining
+Coal +3	55	src:[Crafting] Coal	Specialized Mining
+Coal +5	55	src:[Crafting] Coal	Specialized Mining
+Coal 10pm	62	gain:[Crafting] Coal	Coal Delivery Line
+Coal 3pm	62	gain:[Crafting] Coal	Coal Delivery Line
+Coal 5pm	62	gain:[Crafting] Coal	Coal Delivery Line
+Coal for Cysts	76	gain:[Crafting] Coal|scale	Burnt to a Crisp
+Coats +1	50	src:[Needs] Coats	Ancient Sewing Technique
+Coats +2	55	src:[Needs] Coats	Ancient Sewing Technique
+Coats +3	55	src:[Needs] Coats	Ancient Sewing Technique
+Coats +5	55	src:[Needs] Coats	Ancient Sewing Technique
+Coats 10pm	62	gain:[Needs] Coats	Coat Delivery Line
+Coats 3pm	62	gain:[Needs] Coats	Coat Delivery Line
+Coats 5pm	62	gain:[Needs] Coats	Coat Delivery Line
+Construction Speed 50	50		Enhanced Blueprints
+Construction cost for nodes	76		Cheap Construction
+Consumption Control for Extra Production	76		Without Restrictions
+Converted Altar of Decay	50	hostility|scale	Converted Altar of Decay
+Copper Bar +1	50	src:[Metal] Copper Bar	Advanced Smelting
+Copper Bar +2	55	src:[Metal] Copper Bar	Advanced Smelting
+Copper Bar +3	55	src:[Metal] Copper Bar	Advanced Smelting
+Copper Bar +5	55	src:[Metal] Copper Bar	Advanced Smelting
+Copper Bars 2pm	62	gain:[Metal] Copper Bar	Metal Delivery Line
+Copper Bars 3pm	62	gain:[Metal] Copper Bar	Metal Delivery Line
+Copper Bars 4pm	62	gain:[Metal] Copper Bar	Metal Delivery Line
+Copper Bars 5pm	62	gain:[Metal] Copper Bar	Metal Delivery Line
+Copper For Trees [Parent]	68	src:[Mat Raw] Wood|gain:[Metal] Copper Ore|farm|scale	Copper Extractor
+Copper Ore +1	50	src:[Metal] Copper Ore	Steel Drills
+Copper Ore +2	55	src:[Metal] Copper Ore	Steel Drills
+Copper Ore +3	55	src:[Metal] Copper Ore	Steel Drills
+Copper Ore +5	55	src:[Metal] Copper Ore	Steel Drills
+Copper Ore 10pm	62	gain:[Metal] Copper Ore	Ore Delivery Line
+Copper Ore 3pm	62	gain:[Metal] Copper Ore	Ore Delivery Line
+Copper Ore 5pm	62	gain:[Metal] Copper Ore	Ore Delivery Line
+Copper Tools +1	50	src:[Tools] Simple Tools	Advanced Smithing
+Copper Tools +1 - in hook	50	src:[Tools] Simple Tools	Advanced Smithing
+Copper Tools +2	55	src:[Tools] Simple Tools	Advanced Smithing
+Copper Tools +3	55	src:[Tools] Simple Tools	Advanced Smithing
+Copper Tools +5	55	src:[Tools] Simple Tools	Advanced Smithing
+Copper and Wood for Chests	60	gain:[Metal] Copper Ore|scale	Salvaging Tools
+Copper for each tree	68	src:[Mat Raw] Wood|gain:[Metal] Copper Ore|scale	Copper Extractor
+Cornerstone Reroll +1	50		Royal Permit
+Cornerstone Reroll - Trader	50		Lucky Charm
+Corrupted Sacrifice	50		Mark of the Sealed Ones
+Corruption Per Removed Cyst -50	50		Firekeeper's Armor
+Crops for Grain	50	src:[Food Raw] Herbs|gain:[Packs] Pack of Provisions|scale	Leftover Crops
+Crude Workstation +100	38	bld:Crude Workstation	Workstation Upgrade
+Crude Workstation +50	38	bld:Crude Workstation	Workstation Upgrade
+Crude Workstation Speed +50	68		Carpenter's Tools
+Crystaline Water	68	src:[Mat Raw] Resin|gain:[Metal] Crystalized Dew|scale	Small Distillery
+Crystalized Dew +1	50	src:[Metal] Crystalized Dew	Crystal Growth
+Crystalized Dew +2	55	src:[Metal] Crystalized Dew	Crystal Growth
+Crystalized Dew +3	55	src:[Metal] Crystalized Dew	Crystal Growth
+Crystalized Dew +5	55	src:[Metal] Crystalized Dew	Crystal Growth
+Crystalized Dew -1	50	src:[Metal] Crystalized Dew|farm	Crystal Growth
+Effect_CaravanTradeBlock	22	trade	Unwelcoming Region
+Effect_DesertedCaravans	22	trade	Deserted Caravans
+Eggs +1	50	src:[Food Raw] Eggs	Egg Containers
+Eggs +2	55	src:[Food Raw] Eggs	Egg Containers
+Eggs +3	55	src:[Food Raw] Eggs	Egg Containers
+Eggs +5	55	src:[Food Raw] Eggs	Egg Containers
+Eggs 10pm	62	gain:[Food Raw] Eggs	Egg Delivery Line
+Eggs 15pm	62	gain:[Food Raw] Eggs	Egg Delivery Line
+Eggs 3pm	62	gain:[Food Raw] Eggs	Egg Delivery Line
+Eggs 5pm Stormbird	62	gain:[Food Raw] Eggs	Nest Eggs
+Eggs For Cysts	22	gain:[Food Raw] Eggs	Blightrot Pruner
+EventsRewardsForBloodthirst	60	need:Brawling|scale	Exploration Training
+Every Sec Global Resolve - impossible	50		Frightening Visions
+Every Sec Global Resolve - normal	50		Frightening Visions
+Every Sec Hostility	50		Whispering Tombs
+Exploration Contract	76	gain:[Mat Raw] Reeds|scale|glade	Exploration Contract
+Exploring Expedition	92	scale	Exploration Expedition
+Exploring Expedition - Resolve Bonus Effect	92		Exploration Expedition
+Extra Beaver Newcommers	52	race:Beaver	Beaver Friendship
+Extra Fox Newcommers	52	race:Foxes	Fox Friendship
+Extra Frog Newcommers	52	race:Frog	Frog Friendship
+Extra Harpy Newcommers	52	race:Harpy	Harpy Friendship
+Extra Human Newcommers	52	race:Human	Human Friendship
+Extra Lizard Newcommers	52	race:Lizard	Lizard Friendship
+Extra Prod for consumption	76		Worker's Rations
+Extra Production For Corruption Points	58	glade	Forbidden Seal Shard (Stormforged)
+Extra Production For Relics Resolved	84	scale|glade	Ancient Practices
+Extra Trader Merch	50	trade	Guild Catalogue
+Fabric +1	50	src:[Mat Processed] Fabric	Reinforced Needles
+Fabric +2	55	src:[Mat Processed] Fabric	Reinforced Needles
+Fabric +3	55	src:[Mat Processed] Fabric	Reinforced Needles
+Fabric +5	55	src:[Mat Processed] Fabric	Reinforced Needles
+Families Gratitude	76	gain:[Vessel] Waterskin|scale	Family Gratitude
+Farm +100	68	bld:Homestead	Obsidian Tools
+Farm +150	68	bld:Homestead	Obsidian Tools
+Farm +50	68	bld:Homestead	Obsidian Tools
+Farm -50	46	bld:Homestead	Reinforced Tools
+Farmer +10	38	farm	Farmer's Pack
+Farmer +15	38	farm	Farmer's Pack
+Farmer +5	38	farm	Farmer's Pack
+Farming -25 for Wood +1	76	farm	Rooty Ground
+Faster Event Working Time for death	38	glade	Haste Makes Waste
+Faster Woodcutters	42		Lightweight Axes
+Fedora Hat	76		Old Fedora Hat
+Fiber 10pm	60	gain:[Mat Raw] Plant Fibre	Fiber Delivery Line
+Fiber 15pm	60	gain:[Mat Raw] Plant Fibre	Fiber Delivery Line
+Fiber 3pm	60	gain:[Mat Raw] Plant Fibre	Fiber Delivery Line
+Fiber 5pm	60	gain:[Mat Raw] Plant Fibre	Fiber Delivery Line
+Fiber for Vegetables	50	src:[Food Raw] Vegetables|gain:[Mat Raw] Plant Fibre|scale	Pocket Knives
+Fish +1	50	src:[Food Raw] Fish	Chum Bucket
+Fish 5pm	62	gain:[Food Raw] Fish	Fish Delivery Line
+Fishing Hut Primitive Speed +25	50		Wide Nets
+Fishing Hut Speed +25	50		Wide Nets
+Fishing Huts Speed	50		Wide Nets
+Fishmen Soothsayer Curse BloodFlower	50	scale	Rain Sorcery
+Fishmen Soothsayer Curse Hostility	50	scale	Blood Sorcery
+Fishmen's Traps	50		Fishmen Traps
+Flour +1	50	src:[Crafting] Flour	Heavy Millstone
+Flour +2	55	src:[Crafting] Flour	Heavy Millstone
+Flour +3	55	src:[Crafting] Flour	Heavy Millstone
+Flour +5	55	src:[Crafting] Flour	Heavy Millstone
+Flour 3pm	62	gain:[Crafting] Flour	Flour Delivery Line
+Flour 5pm	62	gain:[Crafting] Flour	Flour Delivery Line
+Food Production For Engines	60	scale	Cooking Steam
+Food Production Speed +20	60		Viceroy's Survival Guide
+Food Production Speed +33	60		Viceroy's Survival Guide
+Food Production Speed +50	60		Viceroy's Survival Guide
+Food prod speed +10	60	scale	Cooking Steam
+Food prod speed +40	60	scale	Cooking Steam
+Foragers Camp +100	46	bld:Forager's Camp	Reinforced Tools
+Foragers Camp +50	46		Reinforced Tools
+Foragers Camp Primitive +50	46		Reinforced Tools
+Forbidden for Hostility	50	hostility	Secure Perimeter
+Forbidden for Hostility NEW	50	hostility	Secure Perimeter
+Forge Trip Hammer	50		Forge Trip Hammer
+Friend or Foe	50	scale	Friend or Foe
+Frog Adding Grace Period	50		Borrowed Time
+Frog Adding Resilliance	50	race:Frog|scale	Strength in Numbers
+Frog Blueprints For Upgrades	68	race:Frog|scale	Overzealous Architects
+Frog For Upgrade	60	scale	City of Wonders
+Fuel Recipes Rate 33	50		Advanced Fuel
+Fuel Recipes Rate 50	50		Advanced Fuel
+Fuel Recipes Rate 66	50		Advanced Fuel
+FuelConsumption -20	76		Secret Firekeeper Techniques
+FuelConsumption -25	76		Secret Firekeeper Techniques
+FuelConsumption -33	76		Secret Firekeeper Techniques
+Gargoyle Clearance Water +1	50	src:[Water] Clearance Water	Rainwater Condenser
+Gargoyle Drizzle Water +1	50	src:[Water] Drizzle Water	Rainwater Condenser
+Gargoyle Hostility Composite	50	need:Religion	Desperate Prayers
+Gargoyle Storm Water +1	50	src:[Water] Storm Water	Rainwater Condenser
+Generous Rations	76		Generous Rations
+Global Chance of Death	22		Overtime
+Grain +1	50	src:[Food Raw] Grain	Mold Supply
+Grain +2	55	src:[Food Raw] Grain	Mold Supply
+Grain +3	55	src:[Food Raw] Grain	Mold Supply
+Grain +5	55	src:[Food Raw] Grain	Mold Supply
+Grain 10pm	68	gain:[Food Raw] Grain	Grain Delivery Line
+Grain 15pm	68	gain:[Food Raw] Grain	Grain Delivery Line
+Grain 3pm	68	gain:[Food Raw] Grain	Grain Delivery Line
+Grain 5pm	68	gain:[Food Raw] Grain	Grain Delivery Line
+Grain Specialization	60	src:[Food Raw] Grain|farm|scale	Grain Bags
+Greenhouse +50	46	bld:Greenhouse Workshop	Reinforced Tools
+Greenhouse -50	46	bld:Greenhouse Workshop	Reinforced Tools
+Grove +50	46	bld:Grove	Industrialized Agriculture
+Grove -50	46	bld:Grove	Reinforced Tools
+Growth Medium (Cysts for Food)	22	scale	Growth Medium
+HP for Impatience	50	scale	Queen's Gift
+Harpy Global Capacity	50	race:Harpy	Light as a Feather
+Harpy Resolve for Tea Prod	50	src:[Needs] Tea|race:Harpy|scale	Tea Specialization
+Harvester Camp +100	46	bld:Harvester Camp	Reinforced Tools
+Harvester Camp +50	46	bld:Harvester Camp	Reinforced Tools
+HarvestingRate +100	50	farm	Quick Harvest
+HarvestingRate +25	38	farm	Obsidian Sickles
+HarvestingRate +30	38	farm	Obsidian Sickles
+HarvestingRate +40	38	farm	Obsidian Sickles
+HarvestingRate +5	38	farm	Obsidian Sickles
+HarvestingRate +50	50	farm	Quick Harvest
+Hauler +5	38		Safety Ropes
+Hauler Break Interval	60		Travel Rations
+Hauler Break Interval - main storage	60		Travel Rations
+Hauler Break Interval - small storage	60		Travel Rations
+Hauler Speed	68		Specialized Workwear
+Hauler Speed - main storage	68		Specialized Workwear
+Hauler Speed - small storage	68		Specialized Workwear
+Hauling Cart in All Warehouses	60		Hauling Cart
+Hauling Cart in All Warehouses - main	60		Hauling Cart
+Hauling Cart in All Warehouses - small	60		Hauling Cart
+Hearth Bonus HP +100	50		Ancient Stabilizer
+Hearth Corruption Rate -10	50		Firekeeper's Armor
+Hearth HP 500 - HP Bonus	50		Obsidian Runestone
+Hearth Sacrifice Block - Baptism of Fire	92		Baptism of Fire
+Herb Garden +25	46	bld:Herb Garden	Advanced Herbalism
+Herb Garden +25 Haunted	46	bld:Hallowed Herb Garden	Advanced Herbalism
+Herb Garden +50	46	bld:Herb Garden	Advanced Herbalism
+Herb Garden +50 Haunted	46	bld:Hallowed Herb Garden	Advanced Herbalism
+Herb Garden -50	46	bld:Herb Garden	Reinforced Tools
+Herb Garden -50 Haunted	46	bld:Hallowed Herb Garden	Reinforced Tools
+Herb Production for Biscuits	50	src:[Food Processed] Biscuits|scale	Spices
+Herbalist Camp +100	46	bld:Herbalist's Camp	Reinforced Tools
+Herbalist Camp +50	46	bld:Herbalist's Camp	Reinforced Tools
+Herbs +1	50	src:[Food Raw] Herbs	Sharp Sickles
+Herbs +2	55	src:[Food Raw] Herbs	Sharp Sickles
+Herbs +3	55	src:[Food Raw] Herbs	Sharp Sickles
+Herbs +5	55	src:[Food Raw] Herbs	Sharp Sickles
+Herbs 10pm	62	gain:[Food Raw] Herbs	Herb Delivery Line
+Herbs 2pm	62	gain:[Food Raw] Herbs	Herb Delivery Line
+Herbs 5pm	62	gain:[Food Raw] Herbs	Herb Delivery Line
+Hidden From The Queen	68	death	Hidden from the Queen
+Hostility Lower 50	68	hostility	Ways of the Forest
+Hostility Lower 75	68	hostility	Ways of the Forest
+Hostility Penalty for Amber	50	scale	Blazing Amber
+Hostility for Active Routes	60	hostility|trade	Queen's Sailors
+Hostility for Caches	84	hostility|scale	Silent Looting
+Hostility for Dangerous Relics	84	hostility|glade	Calming the Forest
+Hostility for Death	38	hostility|death|scale	Small Altar Box
+Hostility for Firekeeper - Lighthouse - Strong	50	scale	Cold Flame
+Hostility for Firekeeper - Lighthouse - Weak	50	scale	Lesser Cold Flame
+Hostility for Relics	68	hostility|glade	Frequent Patrols
+Hostility for Removed Cysts	92	hostility	Baptism of Fire
+Hostility for Sales	92	hostility|trade|scale	Protected Trade
+Hostility for Tablets	60	hostility|scale	Decryption
+Hostility for Trees - DarkGate - Hard	50	scale	Disturbing the Dead
+Hostility for Trees - DarkGate - Impossible	50	scale	Disturbing the Dead
+Hostility for Trees - DarkGate - Normal	50	scale	Disturbing the Dead
+Hostility for Trees - DarkGate - Very Hard	50	scale	Disturbing the Dead
+Hostility for Water	76	engine|hostility|scale	Calming Water
+Hostility per Cyst Mole	50		Infestation
+Houses +1 for Break Time	68		Crowded Houses
+Houses Global Capacity +1	68		Crowded Houses
+Hubs for hostility	92	hostility|scale	Safe Haven
+Hubs for newcomer goods	68	scale	Generous Gifts
+Human Resolve for Incense Prod	50	src:[Needs] Incense|race:Human|scale	Religious Settlement
+HunterGatherers	68	farm|camp	Hunter-Gatherers
+Impatience For Glade	60	impatience	Badge of Courage
+Incense +1	50	src:[Needs] Incense	Vessel of Incense
+Incense +2	55	src:[Needs] Incense	Vessel of Incense
+Incense +3	55	src:[Needs] Incense	Vessel of Incense
+Incense +5	55	src:[Needs] Incense	Vessel of Incense
+Incense 3pm	62	gain:[Needs] Incense	Incense Delivery Line
+Incense 5pm	62	gain:[Needs] Incense	Incense Delivery Line
+Incense for Roots	50	src:[Food Raw] Roots|gain:[Needs] Incense|scale	Fragrant Roots
+Infected building production for hostility	38		Blight Extractor
+Ink +1	50	src:[Crafting] Dye	Big Phials
+Ink +2	55	src:[Crafting] Dye	Big Phials
+Ink +3	55	src:[Crafting] Dye	Big Phials
+Ink +5	55	src:[Crafting] Dye	Big Phials
+Insect Traps	50	src:[Food Raw] Mushrooms|gain:[Food Raw] Insects|scale	Insect Traps
+Insect for tree	68	gain:[Food Raw] Insects|scale	Woodpecker Technique
+Insect for tree - child	68	gain:[Food Raw] Insects|scale	Woodpecker Technique
+Insects +1	50	src:[Food Raw] Insects	Insect Lure
+Insects +2	55	src:[Food Raw] Insects	Insect Lure
+Insects +3	55	src:[Food Raw] Insects	Insect Lure
+Insects +5	55	src:[Food Raw] Insects	Insect Lure
+Insects 3pm	62	gain:[Food Raw] Insects	Termite Nest
+Insects 5pm	62	gain:[Food Raw] Insects	Insect Delivery Line
+Insects 5pm - Termite Nest	62	gain:[Food Raw] Insects	Termite Nest
+Insects for bait	38	gain:[Food Raw] Insects|scale	Repurposed Bait
+Institution Resolve For Ruins	50	scale	The Crown Chronicles
+Institution Resolve For Sales	76	trade|scale	The Guild's Welfare
+Institution Temple Hostility for Sacrifice	50	hostility|scale	Sacrament of the Flame
+Jerky +1	50	src:[Food Processed] Jerky	Salted Jerky
+Jerky +2	55	src:[Food Processed] Jerky	Salted Jerky
+Jerky +3	55	src:[Food Processed] Jerky	Salted Jerky
+Jerky +5	55	src:[Food Processed] Jerky	Salted Jerky
+Jerky 3pm	62	gain:[Food Processed] Jerky	Jerky Delivery Line
+Jerky 5pm	62	gain:[Food Processed] Jerky	Jerky Delivery Line
+Kelpie Charm	50		Kelpie's Charm
+Killed for GladeInfo	84	glade	Ancient Pact
+Large Automaton in All Woodcutters	68		Rainpunk Shredder
+Leather +1	50	src:[Mat Raw] Leather	Tanning Racks
+Leather +2	55	src:[Mat Raw] Leather	Tanning Racks
+Leather +3	55	src:[Mat Raw] Leather	Tanning Racks
+Leather +5	55	src:[Mat Raw] Leather	Tanning Racks
+Leather 10pm	62	gain:[Mat Raw] Leather	Leather Delivery Line
+Leather 5pm	62	gain:[Mat Raw] Leather	Leather Delivery Line
+LessHostilityPerMiner- Proficiency 1	68		Flame Amulets
+LessHostilityPerWoodcutter	68	hostility	Flame Amulets
+LessHostilityPerWoodcutter - Proficiency	68		Flame Amulets
+LessHostilityPerWoodcutter 8	68	hostility	Flame Amulets
+Lizard Resolve for Training Gear Prod	50	src:[Needs] Training Gear|race:Lizard|scale	Training Grounds
+Local Taxes	60	src:[Needs] Ale|gain:[Valuable] Amber|scale	Local Taxes
+Long Live the Queen	76		Long Live the Queen
+Longer Storm for Wood Production	50		Ancient Stabilizer
+Lower Hostility For Education	68	need:Education|hostility	Consecrated Scrolls
+Lower Hostility For Religion	68	need:Religion|hostility	Firelink Ritual
+Lumber Speed +10	50		Driving Water
+Lumber Speed +15	68		Reinforced Axes
+Lumber Speed +30	68		Reinforced Axes
+Lumber Speed +50	68		Reinforced Axes
+Makeshift Extractor - Clearance Water per minute	50	gain:[Water] Clearance Water	Groundwater Extraction
+Makeshift Extractor - Water Per Minute And Tank	50	gain:[Water] Clearance Water|scale	Groundwater Extraction
+Makeshift Post  +50	38	bld:Makeshift Post	Worker Mobilization
+Manuscripts (paper) 3pm	62	gain:[Needs] Scrolls	Scroll Delivery Line
+Manuscripts (paper) 5pm	62	gain:[Needs] Scrolls	Scroll Delivery Line
+Meat +1	50	src:[Food Raw] Meat	Nets
+Meat +2	55	src:[Food Raw] Meat	Nets
+Meat +3	55	src:[Food Raw] Meat	Nets
+Meat +5	55	src:[Food Raw] Meat	Nets
+Meat 10pm	62	gain:[Food Raw] Meat	Meat Delivery Line
+Meat 5pm	62	gain:[Food Raw] Meat	Meat Delivery Line
+Meat Specialization	60	src:[Food Raw] Meat|scale	Meat Specialization
+Meat and Grain for Events	76	gain:[Food Raw] Meat|scale|glade	Lost Supplies
+Metal Production Speed Boost 66	50		Metallurgic Proficiency
+Metalurgic Proficiency 33	50		Metallurgic Proficiency
+Mine +100	46	bld:Mine	Rainpunk Drills
+Mine +30	46	bld:Mine	Rainpunk Drills
+Mists Piercers	92	glade	Mist Piercers
+ModifierEffect_AdditionalGrass	50	farm	Fertile Grounds
+Mold Grain	50	src:[Food Raw] Grain|gain:[Food Raw] Mushrooms|scale	Moldy Grain Seeds
+More Amber from Routes	68	trade	Trade Negotiations
+More Resolve for Comfortable	60		Long Term Contract
+More Trade Offers	60	trade	Market Shift Plan
+Mushroom +1	50	src:[Food Raw] Mushrooms	Fungal Growth
+Mushroom +2	55	src:[Food Raw] Mushrooms	Fungal Growth
+Mushroom +3	55	src:[Food Raw] Mushrooms	Fungal Growth
+Mushroom +5	55	src:[Food Raw] Mushrooms	Fungal Growth
+Mushroom Specialization	60	farm|scale	Fungal Guide
+Mushrooms 10pm	62	gain:[Food Raw] Mushrooms	Mushroom Delivery Line
+Mushrooms 5pm	62	gain:[Food Raw] Mushrooms	Mushroom Delivery Line
+Mushrooms in Brineworks	50	farm	Seasonal Crops
+Mushrooms in Brineworks - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in Farms	50	farm	Mushroom Seedlings
+Mushrooms in Grove	50	farm	Seasonal Crops
+Mushrooms in Grove - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in Herb Garden	50	farm	Seasonal Crops
+Mushrooms in Herb Garden - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in Herb Garden Haunted	50	farm	Seasonal Crops
+Mushrooms in Herb Garden Haunted - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in Plantation	50	farm	Seasonal Crops
+Mushrooms in Plantation - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in SmallFarm	50	farm	Seasonal Crops
+Mushrooms in SmallFarm - Altar	58	farm	Seasonal Crops (Stormforged)
+Mushrooms in SmallFarm Haunted	50	farm	Seasonal Crops
+Mushrooms in SmallFarm Haunted - Altar	58	farm	Seasonal Crops (Stormforged)
+NeedPerk Ale Resolve	68		Spiced Ale
+NeedPerk Biscuit Farmers	50	farm	Biscuit Diet
+NeedPerk Coats Breaks	50		Drying Boards
+NeedPerk Education Production	50		Working Hard and Smart
+NeedPerk Housing Resolve	68		Furniture
+NeedPerk Housing Resolve - Composite	68		Furniture
+NeedPerk Housing Resolve - Frogs	68		Furniture
+NeedPerk Leisure Production	60	need:Leisure	Well-Rested Workers
+NewNewcomersBonus_Random	38		Crowded Caravan
+Newcomer Rate for Trade Routes	60	trade|scale	Economic Migration
+Night's Embrace	50		The Night's Embrace
+No Beaver Hostility	68	race:Beaver	Friends of the Forest
+Noria plant and harvest	50	farm	Rainpunk Noria
+Noxious Machinery - Water Remove and Spawn Cyst - impossible	50		Overflow
+Noxious Machinery - Water Remove and Spawn Cyst - normal	50		Overflow
+Oil +1	50	src:[Crafting] Oil	Heavy Press
+Oil +2	55	src:[Crafting] Oil	Heavy Press
+Oil +3	55	src:[Crafting] Oil	Heavy Press
+Oil +5	55	src:[Crafting] Oil	Heavy Press
+Oil 10pm	62	gain:[Crafting] Oil	Oil Delivery Line
+Oil 5pm	62	gain:[Crafting] Oil	Oil Delivery Line
+Ore Production Speed Boost 66	50		Metallurgic Proficiency
+Overexploitation	38	camp|scale	Overexploitation
+Pack of Building Materials +2	55	src:[Packs] Pack of Building Materials	Building Materials
+Pack of Crops +1	50	src:[Packs] Pack of Crops	Industrialized Farming
+Pack of Crops +2	55	src:[Packs] Pack of Crops	Industrialized Farming
+Pack of Crops +3	55	src:[Packs] Pack of Crops	Industrialized Farming
+Pack of Crops +4	55	src:[Packs] Pack of Crops	Industrialized Farming
+Pack of Crops +5	55	src:[Packs] Pack of Crops	Industrialized Farming
+Pack of Crops Worth More	50		Tight Packaging
+Pack of Provisions +2	55	src:[Packs] Pack of Provisions	Provisioner's Toolkit
+Pack of Trade Goods Worth More	50	trade	Value Added Tax
+Packs Production Speed Boost 33	60		Quick Deliveries
+Packs Production Speed Boost 66	60		Quick Deliveries
+Packs of Goods +1	84		Export Specialization
+Packs of Goods +2	84		Export Specialization
+PacksForResolveRep	60	trade	Export Contract
+Paper +1	50	src:[Needs] Scrolls	Advanced Press
+Paper +2	55	src:[Needs] Scrolls	Advanced Press
+Paper +3	55	src:[Needs] Scrolls	Advanced Press
+Paper +5	55	src:[Needs] Scrolls	Advanced Press
+Parts for Trade	68	gain:[Mat Processed] Parts|trade|scale	Free Samples
+Parts in Crude Workshop	50		Forge Trip Hammer
+Parts in Smithy	50		Forge Trip Hammer
+Paste +2	55	src:[Food Processed] Paste	Steel Grater
+Paste +3	55	src:[Food Processed] Paste	Steel Grater
+Paste +5	55	src:[Food Processed] Paste	Steel Grater
+Pickled Goods +1	50	src:[Food Processed] Pickled Goods	Pickle Jars
+Pickled Goods +2	55	src:[Food Processed] Pickled Goods	Pickle Jars
+Pickled Goods +3	55	src:[Food Processed] Pickled Goods	Pickle Jars
+Pickled Goods +5	55	src:[Food Processed] Pickled Goods	Pickle Jars
+Pickled goods 3pm	62	gain:[Food Processed] Pickled Goods	Pickled Goods Delivery Line
+Pickled goods 5pm	62	gain:[Food Processed] Pickled Goods	Pickled Goods Delivery Line
+Pie +1	50	src:[Food Processed] Pie	Bigger Ovens
+Pie +2	55	src:[Food Processed] Pie	Bigger Ovens
+Pie +3	55	src:[Food Processed] Pie	Bigger Ovens
+Pie +5	55	src:[Food Processed] Pie	Bigger Ovens
+Pie 3pm	62	gain:[Food Processed] Pie	Pie Delivery Line
+Pie 5pm	62	gain:[Food Processed] Pie	Pie Delivery Line
+Pipes +1	50	src:[Mat Processed] Pipe	Stamping Die
+Planks +1	50	src:[Mat Processed] Planks	Reinforced Saw Blades
+Planks +2	55	src:[Mat Processed] Planks	Reinforced Saw Blades
+Planks +3	55	src:[Mat Processed] Planks	Reinforced Saw Blades
+Planks +5	55	src:[Mat Processed] Planks	Reinforced Saw Blades
+Plant Fibre +1	50	src:[Mat Raw] Plant Fibre	Rich in Fiber
+Plant Fibre +2	55	src:[Mat Raw] Plant Fibre	Rich in Fiber
+Plant Fibre +3	55	src:[Mat Raw] Plant Fibre	Rich in Fiber
+Plant Fibre +5	55	src:[Mat Raw] Plant Fibre	Rich in Fiber
+Plantation +25	46	bld:Plantation	Large Baskets
+Plantation +50	46	bld:Plantation	Large Baskets
+Plantation -50	46	bld:Plantation	Reinforced Tools
+PlantingRate +10	38	farm	Seed Pouch
+PlantingRate +100	50	farm	Fertilizer
+PlantingRate +25	38	farm	Seed Pouch
+PlantingRate +30	50	farm	Fertilizer
+PlantingRate +40	50	farm	Fertilizer
+PlantingRate +5	38	farm	Seed Pouch
+PlantingRate +50	50	farm	Quick Planting
+PlantingRate +75	50	farm	Fertilizer
+Porridge +1	50	src:[Food Processed] Porridge	Puffed Grain
+Porridge +2	55	src:[Food Processed] Porridge	Puffed Grain
+Porridge +3	55	src:[Food Processed] Porridge	Puffed Grain
+Porridge +4	55	src:[Food Processed] Porridge	Puffed Grain
+Porridge +5	55	src:[Food Processed] Porridge	Puffed Grain
+Porridge Prod for water	50	src:[Water] Drizzle Water|scale	Filling Dish
+Pottery +1	50	src:[Vessel] Pottery	Rain-Powered Pottery Wheel
+Pottery +2	55	src:[Vessel] Pottery	Rain-Powered Pottery Wheel
+Pottery +3	55	src:[Vessel] Pottery	Rain-Powered Pottery Wheel
+Pottery +5	55	src:[Vessel] Pottery	Rain-Powered Pottery Wheel
+Pottery 5pm	62	gain:[Vessel] Pottery	Pottery Delivery Line
+Pottery for Glade	60	gain:[Vessel] Pottery|scale|glade	Archaeological Tools
+Prayers	60	need:Religion|impatience|scale	Prayers
+Prod Speed For Bat Specialization	60	race:Bat|scale	Steel Focus
+ProdSpeedForEducation	68	need:Education	Work Safety Guide
+Provisioner +50	38	bld:Provisioner	Reinforced Stoves
+Provisions for Glade	68	gain:[Packs] Pack of Provisions|scale|glade	Gathering Tools
+Queens Sailors	60	hostility|trade	Queen's Sailors
+Random Goods for Dearth	38	death|scale	Seized Inheritance
+RawDepositsCharges_10	60	camp	Rich Glades
+Rebelious Spirit	92		Rebellious Spirit
+Reed +1	50	src:[Mat Raw] Reeds	Leather Gloves
+Reed +2	55	src:[Mat Raw] Reeds	Leather Gloves
+Reed +3	55	src:[Mat Raw] Reeds	Leather Gloves
+Reed +5	55	src:[Mat Raw] Reeds	Leather Gloves
+Reeds 10pm	62	gain:[Mat Raw] Reeds	Reed Delivery Line
+Reeds 5pm	62	gain:[Mat Raw] Reeds	Reed Delivery Line
+Relic time reduction	84	glade	Firekeeper's Prayer
+Replace Rainpunk Engine - Composite	68	engine	Crystal Cathode
+Reputation from Trade	84	trade|scale	Trade Hub
+ReputationForLuxury	50	need:Leisure|scale	Ale and Hearty
+Resin +1	50	src:[Mat Raw] Resin	Resin Extractor
+Resin +2	55	src:[Mat Raw] Resin	Resin Extractor
+Resin +3	55	src:[Mat Raw] Resin	Resin Extractor
+Resin +5	55	src:[Mat Raw] Resin	Resin Extractor
+Resin 3pm	62	gain:[Mat Raw] Resin	Resin Delivery Line
+Resin 5pm	62	gain:[Mat Raw] Resin	Resin Delivery Line
+Resolve - Institution Resolve for Sales	76		The Guild's Welfare
+Resolve - Resolve for Standing	76		Friendly Relations
+Resolve - Resolve for chests	84		Prosperous Archaeology
+Resolve - Resolve for sales	84		Prosperous Settlement
+Resolve For Sales	84	trade|scale|glade	Prosperous Settlement
+Resolve Penalty for every 10 amber - impossible	50	scale	Robbed Dead
+Resolve Penalty for every 10 amber - normal	50	scale	Robbed Dead
+Resolve for Glade	76	scale	Woodcutter's Song
+Resolve for Glade - Resolve Bonus Effect	76		Woodcutter's Song
+Resolve for Impatience	92	death|scale	Rebellious Spirit
+Resolve for Reputation	76	scale	Long Live the Queen
+Resolve for Services	50		Converted Harmony Spirit Altar
+Resolve for Standing	76	trade|scale	Friendly Relations
+Resolve for Trees - Fishmen - impossible	50	scale	Creeping Fishmen
+Resolve for Trees - Fishmen - normal	50	scale	Creeping Fishmen
+Resolve for Wine Beavers	50	race:Beaver	Vineyard Town
+Resolve for chests	84	scale	Prosperous Archaeology
+Resolve for complex food	76	scale	Vitality
+Resolve for consumption	76		Generous Rations
+Resolve for started Route	76	impatience|trade|scale	Frequent Caravans
+Root for every glade	60	gain:[Food Raw] Roots|scale|glade	Grubbing Tools
+Roots +1	50	src:[Food Raw] Roots	Steel Penknives
+Roots +2	55	src:[Food Raw] Roots	Steel Penknives
+Roots +3	55	src:[Food Raw] Roots	Steel Penknives
+Roots +5	55	src:[Food Raw] Roots	Steel Penknives
+Roots 10pm	68	gain:[Food Raw] Roots	Root Delivery Line
+Roots 3pm	68	gain:[Food Raw] Roots	Root Delivery Line
+Roots 5pm	68	gain:[Food Raw] Roots	Root Delivery Line
+Rotting Wood Workplace	42		Rotting Wood
+Route Less Travel Time	60	trade	Stormwalker Training
+Route Less Travel Time 5	60	trade	Stormwalker Training
+Royal Guard Training	68	need:Brawling|trade	Royal Guard Training
+SE Berries +3	55	src:[Food Raw] Berries	Berry New Year
+SE Drizzle Water +3	55	src:[Water] Drizzle Water	Heavy Drops
+SE Fish +3	55	src:[Food Raw] Fish	Fish Flood
+SE Hot Springs	42		Hot Springs
+SE Leather +3	55	src:[Mat Raw] Leather	Shedding Season
+SE Low Engines Blight Rate	38	engine	Natural Filtration
+SE Meat +3	55	src:[Food Raw] Meat	Mating Season
+SE Mine in Storm	42		Horrors from Beneath
+SE Mushroom +3	55	src:[Food Raw] Mushrooms	Mushrooms After Rain
+SE Productive Mine	46		Exposed Resources
+SE Resolve for Water	68	engine|scale	Saturated Air
+SE Resolve for Water - Global Resolve Effect	68		Saturated Air
+SE Sparkdew +5	55	src:[Mat Raw] Sparkdew	Heavy Drops
+SE Spring Events	76	scale|glade	Aura of Peace
+SE Woodcutters Camp Extra Only +100 [Intensive Mutations]	46		Intensive Mutations
+Sacrifice Block during Corruption	92		Baptism of Fire
+Sacrifice Cost 3 Longer	38	scale	Fiery Wrath
+Sacrifice Cost 5 Longer	38	scale	Fiery Wrath
+Sacrifice Cost for Impatience	38	scale	Fiery Wrath
+Sacrifice Stack for Route	60	trade|scale	Firekeeper Letters
+Salt +1	50	src:[Crafting] Salt	Salt Pick
+SaveVillagersForAncientTablets	60		Escaping the Shadows
+Scales +1	50	src:[Mat Raw] Scales	Fish Scaler
+Scout +10	38	glade	Scout's Pack
+Scout +15	38	glade	Scout's Pack
+Scout +3	38	glade	Scout's Pack
+Scout +5	38	glade	Scout's Pack
+Sea Marrow +1	50	src:[Crafting] Sea Marrow	Fossil Leaching
+Sea Marrow +2	55	src:[Crafting] Sea Marrow	Fossil Leaching
+Sea Marrow +3	55	src:[Crafting] Sea Marrow	Fossil Leaching
+Sea Marrow +5	55	src:[Crafting] Sea Marrow	Fossil Leaching
+Sea Marrow 3pm	62	gain:[Crafting] Sea Marrow	Sea Marrow Delivery Line
+Sea Marrow 5pm	62	gain:[Crafting] Sea Marrow	Converted Fishmen Lighthouse
+Sea Marrow for Copper	50	src:[Metal] Copper Ore|gain:[Crafting] Sea Marrow|scale	Sunken Bones
+Shorter Storm -15	68		Storm Shield
+Skewers +1	50	src:[Food Processed] Skewers	Bigger Grill
+Skewers +2	55	src:[Food Processed] Skewers	Bigger Grill
+Skewers +3	55	src:[Food Processed] Skewers	Bigger Grill
+Skewers +5	55	src:[Food Processed] Skewers	Bigger Grill
+Skewers 3pm	62	gain:[Food Processed] Skewers	Skewers Delivery Line
+Skewers 5pm	62	gain:[Food Processed] Skewers	Skewers Delivery Line
+SmallFarm +100	46	bld:SmallFarm|farm	Reinforced Tools
+SmallFarm +100 Haunted	46	bld:Hallowed SmallFarm|farm	Reinforced Tools
+SmallFarm +150	46	bld:SmallFarm|farm	Reinforced Tools
+SmallFarm +150 Haunted	46	bld:Hallowed SmallFarm|farm	Reinforced Tools
+SmallFarm +25	46	bld:SmallFarm|farm	Old Ghran's Technique
+SmallFarm +25 Haunted	46	bld:Hallowed SmallFarm|farm	Old Ghran's Technique
+SmallFarm +50	46	bld:SmallFarm|farm	Farming Tools
+SmallFarm +50 Haunted	46	bld:Hallowed SmallFarm|farm	Farming Tools
+SmallFarm -50	46	bld:SmallFarm|farm	Reinforced Tools
+SmallFarm -50 Haunted	46	bld:Hallowed SmallFarm|farm	Reinforced Tools
+Smokehouse Speed +50	38	bld:Smokehouse	Flavour Enhancer
+Spider Tablets for Glades	60	gain:[Valuable] Ancient Tablet|scale|glade	Hidden Mystery
+Stone +1	50	src:[Mat Raw] Stone	Steel Pickaxes
+Stone +2	55	src:[Mat Raw] Stone	Steel Pickaxes
+Stone +3	55	src:[Mat Raw] Stone	Steel Pickaxes
+Stone +5	55	src:[Mat Raw] Stone	Steel Pickaxes
+Stone 10pm	62	gain:[Mat Raw] Stone	Stone Delivery Line
+Stone 3pm	62	gain:[Mat Raw] Stone	Stone Delivery Line
+Stone 5pm	62	gain:[Mat Raw] Stone	Stone Delivery Line
+Stone in Clay Pit	38		Steel Mattocks
+Stonecutters Camp +100	46	bld:Stonecutter's Camp	Reinforced Tools
+Stonecutters Camp +50	46	bld:Stonecutter's Camp	Reinforced Tools
+Storm Water +1	50	src:[Water] Storm Water	Rainwater Condenser
+Storm Water +2	55	src:[Water] Storm Water	Rainwater Condenser
+Storm Water +3	55	src:[Water] Storm Water	Rainwater Condenser
+Storm Water +4	55	src:[Water] Storm Water	Rainwater Condenser
+Storm Water +5	55	src:[Water] Storm Water	Rainwater Condenser
+Storm Water for Woodcutters	60	scale	Force of Nature
+Stormbird Egg - Additional Resolve in Storm	50		Stormbird's Cry
+Supplier +50	38	bld:Supplier	Reinforced Stoves
+Survivor Bonding	76		Survivor Bonding
+Survivor Bonding - Altar	76		Survivor Bonding
+Tablets for Events	68	gain:[Valuable] Ancient Tablet|scale|glade	Hidden Reward
+Tank Capacity - Child	38	scale	Makeshift Water Tank
+Tank Capacity - Trader	38	scale	Makeshift Water Tank
+Tea +1	50	src:[Needs] Tea	Tea Infuser
+Tea +2	55	src:[Needs] Tea	Tea Infuser
+Tea +3	55	src:[Needs] Tea	Tea Infuser
+Tea +5	55	src:[Needs] Tea	Tea Infuser
+Tea 3pm	62	gain:[Needs] Tea	Tea Delivery Line
+Tea 5pm	62	gain:[Needs] Tea	Tea Delivery Line
+Tools 2pm	62	gain:[Tools] Simple Tools	Tool Delivery Line
+Tools 4pm	62	gain:[Tools] Simple Tools	Tool Delivery Line
+Tools for Hostility	50		Forbidden Tools
+Tools for death	38	gain:[Tools] Simple Tools|death|scale	Bone Tools
+Tools for glade	68		Improvised Tools
+Trade Block for Production Speed	22	trade	Deserted Caravans
+Trade Pack in Brickyard	38		Trade Pack Instructions
+Trade Pack in Clothier	38		Trade Pack Instructions
+Trade Pack in Makeshift Post	38		Better Packaging
+Trade Route Speed for Packs	50	trade|scale	Full Stock
+Trade Routes Bonus Fuel	76	trade	Tightened Belt
+Trade routes for housing spots	50	trade|scale	Urban Planning
+Trader Interval +15	60	trade	Beneficial Agreement
+Trader Interval +25	60	trade	Trade Contract
+Trading Packs	60	trade	Trade Logs
+Training Gear +1	50	src:[Needs] Training Gear	Woodworking Tools
+Training Gear +2	55	src:[Needs] Training Gear	Woodworking Tools
+Training Gear +3	55	src:[Needs] Training Gear	Woodworking Tools
+Training Gear +5	55	src:[Needs] Training Gear	Woodworking Tools
+Training Gear 3pm	62	gain:[Needs] Training Gear	Training Gear Delivery Line
+Training Gear 5pm	62	gain:[Needs] Training Gear	Training Gear Delivery Line
+Trappers Camp +100	46	bld:Trapper's Camp	Reinforced Tools
+Trappers Camp +50	46	bld:Trapper's Camp	Reinforced Tools
+Vegetables +1	50	src:[Food Raw] Vegetables	Giant Vegetables
+Vegetables +2	55	src:[Food Raw] Vegetables	Giant Vegetables
+Vegetables +3	55	src:[Food Raw] Vegetables	Giant Vegetables
+Vegetables +5	55	src:[Food Raw] Vegetables	Giant Vegetables
+Vegetables 10pm	62	gain:[Food Raw] Vegetables	Vegetable Delivery Line
+Vegetables 3pm	62	gain:[Food Raw] Vegetables	Vegetable Delivery Line
+Vegetables 5pm	62	gain:[Food Raw] Vegetables	Vegetable Delivery Line
+Vegetables in Greenhouse	38		Moss Broccoli Seeds
+Villager for glade	68	scale|glade	Lost in the Wilds
+VillagerDeathEffectBlock	68	death	Hidden from the Queen
+VillagerSpeed10	60		Settlement Map
+VillagerSpeed15	60		Settlement Map
+VillagerSpeed30	60		Settlement Map
+Villagers For Corruption	50	scale	From the Shadows
+Vitality	76		Vitality
+Voice of the Forest	50	scale	Voice of the Forest
+Water Crit For Fishing	50	scale	Book of Water
+Waterskins +1	50	src:[Vessel] Waterskin	Advanced Leatherworking
+Waterskins +2	55	src:[Vessel] Waterskin	Advanced Leatherworking
+Waterskins +3	55	src:[Vessel] Waterskin	Advanced Leatherworking
+Waterskins +5	55	src:[Vessel] Waterskin	Advanced Leatherworking
+Waterskins 3pm	62	gain:[Vessel] Waterskin	Waterskin Delivery Line
+Waterskins 5pm	62	gain:[Vessel] Waterskin	Waterskin Delivery Line
+Waterskins for Leather	50		Reward_WaterskinsForLeather_Name
+Wildcard Pick Cornerstone	92		Smuggler's Visit
+Wildcard Pick Cursed	97		Summoned Smuggler (Stormforged)
+Wildcard Pick Trader	76		Contraband
+Wildcard for Death	38	death|scale	Scientific Agreement
+Wine +1	50	src:[Needs] Wine	Advanced Filters
+Wine +2	55	src:[Needs] Wine	Advanced Filters
+Wine +3	55	src:[Needs] Wine	Advanced Filters
+Wine +5	55	src:[Needs] Wine	Advanced Filters
+Wine 3pm	62	gain:[Needs] Wine	Wine Delivery Line
+Wine 5pm	62	gain:[Needs] Wine	Wine Delivery Line
+Wood +1	76	src:[Mat Raw] Wood	Steel Axes
+Wood +2	81	src:[Mat Raw] Wood	Steel Axes
+Wood +2 for insects	84	gain:[Food Raw] Insects	No Quality Control
+Wood +3	81	src:[Mat Raw] Wood	Steel Axes
+Woodcuters +10	38		Light Timber
+Woodcuters +15	38		Light Timber
+Woodcuters +5	38		Light Timber
+Woodcutters Camp +100	46		Woodcutter's Tools
+Woodcutters Camp +50	46		Reinforced Tools
+Woodcutters Prayer	76	lose:fuel	Woodcutter's Prayer
+Woodcutting For Fuel	38		Sloppy Woodcutting
+Woodcutting speed for water	50	engine|scale	Driving Water
+Workers carry more for Tablets	38	scale	Ancient Strength
+Working Speed For Small Glade	60	glade	Farsight
+Working Time for Tablets	60	scale|glade	Carved in Stone
+Working time for firekeeper	76	scale|glade	Prayer Book
+Worse Storms Hook - Permanent	50		Violent Dusk
+Worse Storms for Hostility	50	scale	Growing Darkness
+Worse Storms for Hostility - Permanent	50	scale	Violent Dusk
+Worse Storms for Hostility Working	50	scale	Growing Darkness
+[Altar] Alarm Bells	58	scale	Alarm Bells (Stormforged)
+[Altar] AncientGate_Hardships	84		Survivor Bonding (Stormforged)
+[Altar] Back To Nature	68	farm	Back to Nature (Stormforged)
+[Altar] Blood Price	46	gain:[Valuable] Amber|death|scale	Blood Price Contract (Stormforged)
+[Altar] Cannibalism	46	gain:[Food Raw] Meat|death|scale	Cannibalism (Stormforged)
+[Altar] Construction cost for nodes	84		Cheap Construction (Stormforged)
+[Altar] Cornerstone Reroll each year	58		Forsaken Seal (Stormforged)
+[Altar] Exploring Expedition	97	scale	Exploration Expedition (Stormforged)
+[Altar] Exploring Expedition - Resolve Bonus Effect	97		Exploration Expedition (Stormforged)
+[Altar] Extra Trader Merch	58	trade	Guild Catalogue (Stormforged)
+[Altar] Farming -25 for Wood +1	84		Rooty Ground (Stormforged)
+[Altar] Fedora Hat	84		Old Fedora Hat (Stormforged)
+[Altar] Food Production For Engines	68	scale	Cooking Steam (Stormforged)
+[Altar] Forge Trip Hammer	58	bld:Smithy	Forge Trip Hammer (Stormforged)
+[Altar] Fuel Recipes Rate	58		Advanced Fuel (Stormforged)
+[Altar] FuelConsumption -25	84		Secret Firekeeper Techniques (Stormforged)
+[Altar] Hidden From The Queen	76	death	Hidden from the Queen (Stormforged)
+[Altar] Houses +1 for Break Time	76		Crowded Houses (Stormforged)
+[Altar] Hubs for newcomer goods	76	scale	Generous Gifts (Stormforged)
+[Altar] HunterGatherers	76	camp	Hunter-Gatherers (Stormforged)
+[Altar] Insect for tree	76	gain:[Food Raw] Insects|scale	Woodpecker Technique (Stormforged)
+[Altar] Insect for tree - child	76	gain:[Food Raw] Insects|scale	Woodpecker Technique (Stormforged)
+[Altar] Killed for GladeInfo	92	glade	Ancient Pact (Stormforged)
+[Altar] LessHostilityPerWoodcutter	76	hostility	Flame Amulets (Stormforged)
+[Altar] Lower Hostility For Religion	76	need:Religion|hostility	Firelink Ritual (Stormforged)
+[Altar] Metal Production Speed Boost	58		Metallurgic Proficiency (Stormforged)
+[Altar] Mists Piercers	97	glade	Mist Piercers (Stormforged)
+[Altar] More Amber from Routes	76	trade	Trade Negotiations (Stormforged)
+[Altar] Mushrooms in Farms	58	farm	Mushroom Seedlings (Stormforged)
+[Altar] NewNewcomersBonus_Random	46		Crowded Caravan (Stormforged)
+[Altar] Overexploitation	46	camp	Overexploitation (Stormforged)
+[Altar] Pack of Building Materials Worth More	58	trade	Value Added Tax (Stormforged)
+[Altar] Pack of Crops Worth More	58	trade	Value Added Tax (Stormforged)
+[Altar] Pack of Luxury Goods Worth More	58	trade	Value Added Tax (Stormforged)
+[Altar] Pack of Provisions Worth More	58	trade	Value Added Tax (Stormforged)
+[Altar] Pack of Trade Goods Worth More	58	trade	Value Added Tax (Stormforged)
+[Altar] Pack of Trade Goods Worth More - Composite	58	trade	Value Added Tax (Stormforged)
+[Altar] Packs of Goods +1	92		Export Specialization (Stormforged)
+[Altar] PacksForResolveRep	68	trade	Export Contract (Stormforged)
+[Altar] Relic time reduction	92	glade	Firekeeper's Prayer (Stormforged)
+[Altar] Replace Rainpunk Engine - Composite	76	engine	Crystal Cathode (Stormforged)
+[Altar] Resolve for Impatience	97	scale	Rebellious Spirit (Stormforged)
+[Altar] Resolve for consumption	84		Generous Rations (Stormforged)
+[Altar] Route Less Travel Time	68	trade	Stormwalker Training (Stormforged)
+[Altar] Royal Guard Training	76	need:Brawling	Royal Guard Training (Stormforged)
+[Altar] Storm Water for Woodcutters	68	scale	Force of Nature (Stormforged)
+[Altar] Tablets for Events	76	gain:[Valuable] Ancient Tablet|scale|glade	Hidden Reward (Stormforged)
+[Altar] Tools for death	46	gain:[Tools] Simple Tools|death|scale	Bone Tools (Stormforged)
+[Altar] Tools for glade	76		Improvised Tools (Stormforged)
+[Altar] Trade Block for Production Speed	30		Deserted Caravans (Stormforged)
+[Altar] Trade Routes Bonus Fuel	84	trade	Tightened Belt (Stormforged)
+[Altar] Trade Routes for housing spots	58	trade|scale	Urban Planning (Stormforged)
+[Altar] Trading Packs	68	trade	Trade Logs (Stormforged)
+[Altar] Villager for glade	76	scale|glade	Lost in the Wilds (Stormforged)
+[Altar] Wood +2 for insects	92	gain:[Food Raw] Insects	No Quality Control (Stormforged)
+[Altar] Working time for firekeeper	84	scale|glade	Prayer Book (Stormforged)
+[BIOME] Carts For Using Ore	60	scale	Royal Mining Operation
+[BIOME] Faster Trade For Goods Sold	68	trade|scale	Resource Hub
+[BIOME] Marshlands Camps Speed	60	camp|scale	Gathering Knowledge
+[BT] Global Production Rate	50		Song of Haste
+[BT] Hearth Bonus HP	50		Miracle of Strength
+[BT] Increased farm production	50	farm	Chest of Farming Tools
+[BT] Lower Hostility	50	hostility	Miracle of Peace
+[BT] Relic Working TIme	50	glade	Miracle of Agility
+[BT] Slower Leaving	50		Song of Hope
+[BT] Trade Routes Bonus	50	trade	Song of Prosperity
+[Biome] Farms Extra Production For Fertilizer	50	farm|scale	Farmer's Pride
+[Biome] Poro Fertilizer Production	50	farm	Fertilizer
+[Biome] Trade Routes Faster	60	trade	Stormwalker Training
+[Diff] Lower Food Consumption	68		Settler's Luck
+[Embark] Cornerstone Reroll +3	50		Royal Permit
+[FA] Gatherers Prod +100	50	camp	Gift of Gathering
+[FA] Hearth Bonus HP	50		Prayer of Perseverance
+[FA] Lower Hostility	50	hostility	Prayer of Protection
+[FA] Relic Working Time	50	glade	Prayer of Courage
+[Mod] Amber Payment	50	scale	Royal Tax
+[Mod] Cysts Spawn	50		Blight Swarm
+[Mod] Exploration Tax	50		Land Tax
+[Mod] Exploration Tax - small	50		Land Tax
+[Mod] Gathering Storm	50		Gathering Storm
+[Mod] Guilds Disfavor	50	impatience|scale	Guild's Disfavor
+[Mod] Human Influx	52	race:Human	Human Influx
+[Mod] Land of Greed	50	impatience|trade	Land of Greed
+[Mod] Ominous Presence	50	death|scale	Ominous Presence
+[PerkCrafter] Jerky +1	50	src:[Food Processed] Jerky	Bigger Barrels
+[PerkCrafter] Jerky +2	55	src:[Food Processed] Jerky	Bigger Barrels
+[PerkCrafter] Jerky and Skewers +2 - child (skewers)	55	src:[Food Processed] Skewers	Bigger Barrels
+[PerkCrafter] Porridge +1	50	src:[Food Processed] Porridge	Bigger Barrels
+[PerkCrafter] Porridge +2	55	src:[Food Processed] Porridge	Bigger Barrels
+[PerkCrafter] Porridge and Paste +2 - child (porridge)	55	src:[Food Processed] Paste	Bigger Barrels
+[PerkCrafter] Wine +1	50	src:[Needs] Wine	Bigger Barrels
+[PerkCrafter] Wine +2	55	src:[Needs] Wine	Bigger Barrels
+[PerkCrafter] Wine and Ale +2 - child (ale)	55	src:[Needs] Ale	Bigger Barrels
+[R] Bats Resolve For Deaths	60	race:Bat|death|scale	Dedication
+[T] Ale 5pm	62	gain:[Needs] Ale	Ale Delivery Line
+[T] Barrels 5pm	62	gain:[Vessel] Barrels	Barrel Delivery Line
+[T] Jerky +5	55	src:[Food Processed] Jerky	Salted Jerky
+[T] Meat +2	55	src:[Food Raw] Meat	Nets
+[T] Oil 5pm	62	gain:[Crafting] Oil	Oil Delivery Line
+[U][BP] Global - Cyst Generation Rate - Parent	50	engine|scale	Manned Lookout
+[U][B] Bats Houses Unique Bonus	50	gain:[Metal] Copper Bar|race:Bat|scale	Repair Station
+[U][B] Beaver Houses Unique Bonus	50	race:Beaver|trade|scale	Writing Desk
+[U][B] Fox Houses Unique Bonus	50	race:Foxes|scale|glade	Lichen
+[U][B] Frog House Bonus - Building Mat Crit	50	race:Frog|scale	Workbench
+[U][B] Frog House Bonus - Building Mat Speed	50	race:Frog|scale	Drafting Table
+[U][B] Frog House Bonus - More Resolve From Rainpunk	50	engine|scale	Water Pipeline
+[U][B] Frog House Bonus - Newcomer Bonus	50	race:Frog|scale	Atrium
+[U][B] Frog House Bonus - Packs Each Year	50	gain:[Packs] Pack of Building Materials|race:Frog|scale	Storage Room
+[U][B] Frog House Bonus - Packs Each Year - Child	50		Storage Room
+[U][B] Harpy Houses Unique Bonus	50	race:Harpy	Canopy
+[U][B] Human Houses Unique Bonus	50	race:Human|farm|scale	Toolshed
+[U][B] Lizard Houses Unique Bonus	50	race:Lizard|scale	Cellar

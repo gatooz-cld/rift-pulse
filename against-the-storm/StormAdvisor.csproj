@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>StormAdvisor</AssemblyName>
+    <RootNamespace>StormAdvisor</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>none</DebugType>
+    <!-- Dossier contenant BepInEx.dll (BepInEx 5). Exemple : dotnet build -c Release -p:BepInExCore="C:\...\BepInEx\core" -->
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(MSBuildThisFileDirectory)lib</BepInExCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="data/*.tsv" />
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
+    <Reference Include="$(BepInExCore)/BepInEx.dll" Private="false" />
+  </ItemGroup>
+</Project>

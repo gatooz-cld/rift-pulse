@@ -1,0 +1,226 @@
+# batiment	produit	etoiles	ingredients (; = emplacements, , = au choix)
+Advanced Rain Catcher	[Water] Clearance Water	2	
+Advanced Rain Catcher	[Water] Drizzle Water	2	
+Advanced Rain Catcher	[Water] Storm Water	2	
+Alchemist Hut	[Metal] Crystalized Dew	2	[Food Raw] Herbs,[Food Raw] Insects,[Mat Raw] Resin,[Food Raw] Vegetables,[Mat Raw] Algae;[Mat Raw] Stone,[Mat Raw] Clay,[Crafting] Salt;[Water] Storm Water,[Water] Clearance Water,[Water] Drizzle Water
+Alchemist Hut	[Needs] Tea	2	[Food Raw] Herbs,[Crafting] Dye,[Mat Raw] Resin,[Food Raw] Mushrooms,[Food Raw] Roots;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Alchemist Hut	[Needs] Wine	2	[Food Raw] Berries,[Food Raw] Mushrooms,[Mat Raw] Reeds;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Apothecary	[Crafting] Dye	2	[Food Raw] Insects,[Food Raw] Berries,[Metal] Copper Ore,[Mat Raw] Scales,[Crafting] Coal
+Apothecary	[Food Processed] Jerky	2	[Food Raw] Insects,[Food Raw] Meat;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Salt,[Crafting] Coal,[Crafting] Sea Marrow
+Apothecary	[Needs] Tea	2	[Food Raw] Herbs,[Crafting] Dye,[Mat Raw] Resin,[Food Raw] Mushrooms,[Food Raw] Roots;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Artisan	[Needs] Coats	2	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Artisan	[Needs] Scrolls	2	[Mat Raw] Leather,[Mat Raw] Plant Fibre,[Mat Raw] Wood;[Crafting] Dye,[Needs] Wine
+Artisan	[Vessel] Barrels	2	[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks
+Bakery	[Food Processed] Biscuits	2	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Roots,[Food Raw] Eggs,[Crafting] Salt
+Bakery	[Food Processed] Pie	2	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Meat,[Food Raw] Insects,[Food Raw] Berries,[Food Raw] Fish
+Bakery	[Vessel] Pottery	2	[Mat Raw] Clay;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Beanery	[Food Processed] Pickled Goods	1	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Beanery	[Food Processed] Porridge	3	[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Herbs,[Food Raw] Fish;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Beanery	[Metal] Crystalized Dew	1	[Food Raw] Herbs,[Food Raw] Insects,[Mat Raw] Resin,[Food Raw] Vegetables,[Mat Raw] Algae;[Mat Raw] Stone,[Mat Raw] Clay,[Crafting] Salt;[Water] Storm Water,[Water] Clearance Water,[Water] Drizzle Water
+Brewery	[Food Processed] Porridge	2	[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Herbs,[Food Raw] Fish;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Brewery	[Needs] Ale	3	[Food Raw] Grain,[Food Raw] Roots;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Brewery	[Packs] Pack of Crops	1	[Food Raw] Roots,[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms
+Brick Oven	[Crafting] Coal	1	[Mat Raw] Wood,[Mat Raw] Algae
+Brick Oven	[Food Processed] Biscuits	3	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Roots,[Food Raw] Eggs,[Crafting] Salt
+Brick Oven	[Needs] Incense	2	[Food Raw] Herbs,[Food Raw] Roots,[Food Raw] Insects,[Mat Raw] Scales,[Crafting] Salt,[Mat Raw] Resin;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Brickyard	[Mat Processed] Bricks	3	[Mat Raw] Clay,[Mat Raw] Stone
+Brickyard	[Metal] Crystalized Dew	1	[Food Raw] Herbs,[Food Raw] Insects,[Mat Raw] Resin,[Food Raw] Vegetables,[Mat Raw] Algae;[Mat Raw] Stone,[Mat Raw] Clay,[Crafting] Salt;[Water] Storm Water,[Water] Clearance Water,[Water] Drizzle Water
+Brickyard	[Vessel] Pottery	2	[Mat Raw] Clay;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Brineworks	[Crafting] Salt	2	
+Brineworks	[Food Raw] Insects	1	
+Butcher	[Crafting] Oil	2	[Food Raw] Grain,[Food Raw] Meat,[Food Raw] Vegetables,[Mat Raw] Plant Fibre,[Food Raw] Fish
+Butcher	[Food Processed] Jerky	2	[Food Raw] Insects,[Food Raw] Meat;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Salt,[Crafting] Coal,[Crafting] Sea Marrow
+Butcher	[Food Processed] Skewers	2	[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Mushrooms,[Food Raw] Fish,[Food Processed] Jerky;[Food Raw] Vegetables,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs
+Cannery	[Food Processed] Biscuits	1	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Roots,[Food Raw] Eggs,[Crafting] Salt
+Cannery	[Food Processed] Paste	3	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Cannery	[Needs] Wine	2	[Food Raw] Berries,[Food Raw] Mushrooms,[Mat Raw] Reeds;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Carpenter	[Mat Processed] Planks	2	[Mat Raw] Wood
+Carpenter	[Packs] Pack of Luxury Goods	2	[Needs] Wine,[Needs] Training Gear,[Needs] Incense,[Needs] Scrolls,[Needs] Ale,[Needs] Tea
+Carpenter	[Tools] Simple Tools	2	[Mat Raw] Wood,[Mat Processed] Planks;[Metal] Copper Bar,[Metal] Crystalized Dew
+Cellar	[Food Processed] Pickled Goods	2	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Cellar	[Needs] Wine	3	[Food Raw] Berries,[Food Raw] Mushrooms,[Mat Raw] Reeds;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Cellar	[Packs] Pack of Provisions	1	[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Eggs,[Food Raw] Fish
+Clay Pit Workshop	[Mat Raw] Clay	2	[Water] Clearance Water
+Clay Pit Workshop	[Mat Raw] Reeds	2	[Water] Clearance Water
+Clay Pit Workshop	[Mat Raw] Resin	2	[Water] Clearance Water
+Clothier	[Needs] Coats	3	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Clothier	[Packs] Pack of Building Materials	2	[Mat Processed] Planks,[Mat Processed] Fabric,[Mat Processed] Bricks,[Metal] Copper Ore
+Clothier	[Vessel] Waterskin	1	[Mat Raw] Leather,[Mat Raw] Scales;[Crafting] Oil,[Food Raw] Meat,[Crafting] Salt
+Cobbler	[Crafting] Dye	1	[Food Raw] Insects,[Food Raw] Berries,[Metal] Copper Ore,[Mat Raw] Scales,[Crafting] Coal
+Cobbler	[Needs] Boots	3	[Mat Raw] Leather,[Mat Raw] Scales
+Cobbler	[Packs] Pack of Building Materials	2	[Mat Processed] Planks,[Mat Processed] Fabric,[Mat Processed] Bricks,[Metal] Copper Ore
+Cookhouse	[Food Processed] Biscuits	2	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Roots,[Food Raw] Eggs,[Crafting] Salt
+Cookhouse	[Food Processed] Porridge	2	[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Herbs,[Food Raw] Fish;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Cookhouse	[Food Processed] Skewers	2	[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Mushrooms,[Food Raw] Fish,[Food Processed] Jerky;[Food Raw] Vegetables,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs
+Cooperage	[Needs] Coats	2	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Cooperage	[Packs] Pack of Luxury Goods	1	[Needs] Wine,[Needs] Training Gear,[Needs] Incense,[Needs] Scrolls,[Needs] Ale,[Needs] Tea
+Cooperage	[Vessel] Barrels	3	[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks
+Crude Workstation	[Mat Processed] Bricks	0	[Mat Raw] Clay,[Mat Raw] Stone
+Crude Workstation	[Mat Processed] Fabric	0	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae
+Crude Workstation	[Mat Processed] Pipe	0	[Metal] Copper Bar,[Metal] Crystalized Dew
+Crude Workstation	[Mat Processed] Planks	0	[Mat Raw] Wood
+Distillery	[Food Processed] Pickled Goods	2	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Distillery	[Needs] Ale	2	[Food Raw] Grain,[Food Raw] Roots;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Distillery	[Needs] Incense	2	[Food Raw] Herbs,[Food Raw] Roots,[Food Raw] Insects,[Mat Raw] Scales,[Crafting] Salt,[Mat Raw] Resin;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Druid	[Crafting] Oil	3	[Food Raw] Grain,[Food Raw] Meat,[Food Raw] Vegetables,[Mat Raw] Plant Fibre,[Food Raw] Fish
+Druid	[Needs] Coats	1	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Druid	[Needs] Tea	2	[Food Raw] Herbs,[Crafting] Dye,[Mat Raw] Resin,[Food Raw] Mushrooms,[Food Raw] Roots;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Field Kitchen	[Food Processed] Biscuits	0	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Roots,[Food Raw] Eggs,[Crafting] Salt
+Field Kitchen	[Food Processed] Paste	0	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Field Kitchen	[Food Processed] Pickled Goods	0	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Field Kitchen	[Food Processed] Skewers	0	[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Mushrooms,[Food Raw] Fish,[Food Processed] Jerky;[Food Raw] Vegetables,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs
+Finesmith	[Tools] Simple Tools	3	[Mat Raw] Wood,[Mat Processed] Planks;[Metal] Copper Bar,[Metal] Crystalized Dew
+Finesmith	[Valuable] Amber	3	[Mat Raw] Resin;[Water] Clearance Water,[Crafting] Oil
+Fishing Hut	[Food Raw] Fish	2	
+Fishing Hut	[Mat Raw] Algae	2	
+Fishing Hut	[Mat Raw] Scales	2	
+Flawless Brewery	[Food Processed] Porridge	3	[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Herbs,[Food Raw] Fish;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Flawless Brewery	[Needs] Ale	3	[Food Raw] Grain,[Food Raw] Roots;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Flawless Brewery	[Packs] Pack of Crops	3	[Food Raw] Roots,[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms
+Flawless Cellar	[Food Processed] Pickled Goods	3	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Flawless Cellar	[Needs] Wine	3	[Food Raw] Berries,[Food Raw] Mushrooms,[Mat Raw] Reeds;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Flawless Cellar	[Packs] Pack of Provisions	3	[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Eggs,[Food Raw] Fish
+Flawless Cooperage	[Needs] Coats	3	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Flawless Cooperage	[Packs] Pack of Luxury Goods	3	[Needs] Wine,[Needs] Training Gear,[Needs] Incense,[Needs] Scrolls,[Needs] Ale,[Needs] Tea
+Flawless Cooperage	[Vessel] Barrels	3	[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks
+Flawless Druid	[Crafting] Oil	3	[Food Raw] Grain,[Food Raw] Meat,[Food Raw] Vegetables,[Mat Raw] Plant Fibre,[Food Raw] Fish
+Flawless Druid	[Needs] Coats	3	[Mat Processed] Fabric,[Mat Raw] Leather;[Crafting] Dye,[Mat Raw] Resin
+Flawless Druid	[Needs] Tea	3	[Food Raw] Herbs,[Crafting] Dye,[Mat Raw] Resin,[Food Raw] Mushrooms,[Food Raw] Roots;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Flawless Leatherworks	[Needs] Boots	3	[Mat Raw] Leather,[Mat Raw] Scales
+Flawless Leatherworks	[Needs] Training Gear	3	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Flawless Leatherworks	[Vessel] Waterskin	3	[Mat Raw] Leather,[Mat Raw] Scales;[Crafting] Oil,[Food Raw] Meat,[Crafting] Salt
+Flawless Rain Mill	[Crafting] Flour	3	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Flawless Rain Mill	[Food Processed] Paste	3	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Flawless Rain Mill	[Needs] Scrolls	3	[Mat Raw] Leather,[Mat Raw] Plant Fibre,[Mat Raw] Wood;[Crafting] Dye,[Needs] Wine
+Flawless Smelter	[Food Processed] Pie	3	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Meat,[Food Raw] Insects,[Food Raw] Berries,[Food Raw] Fish
+Flawless Smelter	[Metal] Copper Bar	3	[Metal] Copper Ore,[Mat Raw] Scales;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Flawless Smelter	[Needs] Training Gear	3	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Forager's Camp	[Food Raw] Grain	2	
+Forager's Camp	[Food Raw] Roots	2	
+Forager's Camp	[Food Raw] Vegetables	2	
+Furnace	[Food Processed] Pie	2	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Meat,[Food Raw] Insects,[Food Raw] Berries,[Food Raw] Fish
+Furnace	[Food Processed] Skewers	2	[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Mushrooms,[Food Raw] Fish,[Food Processed] Jerky;[Food Raw] Vegetables,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs
+Furnace	[Metal] Copper Bar	2	[Metal] Copper Ore,[Mat Raw] Scales;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Granary	[Food Processed] Pickled Goods	2	[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Granary	[Mat Processed] Fabric	2	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae
+Granary	[Packs] Pack of Crops	2	[Food Raw] Roots,[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms
+Greenhouse Workshop	[Food Raw] Herbs	2	[Water] Drizzle Water
+Greenhouse Workshop	[Food Raw] Mushrooms	2	[Water] Drizzle Water
+Grill	[Food Processed] Paste	2	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Grill	[Food Processed] Skewers	3	[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Mushrooms,[Food Raw] Fish,[Food Processed] Jerky;[Food Raw] Vegetables,[Food Raw] Roots,[Food Raw] Berries,[Food Raw] Eggs
+Grill	[Metal] Copper Bar	1	[Metal] Copper Ore,[Mat Raw] Scales;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Grove	[Mat Raw] Resin	2	
+Grove	[Metal] Crystalized Dew	2	
+Hallowed Herb Garden	[Food Raw] Herbs	3	
+Hallowed Herb Garden	[Food Raw] Roots	3	
+Hallowed SmallFarm	[Food Raw] Grain	3	
+Hallowed SmallFarm	[Food Raw] Vegetables	3	
+Harvester Camp	[Mat Raw] Leather	2	
+Harvester Camp	[Mat Raw] Plant Fibre	2	
+Harvester Camp	[Mat Raw] Reeds	2	
+Herb Garden	[Food Raw] Herbs	2	
+Herb Garden	[Food Raw] Roots	1	
+Herbalist's Camp	[Food Raw] Berries	2	
+Herbalist's Camp	[Food Raw] Herbs	2	
+Herbalist's Camp	[Food Raw] Mushrooms	2	
+Homestead	[Food Raw] Grain	3	
+Homestead	[Food Raw] Mushrooms	2	
+Homestead	[Food Raw] Vegetables	2	
+Homestead	[Mat Raw] Plant Fibre	3	
+Kiln	[Crafting] Coal	3	[Mat Raw] Wood,[Mat Raw] Algae
+Kiln	[Food Processed] Jerky	1	[Food Raw] Insects,[Food Raw] Meat;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Salt,[Crafting] Coal,[Crafting] Sea Marrow
+Kiln	[Mat Processed] Bricks	1	[Mat Raw] Clay,[Mat Raw] Stone
+Leatherworks	[Needs] Boots	2	[Mat Raw] Leather,[Mat Raw] Scales
+Leatherworks	[Needs] Training Gear	1	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Leatherworks	[Vessel] Waterskin	3	[Mat Raw] Leather,[Mat Raw] Scales;[Crafting] Oil,[Food Raw] Meat,[Crafting] Salt
+Lumbermill	[Mat Processed] Planks	3	[Mat Raw] Wood
+Lumbermill	[Needs] Scrolls	1	[Mat Raw] Leather,[Mat Raw] Plant Fibre,[Mat Raw] Wood;[Crafting] Dye,[Needs] Wine
+Lumbermill	[Packs] Pack of Trade Goods	1	[Crafting] Dye,[Crafting] Oil,[Crafting] Flour,[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Makeshift Post	[Packs] Pack of Building Materials	0	[Mat Processed] Planks,[Mat Processed] Fabric,[Mat Processed] Bricks,[Metal] Copper Ore
+Makeshift Post	[Packs] Pack of Crops	0	[Food Raw] Roots,[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms
+Makeshift Post	[Packs] Pack of Provisions	0	[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Eggs,[Food Raw] Fish
+Manufactory	[Crafting] Dye	2	[Food Raw] Insects,[Food Raw] Berries,[Metal] Copper Ore,[Mat Raw] Scales,[Crafting] Coal
+Manufactory	[Mat Processed] Fabric	2	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae
+Manufactory	[Vessel] Barrels	2	[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks
+Mine	[Crafting] Coal	2	
+Mine	[Crafting] Salt	2	
+Mine	[Metal] Copper Ore	2	
+Pantry	[Food Processed] Pie	2	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Meat,[Food Raw] Insects,[Food Raw] Berries,[Food Raw] Fish
+Pantry	[Food Processed] Porridge	2	[Food Raw] Grain,[Food Raw] Vegetables,[Food Raw] Mushrooms,[Food Raw] Herbs,[Food Raw] Fish;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Pantry	[Packs] Pack of Luxury Goods	2	[Needs] Wine,[Needs] Training Gear,[Needs] Incense,[Needs] Scrolls,[Needs] Ale,[Needs] Tea
+Plantation	[Food Raw] Berries	2	
+Plantation	[Mat Raw] Plant Fibre	2	
+Press	[Crafting] Flour	1	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Press	[Crafting] Oil	3	[Food Raw] Grain,[Food Raw] Meat,[Food Raw] Vegetables,[Mat Raw] Plant Fibre,[Food Raw] Fish
+Press	[Food Processed] Paste	1	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Primitive Fishing Hut	[Food Raw] Fish	1	
+Primitive Fishing Hut	[Mat Raw] Algae	1	
+Primitive Fishing Hut	[Mat Raw] Scales	1	
+Primitive Forager's Camp	[Food Raw] Grain	1	
+Primitive Forager's Camp	[Food Raw] Roots	1	
+Primitive Forager's Camp	[Food Raw] Vegetables	1	
+Primitive Herbalist's Camp	[Food Raw] Berries	1	
+Primitive Herbalist's Camp	[Food Raw] Herbs	1	
+Primitive Herbalist's Camp	[Food Raw] Mushrooms	1	
+Primitive Trapper's Camp	[Food Raw] Eggs	1	
+Primitive Trapper's Camp	[Food Raw] Insects	1	
+Primitive Trapper's Camp	[Food Raw] Meat	1	
+Provisioner	[Crafting] Flour	2	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Provisioner	[Packs] Pack of Provisions	2	[Food Raw] Herbs,[Food Raw] Berries,[Food Raw] Insects,[Food Raw] Meat,[Food Raw] Eggs,[Food Raw] Fish
+Provisioner	[Vessel] Barrels	2	[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks
+Rain Catcher	[Water] Clearance Water	1	
+Rain Catcher	[Water] Drizzle Water	1	
+Rain Catcher	[Water] Storm Water	1	
+Rain Mill	[Crafting] Flour	3	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Rain Mill	[Food Processed] Paste	1	[Crafting] Dye,[Crafting] Salt;[Food Raw] Eggs,[Food Raw] Fish,[Food Raw] Meat
+Rain Mill	[Needs] Scrolls	1	[Mat Raw] Leather,[Mat Raw] Plant Fibre,[Mat Raw] Wood;[Crafting] Dye,[Needs] Wine
+Rainpunk Foundry	Hearth Parts	3	[Crafting] Coal,[Crafting] Sea Marrow,[Crafting] Oil,[Mat Raw] Wood;[Vessel] Pottery,[Vessel] Waterskin,[Vessel] Barrels;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water
+Rainpunk Foundry	[Mat Processed] Parts	3	[Metal] Copper Bar,[Metal] Crystalized Dew;[Crafting] Coal,[Crafting] Sea Marrow,[Crafting] Oil,[Mat Raw] Wood
+Ranch	[Food Raw] Eggs	1	[Food Raw] Grain,[Food Raw] Insects,[Mat Raw] Reeds,[Food Raw] Berries
+Ranch	[Food Raw] Meat	1	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae,[Food Raw] Grain,[Food Raw] Vegetables
+Ranch	[Mat Raw] Leather	1	[Mat Raw] Algae,[Mat Raw] Reeds,[Food Raw] Grain,[Food Raw] Vegetables
+Scribe	[Needs] Ale	1	[Food Raw] Grain,[Food Raw] Roots;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Scribe	[Needs] Scrolls	3	[Mat Raw] Leather,[Mat Raw] Plant Fibre,[Mat Raw] Wood;[Crafting] Dye,[Needs] Wine
+Scribe	[Packs] Pack of Trade Goods	2	[Crafting] Dye,[Crafting] Oil,[Crafting] Flour,[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+SmallFarm	[Food Raw] Grain	2	
+SmallFarm	[Food Raw] Vegetables	1	
+Smelter	[Food Processed] Pie	1	[Crafting] Flour;[Food Raw] Herbs,[Food Raw] Meat,[Food Raw] Insects,[Food Raw] Berries,[Food Raw] Fish
+Smelter	[Metal] Copper Bar	3	[Metal] Copper Ore,[Mat Raw] Scales;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Smelter	[Needs] Training Gear	2	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Smithy	[Mat Processed] Pipe	2	[Metal] Copper Bar,[Metal] Crystalized Dew
+Smithy	[Packs] Pack of Trade Goods	2	[Crafting] Dye,[Crafting] Oil,[Crafting] Flour,[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Smithy	[Tools] Simple Tools	2	[Mat Raw] Wood,[Mat Processed] Planks;[Metal] Copper Bar,[Metal] Crystalized Dew
+Smokehouse	[Food Processed] Jerky	3	[Food Raw] Insects,[Food Raw] Meat;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Salt,[Crafting] Coal,[Crafting] Sea Marrow
+Smokehouse	[Needs] Incense	1	[Food Raw] Herbs,[Food Raw] Roots,[Food Raw] Insects,[Mat Raw] Scales,[Crafting] Salt,[Mat Raw] Resin;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Smokehouse	[Vessel] Pottery	1	[Mat Raw] Clay;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Stamping Mill	[Crafting] Flour	2	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Stamping Mill	[Mat Processed] Bricks	2	[Mat Raw] Clay,[Mat Raw] Stone
+Stamping Mill	[Metal] Copper Bar	2	[Metal] Copper Ore,[Mat Raw] Scales;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Stonecutter's Camp	[Crafting] Sea Marrow	2	
+Stonecutter's Camp	[Mat Raw] Clay	2	
+Stonecutter's Camp	[Mat Raw] Stone	2	
+Supplier	[Crafting] Flour	2	[Food Raw] Grain,[Food Raw] Mushrooms,[Food Raw] Roots,[Mat Raw] Algae
+Supplier	[Mat Processed] Planks	2	[Mat Raw] Wood
+Supplier	[Vessel] Waterskin	2	[Mat Raw] Leather,[Mat Raw] Scales;[Crafting] Oil,[Food Raw] Meat,[Crafting] Salt
+Tea House	[Needs] Incense	2	[Food Raw] Herbs,[Food Raw] Roots,[Food Raw] Insects,[Mat Raw] Scales,[Crafting] Salt,[Mat Raw] Resin;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Tea House	[Needs] Tea	3	[Food Raw] Herbs,[Crafting] Dye,[Mat Raw] Resin,[Food Raw] Mushrooms,[Food Raw] Roots;[Water] Drizzle Water,[Water] Clearance Water,[Water] Storm Water;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Tea House	[Vessel] Waterskin	1	[Mat Raw] Leather,[Mat Raw] Scales;[Crafting] Oil,[Food Raw] Meat,[Crafting] Salt
+Tinctury	[Crafting] Dye	3	[Food Raw] Insects,[Food Raw] Berries,[Metal] Copper Ore,[Mat Raw] Scales,[Crafting] Coal
+Tinctury	[Needs] Ale	2	[Food Raw] Grain,[Food Raw] Roots;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Tinctury	[Needs] Wine	1	[Food Raw] Berries,[Food Raw] Mushrooms,[Mat Raw] Reeds;[Vessel] Pottery,[Vessel] Barrels,[Vessel] Waterskin
+Tinkerer	[Needs] Training Gear	2	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Tinkerer	[Tools] Simple Tools	2	[Mat Raw] Wood,[Mat Processed] Planks;[Metal] Copper Bar,[Metal] Crystalized Dew
+Tinkerer	[Vessel] Pottery	2	[Mat Raw] Clay;[Mat Raw] Wood,[Crafting] Oil,[Crafting] Coal,[Crafting] Sea Marrow
+Toolshop	[Mat Processed] Pipe	2	[Metal] Copper Bar,[Metal] Crystalized Dew
+Toolshop	[Needs] Boots	2	[Mat Raw] Leather,[Mat Raw] Scales
+Toolshop	[Tools] Simple Tools	3	[Mat Raw] Wood,[Mat Processed] Planks;[Metal] Copper Bar,[Metal] Crystalized Dew
+Trapper's Camp	[Food Raw] Eggs	2	
+Trapper's Camp	[Food Raw] Insects	2	
+Trapper's Camp	[Food Raw] Meat	2	
+Weaver	[Mat Processed] Fabric	3	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae
+Weaver	[Needs] Boots	1	[Mat Raw] Leather,[Mat Raw] Scales
+Weaver	[Needs] Training Gear	1	[Mat Raw] Stone,[Metal] Copper Bar,[Metal] Crystalized Dew;[Mat Processed] Planks,[Mat Raw] Reeds,[Mat Raw] Leather
+Workshop	[Mat Processed] Bricks	2	[Mat Raw] Clay,[Mat Raw] Stone
+Workshop	[Mat Processed] Fabric	2	[Mat Raw] Plant Fibre,[Mat Raw] Reeds,[Mat Raw] Algae
+Workshop	[Mat Processed] Pipe	0	[Metal] Copper Bar,[Metal] Crystalized Dew
+Workshop	[Mat Processed] Planks	2	[Mat Raw] Wood
